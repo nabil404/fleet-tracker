@@ -4,15 +4,15 @@
 Success:
 200 OK              - Successful GET, PATCH, DELETE
 201 Created         - Successful POST (resource created)
+202 Accepted        - Accepted for later processing (POST /telemetry)
 204 No Content      - Successful DELETE (no response body)
 
 Client Errors:
-400 Bad Request     - Invalid request format/data
+400 Bad Request     - Invalid request format/data, including failed validation
 401 Unauthorized    - Missing or invalid authentication
 403 Forbidden       - Authenticated but not authorized
 404 Not Found       - Resource doesn't exist
 409 Conflict        - Resource conflict (e.g., duplicate email)
-422 Unprocessable   - Validation errors
 429 Too Many Requests - Rate limit exceeded
 
 Server Errors:

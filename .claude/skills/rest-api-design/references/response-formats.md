@@ -1,5 +1,8 @@
 # Response Formats
 
+The success and pagination shapes are generic examples. This repo has no route that
+uses them yet.
+
 ## Success Response
 
 ```json
@@ -44,37 +47,32 @@
 
 ## Error Response
 
-> **This section is this project's binding contract**, unlike the generic
-> guidance above. It describes what `apps/api` actually emits and what
-> `apps/web` parses. Implementation lives in `apps/api/src/common/errors/`;
-> the shared types live in `packages/shared/src/errors/`.
+> **This section is this project's standard**, unlike the generic examples above.
+> Every REST route follows it.
 
 Every error response, whatever threw it, is one envelope:
 
 ```json
 {
   "error": {
-    "code": "AUTH_INVALID_CREDENTIALS",
-    "message": "Invalid email or password",
+    "code": "HTTP_404",
+    "message": "No such vehicle",
     "params": {}
   }
 }
 ```
 
-- **`code`** is the machine-readable part of the contract — a member of the
-  `ErrorCode` union in `@app/shared`. Renaming one is a breaking change.
-  Framework errors this design never reached (Nest's own 404 for an unmatched
-  route) get a synthesized `HTTP_<status>`, so the shape holds everywhere.
-- **`message`** is an English fallback for logs and non-web consumers. **The SPA
-  never renders it.** It resolves `code` through the `errors` i18n namespace
-  (`apps/web/src/i18n/error-keys.ts`) and interpolates `params`.
-- **`params`** carries the interpolation values, which is what keeps the copy
-  translatable: `{ "min": 12 }`, never a pre-built "must be at least 12
-  characters" the frontend would have to parse back apart.
-- There is **no `meta` block** and no `details` array — this API emits neither.
+- **`code`** is the machine-readable part of the contract. Renaming one is a
+  breaking change. An error without its own code, such as the NestJS 404 for an
+  unmatched route, gets `HTTP_<status>`, so the shape holds everywhere.
+- **`message`** is an English fallback for logs and other API clients. The
+  frontend never shows it. It chooses its own text from `code` and `params`.
+- **`params`** carries the values for that text: `{ "min": 12 }`, never a
+  ready-made "must be at least 12 characters".
+- There is no `meta` block and no `details` array.
 
-Validation failures add a `fields` map, keyed by the dotted path of the property
-that failed, so the SPA can attach each message to its own form control:
+Validation failures are a 400 and add a `fields` map. Its keys are the dotted path
+of each property that failed, so the frontend can show each problem beside its input:
 
 ```json
 {
@@ -95,45 +93,25 @@ that failed, so the SPA can attach each message to its own form control:
 }
 ```
 
-A field can carry more than one failure, so the value is always an array. An
-issue about the body as a whole rather than one property is keyed `_root`.
+A field can fail in more than one way, so the value is always an array. A problem
+with the whole body rather than one property uses the key `_root`.
 
 ### Throwing one
 
-Use the `Coded*Exception` classes rather than the bare NestJS exception, so the
-response carries a code:
+`ErrorEnvelopeFilter` in `services/backend/app/src/common/errors/` builds the envelope
+for every route, so a controller never does. The types are in `@tracker/types/errors`.
+
+For invalid input, pass what Zod found to `ValidationFailedException`:
 
 ```ts
-throw new CodedUnauthorizedException('AUTH_INVALID_CREDENTIALS', 'Invalid email or password');
+const parsed = createVehicleSchema.safeParse(body);
+if (!parsed.success) throw new ValidationFailedException(toFieldErrors(parsed.error));
 ```
 
-`ZodValidationPipe` builds the `fields` map from Zod issues on its own — a Zod
-issue already carries its raw constraint argument (`too_small` has `minimum`,
-`invalid_format` has `format`) — so a new validated endpoint needs no per-field
-error wiring.
+For other errors, throw the NestJS exception. `new NotFoundException('No such vehicle')`
+becomes `HTTP_404` with that message. When the frontend must tell an error apart from
+others with the same status, add a code to `ErrorCode` and an exception for it that the
+filter handles. No such code exists yet.
 
-### Better Auth (`/api/v1/auth/*`)
-
-Better Auth writes its responses straight to the socket and **bypasses
-`AllExceptionsFilter` entirely**. A global `hooks.after` in
-`apps/api/src/modules/auth/auth.config.ts` rewrites every error it returns (status
-≥ 400; its 302 redirects pass through) into this same envelope, using the pure
-mapping in `apps/api/src/modules/auth/auth-errors.ts`:
-
-| Better Auth                         | Envelope                                                    |
-| ----------------------------------- | ----------------------------------------------------------- |
-| `INVALID_EMAIL_OR_PASSWORD`         | `AUTH_INVALID_CREDENTIALS`                                  |
-| `EMAIL_NOT_VERIFIED`                | `AUTH_EMAIL_NOT_VERIFIED`                                   |
-| `INVALID_TOKEN`, `TOKEN_EXPIRED`    | `AUTH_INVALID_TOKEN`                                        |
-| `PASSWORD_TOO_SHORT` / `_TOO_LONG`  | `VALIDATION_FAILED`, `fields.password` (or `newPassword`)   |
-| `INVALID_EMAIL`                     | `VALIDATION_FAILED`, `fields.email` = `INVALID_FORMAT`      |
-| `VALIDATION_ERROR` (request schema) | `VALIDATION_FAILED`, one `INVALID_INPUT` per reported field |
-| any other 401                       | `AUTH_UNAUTHENTICATED`                                      |
-| anything else                       | `HTTP_<status>`                                             |
-
-A rejection by Better Auth's own rate limiter is answered before any hook runs,
-so it still arrives in Better Auth's shape; the SPA's parser degrades it to
-`HTTP_429`.
-
-The global `SessionGuard` answers a route without a session as
-`AUTH_UNAUTHENTICATED`, rather than the bare 401 the library's guard throws.
+When Better Auth is added, convert its errors to the same envelope. It writes its own
+responses, so check that they do not bypass the filter.

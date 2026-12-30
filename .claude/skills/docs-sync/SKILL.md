@@ -1,147 +1,111 @@
 ---
 name: docs-sync
-description: Check that every doc a code change affects was updated in the same change, report each gap with evidence, then fix the docs. Covers feature pages under docs/features/, docs/architecture/ (ai.md, database.md, deployment.md, tech-stack.md), docs/setup/, the features index, AI phase progress, AGENTS.md and the README. Use this before committing, before opening or updating a PR, after finishing a feature or fix, and whenever the user asks whether docs are up to date, in sync or stale, or asks to "check the docs", "update the docs for this change" or "did I miss any docs". Use it even when the user only says the work is done and asks for a commit or PR, because AGENTS.md requires docs to change in the same change as code.
+description: Use when a feature or fix in this repo is finished, before committing or opening a PR, or when the user asks whether docs are up to date, in sync or stale, or says "check the docs", "update the docs for this change" or "did I miss any docs". Covers the CLAUDE.md files, README.md, and docs/ (architecture, ADRs, contracts, specs, verification).
 ---
 
 # Docs sync
 
-AGENTS.md requires a feature's docs to change in the same change as its code.
-This skill checks the current change against that rule. It reports each doc
-that is now wrong or incomplete, then edits the docs to fix them. It never
-changes code to match a doc.
+Docs should change together with the code they describe. This skill finds each
+doc that the current change makes wrong or incomplete, reports it with evidence,
+then fixes the doc. It never changes code to match a doc.
 
-`docs/superpowers/` and `.superpowers/` are local, gitignored specs and plans,
-not project docs. Leave them out entirely: do not read them, check them, edit
-them, list them in the report or link to them.
+`docs/superpowers/` holds local, gitignored plans. Do not read, check, edit or
+link to it.
 
 ## 1. Scope the change
 
-By default, the change is everything a PR from this branch would carry:
-commits since the merge-base with `develop`, plus staged, unstaged and
-untracked files. If the user names a commit, a range or "only uncommitted",
-use that scope instead.
+By default, the change is the commits since the merge-base with `main`, plus
+staged, unstaged and untracked files. On `main` itself, that is only the
+uncommitted work. If the user names a commit or range, use that instead.
 
-Run the helper script from the repo root:
+Run the helper script from the repository root:
 
 ```bash
-.claude/skills/docs-sync/scripts/related-docs.sh
+bash .claude/skills/docs-sync/scripts/related-docs.sh
 ```
 
-It lists the docs the change already touches and, for each changed code file,
-each doc that names it by path, file name or module, marked `✓` if that doc is
-part of the change and `·` if it is not. `--base <ref>` sets the base. On
-`develop` itself the default scope is the working tree only, so use
-`--base HEAD~1` for the last commit.
+For the last commit plus any uncommitted work, add `--base HEAD~1`.
 
-The script finds candidate docs. It does not decide whether a doc is stale. A
-doc that names a file can still be right, and a doc that names nothing can
-still be wrong. For example, a new route belongs on its feature page even when
-no doc names the new controller yet. Read the diff itself with
-`git diff <base>` and `git diff HEAD`, and read new files in full.
+The script lists the changed docs and, for each changed code file, the docs that
+name it: `✓` if the doc is part of the change, `·` if it is not. These are only
+candidates. A doc that names a file can still be right, and a doc that names
+nothing can be wrong. Read the diff with `git diff <base>`, using the base the
+script prints, and read untracked files in full.
 
-## 2. Work out what each change means for the docs
+## 2. Find what is now wrong
 
-For each change, ask what a reader of the docs would now get wrong. Use the
-table below to find where each kind of change is documented. A row applies
-when the diff changes that behavior, even if no doc names the file.
+For each change, ask what a reader of the docs would now get wrong.
 
-| The diff changes…                                                                                 | Check                                                                                                                                                                                |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A route, its request or response shape, or a shared Zod schema in `packages/shared/src/schemas/`  | The feature page's routes table and shape bullets                                                                                                                                    |
-| `@ApiCodedError(...)` decorators, or a `*-errors.ts` file                                         | The feature page's **Errors** table. AGENTS.md says the table must match the decorators exactly: code, status, params and when.                                                      |
-| A business rule, lifecycle, state machine, stock or money logic                                   | The feature page's **Rules**, plus any flow page beside it (`lifecycle.md`, `message-flow.md`, `connect-flow.md`, `sending-flow.md`, `request-pipeline.md`) and its Mermaid diagrams |
-| A Drizzle table or column in `apps/api/src/modules/database/schema/`, or a migration              | The feature page's **Data model**                                                                                                                                                    |
-| Roles, grants, RLS, policies, functions, triggers or extensions (usually a `db:custom` migration) | `docs/architecture/database.md`                                                                                                                                                      |
-| An LLM prompt, an output schema, `llm.ts` schemas, or a turn's path through the assistant         | `docs/architecture/ai.md`. AGENTS.md requires it in the same change.                                                                                                                 |
-| Assistant behavior inside a phase of feature 11                                                   | That phase's README (**What is built**, **Decisions**, **Tests**, **Follow-ups**, **Done when**) and `docs/features/11-ai-implementation/progress.md`                                |
-| A new or renamed spec in `__tests__/`                                                             | The **Tests** or **Code and tests** table on the feature or phase page                                                                                                               |
-| A new or moved file a page lists under **Key files** or **Code and tests**                        | That list, and every relative link to the old path                                                                                                                                   |
-| A dashboard page, route under `apps/web/src/routes/`, or component in `apps/web/src/features/`    | The feature page's **Web** or **Dashboard** section                                                                                                                                  |
-| An env var in `apps/api/src/modules/config/env.schema.ts`                                         | The matching `docs/setup/*.md` page, the feature page's **Configuration**, and `docs/architecture/deployment.md` if servers need it                                                  |
-| A `package.json` script, a compose file, local URL or test setup                                  | The **Commands** table and notes in `AGENTS.md`, and `README.md`                                                                                                                     |
-| Infra under `infra/`, `docker/` or `.github/workflows/`                                           | `docs/architecture/deployment.md`, and the Hosting and CI/CD rows of `tech-stack.md`                                                                                                 |
-| A feature reaching "built", or a gap closing                                                      | The status line at the top of the feature page, the status column of `docs/features/README.md`, and its **MVP scope not yet built** list                                             |
-| Something a page lists under **Not yet built**, **Follow-ups** or **Future improvements**         | Remove or reword that entry, on every page that lists it (see below)                                                                                                                 |
+| The diff changes | Check |
+| --- | --- |
+| A route, status code, request or response shape in a controller | `docs/contracts/openapi.yaml` (handwritten), and **API answers** in `docs/specs/001-gps-ingestion.md` |
+| `traccarPayloadSchema` or the Traccar adapter | `docs/contracts/telemetry-payload.json`, and **Packet format** in spec 001 |
+| Queueing, deduplication, late positions, retries or catch-up | Spec 001, and **Behaviour that spans several files** in `services/backend/CLAUDE.md` |
+| `packages/types/errors.d.ts` or `src/common/errors/` | `ErrorResponse` in `openapi.yaml`, and **Error Response** in the `rest-api-design` skill's `references/response-formats.md` |
+| The WebSocket gateway or `packages/types/realtime.d.ts` | **WebSocket** in `docs/architecture/system-overview.md` |
+| `src/db/schema.ts`, a migration or a database role | **Database topology** in `system-overview.md`, and **Gotchas** in `services/backend/CLAUDE.md` |
+| Trips, geofences, or login and roles | Spec 002, 003 or 004, including its status line and any open decisions it settles |
+| A new position source, or a decision that an ADR records | The ADRs in `docs/architecture/adrs/`, and spec 001 |
+| Tests for ingestion, catch-up or the live map | The matching case in `docs/verification/telemetry-edge-cases.md` |
+| A setting in `src/config/config.ts` or a `compose.yaml` | `.env.example`, and setup in `README.md` |
+| A `package.json` script, port, URL or folder | `README.md`, the root `CLAUDE.md` and that service's `CLAUDE.md` |
+| A process, service, queue or data flow | `system-overview.md`, `docs/architecture/architecture.drawio`, and the flow in the root `CLAUDE.md` |
+| API conventions, such as error shape or versioning | `.claude/skills/rest-api-design/SKILL.md` |
 
-Also check these, whatever the diff touches:
+In this table, `src/` means `services/backend/app/src/`.
 
-- **Follow-ups the change completes.** AGENTS.md says to search every page
-  for them, not just the feature's own page:
-  `grep -rn -i -E -A12 "not yet built|follow-ups|future improvements" docs/features docs/architecture`
-- **Dates.** Status lines say "(Oct 2026)" or "As of Oct 15, 2026". If you
-  change what a status line says, update its date to today.
-- **Progress ticks.** In `progress.md` and in each phase's **Done when**, tick
-  an item only when someone has run it, not when the code exists. Code alone
-  can move a phase to "Built", but leaves its manual runs unticked.
-- **Other pages that state the same fact.** A status, a count or a "not
-  built yet" claim often appears on several pages: a phase page and
-  `progress.md`, a feature page and `docs/features/README.md`, or a "Known
-  conflict" note on a parent page. When the change makes one of them true or
-  false, search for the others (`grep -rn -i "<feature or phase name>" docs/features docs/architecture`)
+Also check:
+
+- **Repeated facts.** The position flow, commands and limits appear in several
+  files. Search for the others with
+  `grep -rn --include='*.md' --exclude-dir=node_modules "<term>" CLAUDE.md README.md services docs`
   and make them agree.
+- **Things now built.** Look for "not built", "planned", "no login yet" and
+  "Limits for now" entries that the change makes false.
+- **Ticks.** In `telemetry-edge-cases.md`, a tick means an automated test exists.
+  Tick a case only when you can name its test file.
 - **Links.** Every relative link in a changed doc must resolve.
-- **Config that nothing reads yet.** Document a new env var, setting or flag
-  as soon as it is in the schema, even if no code uses it yet. Give its name,
-  default and allowed values from the schema, and do not hold the edit. If
-  nothing reads it, say so as a one-line note in the report, not under Needs a
-  decision.
-- **MVP docs.** `docs/mvp/` says what to build and is the source of truth. If
-  the code disagrees with it, do not edit the MVP doc to match. Report the
-  conflict and let the user decide.
+- **The development plan PDF** says what was intended. If the code disagrees with
+  it, report the conflict under **Needs a decision**.
 
 ## 3. Report
 
-Write the report before you edit anything, so the user can see what was found
-and what the fixes will be. Use this shape:
+Write the report before you edit anything. Leave out empty sections.
 
 ```markdown
-## Docs sync: <base short sha>..working tree, <N> code files, <M> docs touched
+## Docs sync: <base>..working tree, <N> code files, <M> docs touched
 
 ### Out of date
-
-- `docs/features/07-orders/README.md` § Errors. `orders.controller.ts` now
-  declares `ORDER_LOCKED` (409, `{ id }`) on `POST /:id/status`, and the table
-  does not list it.
+- `docs/contracts/openapi.yaml`, `/telemetry` responses. `telemetry.controller.ts`
+  now returns 413 for a large body, and the contract does not list it.
 
 ### Missing
-
-- `docs/architecture/ai.md`. `extractOrder` gained a `notes` field in
-  `llm.ts`, and the output schema section does not show it.
-
-### Completed follow-ups to remove
-
-- `docs/features/README.md` § MVP scope not yet built: "CSV export of orders"
-  is now built (`orders-export.controller.ts`).
+- `.env.example`. `config.ts` now requires `EXAMPLE_SETTING`.
 
 ### Needs a decision
-
-- `docs/mvp/01-messenger-to-order/rules.md` says X, and the code now does Y.
+- Spec 004 says X, and the code now does Y.
 
 ### Checked, no change needed
-
-- `docs/features/02-catalog/README.md`. It mentions `catalog.ts`, but the
-  change only renamed a local variable.
+- `README.md`. It names `config.ts`, but the change only renamed a local variable.
 ```
 
-Each finding names the doc and section, the code that proves it (file, and
-symbol or line), and what is wrong. Leave out empty sections. If nothing is
-out of date, say so in one line and list what you checked.
+Each finding names the doc and section, the code that proves it, and what is
+wrong. If nothing is out of date, say so in one line and list what you checked.
 
 ## 4. Fix
 
-Then edit the docs for everything under Out of date, Missing and Completed
-follow-ups. Leave Needs a decision alone. Follow the docs' own conventions:
+Edit the docs for everything under **Out of date** and **Missing**. Leave
+**Needs a decision** alone.
 
-- Write like the page around you. Use its section order, table columns,
-  sentence style and level of detail. Pages are plain, factual and present
-  tense. They say what the code does, not what changed.
-- One fact lives in one place. If another page already explains it, link to
-  that page rather than repeating it.
-- Take every name, code, status, field and path from the code, never from
-  memory. Open the file and copy the name.
-- For a new or changed diagram, use the `design-doc-mermaid` skill.
-- Run `pnpm format:check` (Prettier formats Markdown). If it fails on files
-  you edited, run `pnpm exec prettier --write <files>`.
+- Match the page around you: its section order, tables and plain, present-tense
+  style. Say what the code does, not what changed.
+- Keep each fact in one place and link to it. Put service-specific instructions
+  in that service's `CLAUDE.md`, not the root one.
+- Copy every name, status, field and path from the code, never from memory.
+- Do not add Status, Recorded or Updated lines to ADRs. Specs do have a status line.
+- For diagrams, edit `architecture.drawio` with the `drawio:drawio` skill, then
+  export it again to `architecture.drawio.png`. If you cannot export it, say the
+  PNG is out of date.
 
-Finish with a short list of the files you edited and anything left under
-Needs a decision. Do not commit unless the user asks.
+Finish with the files you edited and anything left under **Needs a decision**.
+Do not commit unless the user asks.

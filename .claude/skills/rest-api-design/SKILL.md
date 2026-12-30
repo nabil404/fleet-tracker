@@ -1,9 +1,9 @@
 ---
 name: rest-api-design
 description: >
-  Design RESTful APIs following best practices for resource modeling, HTTP
-  methods, status codes, versioning, and documentation. Use when creating new
-  APIs, designing endpoints, or improving existing API architecture.
+  Use when creating, changing or reviewing REST endpoints in this repo, including
+  resource names, HTTP methods, status codes, error bodies, pagination,
+  versioning and the OpenAPI contract.
 ---
 
 # REST API Design
@@ -15,6 +15,7 @@ description: >
 - [Quick Start](#quick-start)
 - [Reference Guides](#reference-guides)
 - [Best Practices](#best-practices)
+- [This repo](#this-repo)
 
 ## Overview
 
@@ -58,7 +59,7 @@ Detailed implementations in the `references/` directory:
 | [Query Parameters](references/query-parameters.md)           | Query Parameters                                                                    |
 | [Response Formats](references/response-formats.md)           | Response Formats                                                                    |
 | [HTTP Status Codes](references/http-status-codes.md)         | HTTP Status Codes, API Versioning, Authentication & Security, Rate Limiting Headers |
-| [OpenAPI Documentation](references/openapi-documentation.md) | Generic OpenAPI example — in this repo, see "OpenAPI in this repo" below            |
+| [OpenAPI Documentation](references/openapi-documentation.md) | Generic OpenAPI example. For this repo, see "This repo" below                       |
 
 ## Best Practices
 
@@ -70,7 +71,7 @@ Detailed implementations in the `references/` directory:
 - Return appropriate HTTP status codes
 - Include pagination for collections
 - Provide filtering and sorting options
-- Version your API — see "Versioning in this repo" below
+- Version your API (see "This repo" below)
 - Document thoroughly with OpenAPI
 - Use HTTPS
 - Implement rate limiting
@@ -88,58 +89,35 @@ Detailed implementations in the `references/` directory:
 - Return sensitive data
 - Break backward compatibility without versioning
 
-### Versioning in this repo
+## This repo
 
-Routes live at `/api/v1/...` through Nest URI versioning (`configureApp` in
-`apps/api/src/bootstrap.ts`, `defaultVersion: '1'`).
+These facts override the generic guidance above and in `references/`.
 
-- **Additive changes stay in v1:** a new route, a new optional request field, a
-  new response field.
-- **A breaking change versions one route, not the API.** Add a
-  `@Version('2')` handler for the affected route beside the existing one,
-  which keeps serving v1. Never copy the whole API into a v2.
-- **Pinned paths:** Better Auth's `basePath` (`/api/v1/auth`) and the Meta
-  webhook (`/api/v1/webhooks/messenger`) follow contracts we don't own. They
-  are not bumped with our versions. `/health` is `VERSION_NEUTRAL`.
-- **Deferred:** deprecation windows and `Deprecation`/`Sunset` headers wait
-  until an outside consumer exists.
-
-### OpenAPI in this repo
-
-The spec is generated at boot from the controllers, never written by hand, and
-served in development only: Swagger UI at `/api/docs`, JSON at
-`/api/docs/openapi.json` (`apps/api/src/openapi/openapi.ts`). Better Auth's
-routes are merged in from its `openAPI()` plugin by `mergeAuthDocument`.
-
-- **Every route is annotated:** `@ApiTags` on the controller, and
-  `@ApiOperation({ summary })` plus a success response on each handler.
-- **Zod schemas document themselves.** Pass the shared schema through
-  `openApiSchema()` (`src/openapi/openapi-schema.ts`) to `@ApiBody` (with
-  `'input'`) and to the response. There is no hand-written JSON Schema and no
-  DTO class:
-
-  ```ts
-  @Post()
-  @ApiBody({ schema: openApiSchema(createProductSchema, 'input') })
-  @ApiCreatedResponse({ schema: openApiSchema(productSchema) })
-  @ApiCodedError(400, ['VALIDATION_FAILED'])
-  create(@Body(new ZodValidationPipe(createProductSchema)) body: CreateProduct) {}
-  ```
-
-- **A documented schema carries a name.** End its definition in
-  `@app/shared` with `.meta({ id: 'CreateProduct' })`, the export name without
-  `Schema`. It is then listed under Schemas and referenced by `$ref`; without
-  an id it is inlined into the route. Name a nested object schema too once
-  more than one named schema embeds it. An id whose input and output shapes
-  differ (a `.default()`, a transform) throws at boot; give the input its own
-  schema and id. Avoid Better Auth's names (`User`, `Session`, `Account`,
-  `Organization`, `Member`, `Invitation`, `Verification`); `mergeAuthDocument`
-  throws on a clash.
-
-- **Errors use `@ApiCodedError(status, codes)`** (`src/openapi/api-coded-error.ts`),
-  which references the `ErrorResponse` component derived from the shared
-  envelope schema. Its codes are typed against `ErrorCode`, so list the codes
-  the handler actually throws.
-- **Security defaults to the session cookie**, mirroring the global
-  `SessionGuard`. A route marked `@AllowAnonymous()` also declares
-  `security: []` in its `@ApiOperation`, or the docs claim it needs a login.
+- **What exists:** one REST route, `POST /telemetry`, which only Traccar calls.
+  The REST API for the web and driver apps is not built yet.
+- **`POST /telemetry` is fixed.** Traccar is configured to call that path, so do
+  not rename, pluralise or version it. Its status codes decide whether Traccar
+  sends a report again; `docs/specs/001-gps-ingestion.md` has the rules.
+- **Versioning:** routes are served at `/api/v1/...` by default, through Nest URI
+  versioning in `services/backend/app/src/configure-app.ts`. Write
+  `@Controller('vehicles')`, without the prefix or version.
+  - **Additive changes stay in v1:** a new route, a new optional request field or a
+    new response field.
+  - **A breaking change versions one route, not the API.** Add a `@Version('2')`
+    handler beside the old one, which keeps serving v1.
+  - **A path that an outside system fixes** uses `VERSION_NEUTRAL` and an `exclude`
+    entry in `configureApp`, as `POST /telemetry` does.
+- **OpenAPI:** `docs/contracts/openapi.yaml` is written by hand, in OpenAPI 3.1.
+  Swagger is not installed. Update the file in the same change as the route.
+- **Validation:** Zod, at the edge of the system. An invalid payload gets a 400,
+  not a 422.
+- **Errors:** every new route returns the `{ error: { code, message, params } }`
+  envelope, with a `fields` map for validation failures. Read **Error Response** in
+  [Response Formats](references/response-formats.md) before you write one.
+- **Authentication:** `POST /telemetry` checks `X-Ingest-Secret` in
+  `IngestSecretGuard`. There is no user login yet. Better Auth is planned, with
+  the roles in `docs/specs/004-rbac-tenancy.md`.
+- **Company data:** every business table has a `company_id`. Once login exists,
+  take the company from the session, never from the request.
+- **Live positions** go over the `/realtime` WebSocket, not REST. Its messages are
+  in `packages/types/realtime.d.ts`.
