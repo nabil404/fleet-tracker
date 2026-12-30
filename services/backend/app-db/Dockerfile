@@ -1,0 +1,6 @@
+# The official postgis/postgis image has no Apple chip build.
+FROM postgres:17-trixie
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends postgresql-17-postgis-3 \
+  && rm -rf /var/lib/apt/lists/*
+COPY init/ /docker-entrypoint-initdb.d/

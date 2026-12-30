@@ -1,0 +1,14 @@
+{
+  "name": "tracker-app",
+  "private": true,
+  "packageManager": "pnpm@11.15.1",
+  "scripts": {
+    "build": "pnpm -r --if-present run build",
+    "build:watch": "pnpm --filter backend build:watch",
+    "dev:frontend": "pnpm --filter frontend dev",
+    "dev:backend": "pnpm --filter backend dev:api",
+    "dev:worker": "pnpm --filter backend dev:worker",
+    "test": "pnpm -r --if-present run test",
+    "test:int": "pnpm -r --if-present run test:int"
+  }
+}

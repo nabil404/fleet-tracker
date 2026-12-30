@@ -1,0 +1,57 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+It covers the whole project. Each service has its own `CLAUDE.md` with its commands, behaviour and gotchas. Read it before working on that service, and put service-specific instructions there, not here.
+
+## Project rules
+
+- Do not commit unless the user asks.
+- Integration tests (`pnpm test:int`) wipe the `tracker_test` database. Never point them at `tracker`, which holds real data.
+
+## Project structure
+
+| Path | Contents |
+| --- | --- |
+| `services/backend/` | NestJS API and worker, PostgreSQL and Redis. See [CLAUDE.md](services/backend/CLAUDE.md) |
+| `services/frontend/` | React and MapLibre live map. See [CLAUDE.md](services/frontend/CLAUDE.md) |
+| `services/gps-gateway/` | GPS gateway (Traccar), which receives positions, and its PostgreSQL server. See [CLAUDE.md](services/gps-gateway/CLAUDE.md) |
+| `packages/types/` | Types the backend and frontend share. `@tracker/types/realtime` has the WebSocket messages |
+| `docs/` | Architecture, decision records, contracts and specs |
+| `compose.yaml` | Includes the backend and GPS gateway `compose.yaml` files and adds pgAdmin |
+| `.env` | All settings, with a section for each service |
+
+In a service folder, `app/` holds the code, `app-db/` the database image, and `compose.yaml` the containers. The frontend has only `app/`.
+
+How a position reaches the map:
+
+```sh
+Phone -> GPS gateway (Traccar in Docker, :5055) -> POST /telemetry (API) -> convert -> BullMQ "telemetry" queue
+  -> worker: find the vehicle, save once -> Redis pub/sub realtime:<companyId>
+  -> WebSocket /realtime (API) -> React + MapLibre map
+```
+
+The architecture diagram is `docs/architecture/architecture.drawio`, exported to `docs/architecture/architecture.drawio.png`.
+
+## Commands
+
+Run these, and every `docker compose` command, from the repository root. First-time setup is in `README.md`.
+
+```bash
+# Services
+docker compose up -d --wait postgres redis && docker compose up -d gps-gateway
+docker compose --profile dev up -d pgadmin   # optional database browser, http://localhost:5050
+
+# Development, one terminal each. Wait for build:watch to report 0 errors before starting the next two.
+pnpm build:watch
+pnpm dev:backend                    # also serves Bull Board, http://localhost:3000/queues
+pnpm dev:worker
+pnpm dev:frontend
+
+# Checks for the whole workspace
+pnpm build
+pnpm test                           # unit tests, no services needed
+pnpm test:int                       # needs PostgreSQL, Redis and .env
+```
+
+Database passwords in `.env` are only read when each PostgreSQL volume is first created. The same applies to `PGADMIN_PASSWORD` and the `pgadmin-data` volume.

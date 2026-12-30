@@ -1,0 +1,55 @@
+openapi: 3.1.0
+info:
+  title: Tracker API
+  version: 0.0.1
+  description: >-
+    Describes the endpoints that exist today. The only one is the internal
+    endpoint that Traccar calls. The REST API for the web and driver apps is not
+    built yet. The /realtime WebSocket is not covered here; its messages are in
+    packages/types/realtime.d.ts.
+servers:
+  - url: http://127.0.0.1:3000
+    description: Development. Never expose this port outside the Mac.
+paths:
+  /telemetry:
+    post:
+      operationId: receiveTelemetry
+      summary: Queue a report forwarded by Traccar
+      tags: [Ingestion]
+      security:
+        - ingestSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./telemetry-payload.json
+      responses:
+        "202":
+          description: >-
+            The report is queued, or refused because it is from the future. The body is empty.
+        "400":
+          description: >-
+            The payload is invalid. invalidFields is absent when the body is not
+            valid JSON.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  invalidFields:
+                    type: array
+                    items:
+                      type: string
+                    examples:
+                      - [position.latitude]
+        "401":
+          description: The secret is missing or wrong.
+        "503":
+          description: Redis did not accept the report. Send it again.
+components:
+  securitySchemes:
+    ingestSecret:
+      type: apiKey
+      in: header
+      name: X-Ingest-Secret

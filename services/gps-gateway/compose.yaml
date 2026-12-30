@@ -1,0 +1,41 @@
+services:
+  gps-gateway-db:
+    build: app-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      TRACCAR_DB_PASSWORD: ${TRACCAR_DB_PASSWORD:?}
+    volumes: ["traccar-db-data:/var/lib/postgresql/data"]
+    healthcheck:
+      # Over TCP, so the temporary server used during first setup does not count.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  # Traccar, a stock image.
+  gps-gateway:
+    image: traccar/traccar:6.18.1
+    restart: unless-stopped
+    depends_on:
+      gps-gateway-db: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:8082:8082"
+      # Receives phone locations. Phones reach it through a tunnel.
+      - "127.0.0.1:5055:5055"
+    environment:
+      CONFIG_USE_ENVIRONMENT_VARIABLES: "true"
+      DATABASE_DRIVER: org.postgresql.Driver
+      DATABASE_URL: jdbc:postgresql://gps-gateway-db:5432/traccar
+      DATABASE_USER: traccar
+      DATABASE_PASSWORD: ${TRACCAR_DB_PASSWORD:?}
+      FORWARD_TYPE: json
+      FORWARD_URL: http://host.docker.internal:3000/telemetry
+      FORWARD_HEADER: "X-Ingest-Secret: ${INGEST_SECRET:?}"
+      FORWARD_RETRY_ENABLE: "true"
+    volumes: ["traccar-logs:/opt/traccar/logs"]
+
+# These keep the Traccar name: renaming them would start with an empty database.
+volumes:
+  traccar-db-data:
+  traccar-logs:

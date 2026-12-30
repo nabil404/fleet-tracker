@@ -1,0 +1,33 @@
+body {
+  margin: 0;
+  color: #1f2937;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+main,
+.map {
+  height: 100dvh;
+}
+
+.status {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  padding: 8px 12px;
+  border-left: 4px solid #6b7280;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+}
+
+.status.live {
+  border-color: #15803d;
+}
+
+.status.reconnecting {
+  border-color: #b91c1c;
+}
+
+.status p {
+  margin: 4px 0 0;
+}

@@ -1,0 +1,58 @@
+# Backend
+
+NestJS API and worker, with their PostgreSQL server and Redis. Project-wide rules and commands are in the root `CLAUDE.md`.
+
+- `app/`: one NestJS codebase with two processes, `main-api.ts` (ingest and WebSocket) and `main-worker.ts` (all queues and timers). Features are in `src/modules/`; the database code is in `src/db/`; code that at least two modules use is in `src/common/`.
+- `app/src/**/__test__/`: unit tests (`.spec.ts`), beside the code they test.
+- `app/test/integration/`: integration tests (`.int-spec.ts`), in the same folders as `src/`. Shared setup and test data are in `app/test/utils/`.
+- `app-db/`: the PostgreSQL image and its setup script.
+- `compose.yaml`: the `postgres` and `redis` containers.
+
+## Commands
+
+Run these from the repository root.
+
+```bash
+# Development, one terminal each. The API and worker run dist/, so wait for build:watch to report 0 errors.
+pnpm build:watch
+pnpm dev:backend                    # also serves Bull Board, http://localhost:3000/queues
+pnpm dev:worker
+
+# Checks
+pnpm --filter backend typecheck     # also covers test/
+pnpm --filter backend lint
+pnpm --filter backend test          # unit tests, no services needed
+pnpm --filter backend test:int      # needs PostgreSQL, Redis and .env
+
+# One test file, or one test by name
+pnpm --filter backend exec vitest run src/modules/sources/adapters/__test__/traccar-payload.spec.ts
+pnpm --filter backend exec vitest run --config vitest.config.int.ts test/integration/modules/telemetry/telemetry-store.int-spec.ts -t "part of the name"
+
+# Database: change src/db/schema.ts, generate, review the SQL, build, migrate
+pnpm --filter backend db:generate
+pnpm --filter backend build && pnpm --filter backend db:migrate
+```
+
+The scripts and integration tests load the root `.env` through `src/load-env.ts`, which fills in `${VARIABLES}`. Variables exported in the shell override `.env`, so an exported `DATABASE_URL` can send `db:seed` to the wrong database.
+
+## Behaviour that spans several files
+
+- **Sources:** each source has an adapter in `src/modules/sources/adapters/` that implements `TelemetrySource` and converts to `TrackerTelemetry` before the queue. Its `source` field is only a label: nothing after the queue may depend on it. `SourcesModule` binds the `TELEMETRY_SOURCE` token to `TraccarAdapter`, the only adapter so far.
+- **No GPS fix:** Traccar marks the report `outdated` and repeats the old place. The adapter sets `location` to null and uses the device time. The report is saved but not published, and `vehicle_latest_positions` never points to it.
+- **Refused reports:** a report from the future gets a 202 and is not queued. An error would make Traccar send it again.
+- **Retries:** the API must answer with an error when it cannot queue a report, because that makes Traccar send it again. Its Redis connection therefore fails fast, while the worker's waits for Redis to return.
+- **Saving once:** a report is unique by tracker, time, and whether it has a location, so any job can safely run twice. A duplicate that is still the vehicle's newest position is published again, because an earlier attempt may have saved it without publishing.
+- **Late positions:** they join the history. `vehicle_latest_positions` only changes for a newer GPS time, and only the newest position is published.
+- **Ownership:** the vehicle and company come from the tracker assignment that applied at the time of the report, not the current one. A database constraint prevents overlapping assignments for a tracker.
+- **Catch-up:** the worker asks Traccar's API for missed reports and puts them on the same queue: the last 15 minutes every minute, and the last 24 hours every hour and at startup. It needs `TRACCAR_TOKEN`.
+- **Bull Board:** the API serves it at `/queues`, behind HTTP Basic (`BULL_BOARD_USERNAME` and `BULL_BOARD_PASSWORD`). Its buttons change real jobs. Add new queues to the list in `main-api.ts`, and register them in `ApiModule`.
+- **Realtime connection:** the gateway subscribes before it reads the snapshot, so nothing falls between the two. If Redis drops, it closes every client so that pages reconnect and get a fresh snapshot.
+- **Missing values:** store them as NULL, never as a default.
+- **Companies:** the gateway serves only `DEMO_COMPANY_ID`. Milestone 3 adds row-level security, so every business table already needs a `company_id`.
+
+## Gotchas
+
+- The code uses ES modules: relative and aliased imports end in `.js`.
+- Import with `@/` (`app/src/`) or `@test/` (`app/test/`) instead of `../../`. Use `@test/` only in tests, because `test/` is not built. `nest build` turns the aliases into relative paths, because Node does not read `tsconfig.json`.
+- Migrations run as `app_owner`. The app runs as `app_user`, which owns no tables; keep it that way, because row-level security will depend on it.
+- Drizzle leaves the SRID out of generated geometry columns. Correct them to `geometry(Point, 4326)` by hand. It also does not know about the `btree_gist` extension and the `tracker_assignments_no_overlap` constraint, which are written by hand in `0000_initial.sql`. In code, `x` is longitude and `y` is latitude.

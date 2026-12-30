@@ -1,0 +1,50 @@
+name: tracker-app
+
+include:
+  - services/backend/compose.yaml
+  - services/gps-gateway/compose.yaml
+
+services:
+  # Database browser for development. Starts only with --profile dev.
+  pgadmin:
+    image: dpage/pgadmin4:9.20.0
+    profiles: ["dev"]
+    restart: unless-stopped
+    ports: ["127.0.0.1:5050:80"]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?add it to .env, see .env.example}
+    configs:
+      - source: pgadmin-servers
+        target: /pgadmin4/servers.json
+    volumes: ["pgadmin-data:/var/lib/pgadmin"]
+
+configs:
+  # Read only when the pgadmin-data volume is first created.
+  pgadmin-servers:
+    content: |
+      {
+        "Servers": {
+          "1": {
+            "Name": "Backend",
+            "Group": "Tracker",
+            "Host": "postgres",
+            "Port": 5432,
+            "MaintenanceDB": "tracker",
+            "Username": "app_owner",
+            "SSLMode": "prefer"
+          },
+          "2": {
+            "Name": "GPS gateway",
+            "Group": "Tracker",
+            "Host": "gps-gateway-db",
+            "Port": 5432,
+            "MaintenanceDB": "traccar",
+            "Username": "traccar",
+            "SSLMode": "prefer"
+          }
+        }
+      }
+
+volumes:
+  pgadmin-data:
