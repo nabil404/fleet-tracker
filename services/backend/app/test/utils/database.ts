@@ -1,11 +1,11 @@
-import { createDatabase, type Database } from '@/db/database.js';
+import { createDatabase, type Database } from '@/db/database';
 import {
   telemetry,
   trackerAssignments,
   trackers,
   vehicleLatestPositions,
   vehicles,
-} from '@/db/schema.js';
+} from '@/db/schema';
 
 export function testDb(): Database {
   return createDatabase(process.env.TEST_DATABASE_URL!);

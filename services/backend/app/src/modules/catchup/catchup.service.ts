@@ -6,11 +6,11 @@ import {
   telemetryJobOptions,
   toTelemetryJob,
   type TelemetryJob,
-} from '../telemetry/telemetry-queue.js';
-import { reportKey, TelemetryStore } from '../telemetry/telemetry-store.js';
-import { TELEMETRY_SOURCE } from '../sources/constants/sources.tokens.js';
-import type { TrackerTelemetry } from '../sources/dto/tracker-telemetry.dto.js';
-import type { TelemetrySource } from '../sources/interfaces/telemetry-source.interface.js';
+} from '../telemetry/telemetry-queue';
+import { reportKey, TelemetryStore } from '../telemetry/telemetry-store';
+import { TELEMETRY_SOURCE } from '../sources/constants/sources.tokens';
+import type { TrackerTelemetry } from '../sources/dto/tracker-telemetry.dto';
+import type { TelemetrySource } from '../sources/interfaces/telemetry-source.interface';
 
 /** Finds reports that the source has and we missed, and queues them like new ones. */
 @Injectable()

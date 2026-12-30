@@ -7,9 +7,9 @@ import {
   telemetryJobOptions,
   toTelemetryJob,
   type TelemetryJob,
-} from '../telemetry/telemetry-queue.js';
-import { TELEMETRY_SOURCE } from './constants/sources.tokens.js';
-import type { ParseResult, TelemetrySource } from './interfaces/telemetry-source.interface.js';
+} from '../telemetry/telemetry-queue';
+import { TELEMETRY_SOURCE } from './constants/sources.tokens';
+import type { ParseResult, TelemetrySource } from './interfaces/telemetry-source.interface';
 
 const QUEUE_TIMEOUT_MS = 1500;
 

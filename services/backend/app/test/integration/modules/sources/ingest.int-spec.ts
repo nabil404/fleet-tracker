@@ -2,10 +2,10 @@ import type { INestApplication } from '@nestjs/common';
 import { getQueueToken } from '@nestjs/bullmq';
 import type { Queue } from 'bullmq';
 import request from 'supertest';
-import { TELEMETRY_QUEUE } from '@/modules/telemetry/telemetry-queue.js';
-import { testConfig } from '@test/utils/config.js';
-import { noFix, payload } from '@test/utils/payload.js';
-import { startApi } from '@test/utils/start-api.js';
+import { TELEMETRY_QUEUE } from '@/modules/telemetry/telemetry-queue';
+import { testConfig } from '@test/utils/config';
+import { noFix, payload } from '@test/utils/payload';
+import { startApi } from '@test/utils/start-api';
 
 describe('POST /api/v1/telemetry', () => {
   let app: INestApplication;

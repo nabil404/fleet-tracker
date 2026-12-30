@@ -1,6 +1,6 @@
 import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
-import { CONFIG, loadConfig, type AppConfig } from '../config/config.js';
-import { createDatabase, DB, type Database } from './database.js';
+import { CONFIG, loadConfig, type AppConfig } from '../config/config';
+import { createDatabase, DB, type Database } from './database';
 
 /** Provides the checked environment and the database to every other module. */
 @Global()

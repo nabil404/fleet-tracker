@@ -1,4 +1,4 @@
-import { loadConfig } from '../config.js';
+import { loadConfig } from '../config';
 
 const valid = {
   DATABASE_URL: 'postgres://app_user:pw@127.0.0.1:5432/tracker',

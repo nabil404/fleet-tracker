@@ -1,5 +1,5 @@
 import type { JobsOptions } from 'bullmq';
-import type { TrackerTelemetry } from '../sources/dto/tracker-telemetry.dto.js';
+import type { TrackerTelemetry } from '../sources/dto/tracker-telemetry.dto';
 
 export const TELEMETRY_QUEUE = 'telemetry';
 

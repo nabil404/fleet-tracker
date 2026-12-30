@@ -1,13 +1,13 @@
 import { getQueueToken } from '@nestjs/bullmq';
 import { NestFactory } from '@nestjs/core';
 import type { Queue } from 'bullmq';
-import { ApiModule } from './api.module.js';
-import { configureApp } from './configure-app.js';
-import { serveOpenApi } from './openapi.js';
-import { mountBullBoard } from './modules/bull-board/bull-board.js';
-import { CONFIG, type AppConfig } from './config/config.js';
-import { CATCHUP_QUEUE } from './modules/catchup/catchup.processor.js';
-import { TELEMETRY_QUEUE } from './modules/telemetry/telemetry-queue.js';
+import { ApiModule } from './api.module';
+import { configureApp } from './configure-app';
+import { serveOpenApi } from './openapi';
+import { mountBullBoard } from './modules/bull-board/bull-board';
+import { CONFIG, type AppConfig } from './config/config';
+import { CATCHUP_QUEUE } from './modules/catchup/catchup.processor';
+import { TELEMETRY_QUEUE } from './modules/telemetry/telemetry-queue';
 
 const app = await NestFactory.create(ApiModule);
 const config = app.get<AppConfig>(CONFIG);

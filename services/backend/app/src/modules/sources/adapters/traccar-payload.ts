@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { TrackerTelemetry } from '../dto/tracker-telemetry.dto.js';
+import type { TrackerTelemetry } from '../dto/tracker-telemetry.dto';
 
 const KMH_PER_KNOT = 1.852;
 const MAX_AHEAD_MS = 5 * 60 * 1000;

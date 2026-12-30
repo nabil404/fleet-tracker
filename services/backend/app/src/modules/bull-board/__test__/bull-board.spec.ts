@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { mountBullBoard } from '../bull-board.js';
+import { mountBullBoard } from '../bull-board';
 
 const username = 'board-user';
 const password = 'test-password';

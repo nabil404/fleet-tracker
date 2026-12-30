@@ -1,15 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { PublicVehicle } from '@tracker/types/realtime';
 import { and, eq, gt, gte, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
-import { DB, type Database } from '@/db/database.js';
+import { DB, type Database } from '@/db/database';
 import {
   telemetry,
   trackerAssignments,
   trackers,
   vehicleLatestPositions,
   vehicles,
-} from '@/db/schema.js';
-import type { TrackerTelemetry } from '../sources/dto/tracker-telemetry.dto.js';
+} from '@/db/schema';
+import type { TrackerTelemetry } from '../sources/dto/tracker-telemetry.dto';
 
 /** A vehicle's newest position, with the company allowed to see it. */
 export type VehiclePosition = PublicVehicle & { companyId: string };

@@ -1,19 +1,19 @@
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { QueueEvents, type Queue } from 'bullmq';
-import { CONFIG } from '@/config/config.js';
-import { telemetry } from '@/db/schema.js';
-import { RealtimeEvents } from '@/modules/realtime/realtime-events.js';
+import { CONFIG } from '@/config/config';
+import { telemetry } from '@/db/schema';
+import { RealtimeEvents } from '@/modules/realtime/realtime-events';
 import {
   TELEMETRY_QUEUE,
   telemetryJobOptions,
   toTelemetryJob,
-} from '@/modules/telemetry/telemetry-queue.js';
-import type { VehiclePosition } from '@/modules/telemetry/telemetry-store.js';
-import { WorkerModule } from '@/worker.module.js';
-import { testConfig } from '@test/utils/config.js';
-import { resetDb, seedVehicle, testDb } from '@test/utils/database.js';
-import { noFix, trackerTelemetry } from '@test/utils/payload.js';
+} from '@/modules/telemetry/telemetry-queue';
+import type { VehiclePosition } from '@/modules/telemetry/telemetry-store';
+import { WorkerModule } from '@/worker.module';
+import { testConfig } from '@test/utils/config';
+import { resetDb, seedVehicle, testDb } from '@test/utils/database';
+import { noFix, trackerTelemetry } from '@test/utils/payload';
 
 const db = testDb();
 let worker: TestingModule;

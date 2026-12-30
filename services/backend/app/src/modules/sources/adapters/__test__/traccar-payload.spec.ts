@@ -1,5 +1,5 @@
-import { noFix, payload } from '@test/utils/payload.js';
-import { toTrackerTelemetry, traccarPayloadSchema } from '../traccar-payload.js';
+import { noFix, payload } from '@test/utils/payload';
+import { toTrackerTelemetry, traccarPayloadSchema } from '../traccar-payload';
 
 const now = new Date('2026-12-28T10:00:05Z');
 

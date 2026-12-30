@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
-import { createDatabase } from './database.js';
-import { trackerAssignments, trackers, vehicles } from './schema.js';
+import { createDatabase } from './database';
+import { trackerAssignments, trackers, vehicles } from './schema';
 
 const { DATABASE_URL, DEMO_COMPANY_ID: companyId, PHONE_DEVICE_ID: uniqueId } = process.env;
 if (!DATABASE_URL || !companyId || !uniqueId) {

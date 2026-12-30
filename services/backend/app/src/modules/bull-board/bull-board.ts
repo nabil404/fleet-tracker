@@ -4,8 +4,8 @@ import { ExpressAdapter } from '@bull-board/express';
 import type { INestApplication } from '@nestjs/common';
 import type { Queue } from 'bullmq';
 import type { RequestHandler } from 'express';
-import type { AppConfig } from '@/config/config.js';
-import { sameSecret } from '@/common/utils/same-secret.js';
+import type { AppConfig } from '@/config/config';
+import { sameSecret } from '@/common/utils/same-secret';
 
 const PATH = '/queues';
 

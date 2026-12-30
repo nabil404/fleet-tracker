@@ -1,9 +1,9 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import type { Job } from 'bullmq';
-import { RealtimeEvents } from '../realtime/realtime-events.js';
-import { fromTelemetryJob, TELEMETRY_QUEUE, type TelemetryJob } from './telemetry-queue.js';
-import { TelemetryStore } from './telemetry-store.js';
+import { RealtimeEvents } from '../realtime/realtime-events';
+import { fromTelemetryJob, TELEMETRY_QUEUE, type TelemetryJob } from './telemetry-queue';
+import { TelemetryStore } from './telemetry-store';
 
 @Processor(TELEMETRY_QUEUE, { concurrency: 5 })
 export class TelemetryProcessor extends WorkerHost {

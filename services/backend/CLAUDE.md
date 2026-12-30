@@ -57,7 +57,9 @@ The scripts and integration tests load the root `.env` through `src/load-env.ts`
 ## Gotchas
 
 - `pnpm dev:backend` runs every `dev:*` script in `app/package.json` at once: the compiler and the two processes, which run `dist/`. Node cannot run the TypeScript directly, because NestJS needs decorators. The watching compiler uses `nest-cli.dev.json`, which keeps `dist/`, so the processes never lose their files.
-- The code uses ES modules: relative and aliased imports end in `.js`.
-- Import with `@/` (`app/src/`) or `@test/` (`app/test/`) instead of `../../`. Use `@test/` only in tests, because `test/` is not built. `nest build` turns the aliases into relative paths, because Node does not read `tsconfig.json`.
+- The code uses ES modules, built with SWC. Write relative and aliased imports without an extension: `resolveFully` in `app/.swcrc` adds the `.js` that Node needs.
+- SWC does not check types. `typeCheck` in both Nest CLI config files does, so keep it on.
+- Avoid circular imports between classes. Under SWC they can crash the app at startup. Use `import type` when you only need the type.
+- Import with `@/` (`app/src/`) or `@test/` (`app/test/`) instead of `../../`. Use `@test/` only in tests, because `test/` is not built. SWC turns the aliases into relative paths, because Node does not read `tsconfig.json`. A new alias goes in both `tsconfig.json` and `.swcrc`.
 - Migrations run as `app_owner`. The app runs as `app_user`, which owns no tables; keep it that way, because row-level security will depend on it.
 - Drizzle leaves the SRID out of generated geometry columns. Correct them to `geometry(Point, 4326)` by hand. It also does not know about the `btree_gist` extension and the `tracker_assignments_no_overlap` constraint, which are written by hand in `0000_initial.sql`. In code, `x` is longitude and `y` is latitude.

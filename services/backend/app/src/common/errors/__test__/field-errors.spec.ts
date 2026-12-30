@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { toFieldErrors } from '../field-errors.js';
+import { toFieldErrors } from '../field-errors';
 
 const schema = z.object({
   name: z.string().min(2).max(4),

@@ -1,8 +1,8 @@
-import type { TrackerTelemetry } from '@/modules/sources/dto/tracker-telemetry.dto.js';
+import type { TrackerTelemetry } from '@/modules/sources/dto/tracker-telemetry.dto';
 import {
   toTrackerTelemetry,
   type TraccarPayload,
-} from '@/modules/sources/adapters/traccar-payload.js';
+} from '@/modules/sources/adapters/traccar-payload';
 
 const base = {
   id: 0,

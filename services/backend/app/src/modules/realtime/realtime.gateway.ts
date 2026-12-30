@@ -7,9 +7,9 @@ import {
 } from '@nestjs/websockets';
 import type { RealtimeMessage, PublicVehicle } from '@tracker/types/realtime';
 import { WebSocket } from 'ws';
-import { CONFIG, type AppConfig } from '@/config/config.js';
-import { TelemetryStore, type VehiclePosition } from '../telemetry/telemetry-store.js';
-import { RealtimeEvents } from './realtime-events.js';
+import { CONFIG, type AppConfig } from '@/config/config';
+import { TelemetryStore, type VehiclePosition } from '../telemetry/telemetry-store';
+import { RealtimeEvents } from './realtime-events';
 
 const REFUSED = 1008;
 const SERVER_ERROR = 1011;

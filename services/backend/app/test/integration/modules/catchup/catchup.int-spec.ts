@@ -1,16 +1,13 @@
 import { Queue } from 'bullmq';
-import { CatchupService } from '@/modules/catchup/catchup.service.js';
-import { telemetry } from '@/db/schema.js';
-import {
-  fromTelemetryJob,
-  type TelemetryJob,
-} from '@/modules/telemetry/telemetry-queue.js';
-import { TelemetryStore } from '@/modules/telemetry/telemetry-store.js';
-import type { TrackerTelemetry } from '@/modules/sources/dto/tracker-telemetry.dto.js';
-import type { TelemetrySource } from '@/modules/sources/interfaces/telemetry-source.interface.js';
-import { testConfig } from '@test/utils/config.js';
-import { resetDb, seedVehicle, testDb } from '@test/utils/database.js';
-import { noFix, trackerTelemetry } from '@test/utils/payload.js';
+import { CatchupService } from '@/modules/catchup/catchup.service';
+import { telemetry } from '@/db/schema';
+import { fromTelemetryJob, type TelemetryJob } from '@/modules/telemetry/telemetry-queue';
+import { TelemetryStore } from '@/modules/telemetry/telemetry-store';
+import type { TrackerTelemetry } from '@/modules/sources/dto/tracker-telemetry.dto';
+import type { TelemetrySource } from '@/modules/sources/interfaces/telemetry-source.interface';
+import { testConfig } from '@test/utils/config';
+import { resetDb, seedVehicle, testDb } from '@test/utils/database';
+import { noFix, trackerTelemetry } from '@test/utils/payload';
 
 const HOUR = 3_600_000;
 const now = new Date('2026-12-28T10:30:00Z');

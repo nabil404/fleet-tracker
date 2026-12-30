@@ -8,13 +8,13 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import { ApiErrorResponse } from '@/common/errors/api-error-response.decorator.js';
-import { ValidationFailedException } from '@/common/errors/validation-failed.exception.js';
-import { INGEST_SECRET_SCHEME } from '@/openapi.js';
-import { traccarPayloadSchema } from './adapters/traccar-payload.js';
-import { IngestSecretGuard } from './ingest-secret.guard.js';
-import type { ParseResult } from './interfaces/telemetry-source.interface.js';
-import { SourcesService } from './sources.service.js';
+import { ApiErrorResponse } from '@/common/errors/api-error-response.decorator';
+import { ValidationFailedException } from '@/common/errors/validation-failed.exception';
+import { INGEST_SECRET_SCHEME } from '@/openapi';
+import { traccarPayloadSchema } from './adapters/traccar-payload';
+import { IngestSecretGuard } from './ingest-secret.guard';
+import type { ParseResult } from './interfaces/telemetry-source.interface';
+import { SourcesService } from './sources.service';
 
 @ApiTags('Ingestion')
 @Controller('telemetry')

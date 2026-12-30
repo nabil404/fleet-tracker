@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
-import { telemetry, trackerAssignments, vehicles } from '@/db/schema.js';
-import { TelemetryStore, reportKey } from '@/modules/telemetry/telemetry-store.js';
-import type { TrackerTelemetry } from '@/modules/sources/dto/tracker-telemetry.dto.js';
-import { resetDb, seedVehicle, testDb } from '@test/utils/database.js';
+import { telemetry, trackerAssignments, vehicles } from '@/db/schema';
+import { TelemetryStore, reportKey } from '@/modules/telemetry/telemetry-store';
+import type { TrackerTelemetry } from '@/modules/sources/dto/tracker-telemetry.dto';
+import { resetDb, seedVehicle, testDb } from '@test/utils/database';
 
 const db = testDb();
 const store = new TelemetryStore(db);

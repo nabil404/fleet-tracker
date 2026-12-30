@@ -1,9 +1,9 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
-import { TELEMETRY_QUEUE } from '../telemetry/telemetry-queue.js';
-import { TraccarAdapter } from './adapters/traccar.adapter.js';
-import { TELEMETRY_SOURCE } from './constants/sources.tokens.js';
-import { SourcesService } from './sources.service.js';
+import { TELEMETRY_QUEUE } from '../telemetry/telemetry-queue';
+import { TraccarAdapter } from './adapters/traccar.adapter';
+import { TELEMETRY_SOURCE } from './constants/sources.tokens';
+import { SourcesService } from './sources.service';
 
 @Module({
   imports: [BullModule.registerQueue({ name: TELEMETRY_QUEUE })],

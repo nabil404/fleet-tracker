@@ -1,5 +1,5 @@
 import type { FieldErrors } from '@tracker/types/errors';
-import type { TrackerTelemetry } from '../dto/tracker-telemetry.dto.js';
+import type { TrackerTelemetry } from '../dto/tracker-telemetry.dto';
 
 export type ParseResult =
   | { outcome: 'accepted'; telemetry: TrackerTelemetry }

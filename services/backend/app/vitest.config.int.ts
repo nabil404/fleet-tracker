@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config';
-import './src/load-env.js';
+import './src/load-env';
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },

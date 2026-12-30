@@ -1,6 +1,6 @@
-import type { AppConfig } from '@/config/config.js';
-import { noFix, payload } from '@test/utils/payload.js';
-import { TraccarAdapter } from '../traccar.adapter.js';
+import type { AppConfig } from '@/config/config';
+import { noFix, payload } from '@test/utils/payload';
+import { TraccarAdapter } from '../traccar.adapter';
 
 const config = { traccarUrl: 'http://traccar.test', traccarToken: 'secret-token' } as AppConfig;
 const to = new Date('2026-12-28T12:00:00Z');

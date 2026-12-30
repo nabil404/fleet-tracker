@@ -1,7 +1,7 @@
 import { Catch, HttpException, Logger, type ArgumentsHost } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import type { ErrorResponse } from '@tracker/types/errors';
-import { ValidationFailedException } from './validation-failed.exception.js';
+import { ValidationFailedException } from './validation-failed.exception';
 
 /** Gives every REST error the same body, whatever threw it. */
 @Catch()

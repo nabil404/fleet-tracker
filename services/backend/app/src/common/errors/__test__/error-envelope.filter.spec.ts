@@ -9,8 +9,8 @@ import {
 import { APP_FILTER } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { ErrorEnvelopeFilter } from '../error-envelope.filter.js';
-import { ValidationFailedException } from '../validation-failed.exception.js';
+import { ErrorEnvelopeFilter } from '../error-envelope.filter';
+import { ValidationFailedException } from '../validation-failed.exception';
 
 const fields = {
   name: [{ code: 'MIN_LENGTH' as const, message: 'Too small', params: { min: 1 } }],

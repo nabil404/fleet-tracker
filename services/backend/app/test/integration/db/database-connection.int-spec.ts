@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { testDb } from '@test/utils/database.js';
+import { testDb } from '@test/utils/database';
 
 it('survives losing the connection in the middle of a transaction', async () => {
   const db = testDb();

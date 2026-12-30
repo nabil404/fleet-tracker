@@ -1,7 +1,7 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import type { OnApplicationBootstrap } from '@nestjs/common';
 import type { Job, Queue } from 'bullmq';
-import { CatchupService } from './catchup.service.js';
+import { CatchupService } from './catchup.service';
 
 export const CATCHUP_QUEUE = 'catchup';
 

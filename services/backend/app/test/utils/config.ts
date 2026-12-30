@@ -1,4 +1,4 @@
-import type { AppConfig } from '@/config/config.js';
+import type { AppConfig } from '@/config/config';
 
 export const testConfig: AppConfig = {
   databaseUrl: process.env.TEST_DATABASE_URL!,

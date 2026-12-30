@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import { Redis } from 'ioredis';
-import { CONFIG, type AppConfig } from '@/config/config.js';
-import type { VehiclePosition } from '../telemetry/telemetry-store.js';
+import { CONFIG, type AppConfig } from '@/config/config';
+import type { VehiclePosition } from '../telemetry/telemetry-store';
 
 const channel = (companyId: string) => `realtime:${companyId}`;
 

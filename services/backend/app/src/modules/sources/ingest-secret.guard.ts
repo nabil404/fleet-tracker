@@ -6,8 +6,8 @@ import {
   type ExecutionContext,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { CONFIG, type AppConfig } from '@/config/config.js';
-import { sameSecret } from '@/common/utils/same-secret.js';
+import { CONFIG, type AppConfig } from '@/config/config';
+import { sameSecret } from '@/common/utils/same-secret';
 
 @Injectable()
 export class IngestSecretGuard implements CanActivate {

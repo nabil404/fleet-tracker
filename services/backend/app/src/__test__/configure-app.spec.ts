@@ -1,7 +1,7 @@
 import { Controller, Get, Version, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { configureApp } from '../configure-app.js';
+import { configureApp } from '../configure-app';
 
 @Controller('vehicles')
 class VehiclesController {

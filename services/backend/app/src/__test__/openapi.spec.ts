@@ -1,7 +1,7 @@
 import { NestFactory } from '@nestjs/core';
-import { ApiModule } from '../api.module.js';
-import { configureApp } from '../configure-app.js';
-import { createOpenApiDocument } from '../openapi.js';
+import { ApiModule } from '../api.module';
+import { configureApp } from '../configure-app';
+import { createOpenApiDocument } from '../openapi';
 
 const FILE = '../../../../../docs/contracts/openapi.json';
 

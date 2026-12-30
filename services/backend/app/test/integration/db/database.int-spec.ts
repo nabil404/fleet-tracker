@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { telemetry, trackerAssignments } from '@/db/schema.js';
-import { resetDb, seedVehicle, testDb } from '@test/utils/database.js';
+import { telemetry, trackerAssignments } from '@/db/schema';
+import { resetDb, seedVehicle, testDb } from '@test/utils/database';
 
 const db = testDb();
 beforeEach(() => resetDb(db));

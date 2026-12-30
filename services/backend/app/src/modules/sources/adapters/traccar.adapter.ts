@@ -1,9 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { toFieldErrors } from '@/common/errors/field-errors.js';
-import { CONFIG, type AppConfig } from '@/config/config.js';
-import type { TrackerTelemetry } from '../dto/tracker-telemetry.dto.js';
-import type { ParseResult, TelemetrySource } from '../interfaces/telemetry-source.interface.js';
-import { toTrackerTelemetry, traccarPayloadSchema } from './traccar-payload.js';
+import { toFieldErrors } from '@/common/errors/field-errors';
+import { CONFIG, type AppConfig } from '@/config/config';
+import type { TrackerTelemetry } from '../dto/tracker-telemetry.dto';
+import type { ParseResult, TelemetrySource } from '../interfaces/telemetry-source.interface';
+import { toTrackerTelemetry, traccarPayloadSchema } from './traccar-payload';
 
 const HOUR_MS = 3_600_000;
 const TIMEOUT_MS = 10_000;

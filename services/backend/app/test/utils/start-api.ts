@@ -1,8 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { ApiModule } from '@/api.module.js';
-import { CONFIG, type AppConfig } from '@/config/config.js';
-import { configureApp } from '@/configure-app.js';
+import { ApiModule } from '@/api.module';
+import { CONFIG, type AppConfig } from '@/config/config';
+import { configureApp } from '@/configure-app';
 
 /** Starts the API on a free port. */
 export async function startApi(config: AppConfig): Promise<INestApplication> {

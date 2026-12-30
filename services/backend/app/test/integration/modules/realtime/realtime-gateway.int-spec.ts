@@ -3,12 +3,12 @@ import type { INestApplication } from '@nestjs/common';
 import type { RealtimeMessage } from '@tracker/types/realtime';
 import { Redis } from 'ioredis';
 import { WebSocket } from 'ws';
-import { RealtimeEvents } from '@/modules/realtime/realtime-events.js';
-import { TelemetryStore } from '@/modules/telemetry/telemetry-store.js';
-import { testConfig } from '@test/utils/config.js';
-import { resetDb, seedVehicle, testDb } from '@test/utils/database.js';
-import { trackerTelemetry } from '@test/utils/payload.js';
-import { startApi } from '@test/utils/start-api.js';
+import { RealtimeEvents } from '@/modules/realtime/realtime-events';
+import { TelemetryStore } from '@/modules/telemetry/telemetry-store';
+import { testConfig } from '@test/utils/config';
+import { resetDb, seedVehicle, testDb } from '@test/utils/database';
+import { trackerTelemetry } from '@test/utils/payload';
+import { startApi } from '@test/utils/start-api';
 
 const db = testDb();
 const redis = new Redis(testConfig.redisUrl);
