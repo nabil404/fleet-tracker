@@ -50,7 +50,7 @@ uses them yet.
 > **This section is this project's standard**, unlike the generic examples above.
 > Every REST route follows it.
 
-Every error response, whatever threw it, is one envelope:
+Every error response under `/api`, whatever threw it, is one envelope:
 
 ```json
 {
@@ -64,7 +64,8 @@ Every error response, whatever threw it, is one envelope:
 
 - **`code`** is the machine-readable part of the contract. Renaming one is a
   breaking change. An error without its own code, such as the NestJS 404 for an
-  unmatched route, gets `HTTP_<status>`, so the shape holds everywhere.
+  unmatched route, gets `HTTP_<status>`, so the shape holds everywhere under
+  `/api`. An unmatched path outside `/api` gets the HTML 404 page from Express.
 - **`message`** is an English fallback for logs and other API clients. The
   frontend never shows it. It chooses its own text from `code` and `params`.
 - **`params`** carries the values for that text: `{ "min": 12 }`, never a

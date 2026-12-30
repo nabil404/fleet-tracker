@@ -7,7 +7,8 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "build": "nest build",
+    "build": "pnpm run typecheck && nest build && pnpm run check:dist",
+    "check:dist": "node dist/api.module.js && node dist/worker.module.js",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "lint": "oxlint --type-aware src/ test/",
     "dev": "nest build && pnpm run \"/^dev:/\"",
