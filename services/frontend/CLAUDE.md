@@ -20,6 +20,7 @@ pnpm --filter frontend exec vitest run src/realtime/__test__/vehicle-state.spec.
 
 - Open the map at exactly <http://localhost:5173>. The API refuses origins not in `WEB_ORIGINS`.
 - Vite passes `/realtime` to the API on port 3000, so the browser never needs to reach the API directly.
+- When you add REST calls, proxy `/api/v1`, not `/api`. `/api/docs` has no login, and the Cloudflare tunnel would make it public.
 - To serve the map from another address, change both `WEB_ORIGINS` in the root `.env` and `allowedHosts` in `app/vite.config.ts`.
 - Show a missing value as missing, never as a default. For example, unknown ignition shows as "Not available".
 - MapLibre needs the explicit `setWorkerUrl` call in `RealtimeMap.tsx`. Without it the map is blank under Vite.

@@ -38,10 +38,10 @@ For each change, ask what a reader of the docs would now get wrong.
 
 | The diff changes | Check |
 | --- | --- |
-| A route, status code, request or response shape in a controller | `docs/contracts/openapi.yaml` (handwritten), and **API answers** in `docs/specs/001-gps-ingestion.md` |
-| `traccarPayloadSchema` or the Traccar adapter | `docs/contracts/telemetry-payload.json`, and **Packet format** in spec 001 |
+| A route, status code, request or response shape in a controller | Run `pnpm --filter backend openapi:generate`, never edit `docs/contracts/openapi.json` by hand. Then check **API answers** in `docs/specs/001-gps-ingestion.md` |
+| `traccarPayloadSchema` or the Traccar adapter | Run the same command. Then check **Packet format** in spec 001 |
 | Queueing, deduplication, late positions, retries or catch-up | Spec 001, and **Behaviour that spans several files** in `services/backend/CLAUDE.md` |
-| `packages/types/errors.d.ts` or `src/common/errors/` | `ErrorResponse` in `openapi.yaml`, and **Error Response** in the `rest-api-design` skill's `references/response-formats.md` |
+| `packages/types/errors.d.ts` or `src/common/errors/` | Run the same command. Then check **Error Response** in the `rest-api-design` skill's `references/response-formats.md` |
 | The WebSocket gateway or `packages/types/realtime.d.ts` | **WebSocket** in `docs/architecture/system-overview.md` |
 | `src/db/schema.ts`, a migration or a database role | **Database topology** in `system-overview.md`, and **Gotchas** in `services/backend/CLAUDE.md` |
 | Trips, geofences, or login and roles | Spec 002, 003 or 004, including its status line and any open decisions it settles |
@@ -76,8 +76,8 @@ Write the report before you edit anything. Leave out empty sections.
 ## Docs sync: <base>..working tree, <N> code files, <M> docs touched
 
 ### Out of date
-- `docs/contracts/openapi.yaml`, `/telemetry` responses. `telemetry.controller.ts`
-  now returns 413 for a large body, and the contract does not list it.
+- `docs/specs/001-gps-ingestion.md`, **API answers**. `telemetry.controller.ts`
+  now returns 429 when it is busy, and the table does not list it.
 
 ### Missing
 - `.env.example`. `config.ts` now requires `EXAMPLE_SETTING`.

@@ -12,7 +12,7 @@ Editable source: [architecture.drawio](architecture.drawio)
 ## Ingestion pipeline
 
 ```
-Phone -> GPS gateway (Traccar, :5055) -> POST /telemetry (API) -> convert -> BullMQ "telemetry" queue
+Phone -> GPS gateway (Traccar, :5055) -> POST /api/v1/telemetry (API) -> convert -> BullMQ "telemetry" queue
   -> worker: find the vehicle, save once -> Redis pub/sub realtime:<companyId>
   -> WebSocket /realtime (API) -> React + MapLibre map
 ```
@@ -31,7 +31,7 @@ The worker also runs catch-up, which asks Traccar's API for reports the backend 
 
 | Process | Entry point | Work | When Redis is down |
 | --- | --- | --- | --- |
-| API | `src/main-api.ts` | `POST /telemetry`, the `/realtime` WebSocket, and Bull Board at `/queues` | Fails fast, so Traccar retries |
+| API | `src/main-api.ts` | `POST /api/v1/telemetry`, the `/realtime` WebSocket, and Bull Board at `/queues` | Fails fast, so Traccar retries |
 | Worker | `src/main-worker.ts` | The `telemetry` and `catchup` queues, and the catch-up timers | Waits for Redis to return |
 
 ## WebSocket
@@ -74,5 +74,4 @@ Every table has a `company_id`. The definitions are in `services/backend/app/src
 
 - [ADR-001: PostGIS without TimescaleDB](adrs/ADR-001-timescaledb-vs-postgis.md)
 - [ADR-002: One adapter for each position source](adrs/ADR-002-source-adapters.md)
-- [OpenAPI description](../contracts/openapi.yaml)
-- [Telemetry payload schema](../contracts/telemetry-payload.json)
+- [OpenAPI description](../contracts/openapi.json), generated from the code

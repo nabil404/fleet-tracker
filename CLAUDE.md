@@ -26,7 +26,7 @@ In a service folder, `app/` holds the code, `app-db/` the database image, and `c
 How a position reaches the map:
 
 ```sh
-Phone -> GPS gateway (Traccar in Docker, :5055) -> POST /telemetry (API) -> convert -> BullMQ "telemetry" queue
+Phone -> GPS gateway (Traccar in Docker, :5055) -> POST /api/v1/telemetry (API) -> convert -> BullMQ "telemetry" queue
   -> worker: find the vehicle, save once -> Redis pub/sub realtime:<companyId>
   -> WebSocket /realtime (API) -> React + MapLibre map
 ```
@@ -42,11 +42,10 @@ Run these, and every `docker compose` command, from the repository root. First-t
 docker compose up -d --wait postgres redis && docker compose up -d gps-gateway
 docker compose --profile dev up -d pgadmin   # optional database browser, http://localhost:5050
 
-# Development, one terminal each. Wait for build:watch to report 0 errors before starting the next two.
-pnpm build:watch
-pnpm dev:backend                    # also serves Bull Board, http://localhost:3000/queues
-pnpm dev:worker
-pnpm dev:frontend
+# Development, with hot reload
+pnpm dev                            # API, worker and frontend
+pnpm dev:backend                    # only the API and worker. Bull Board: http://localhost:3000/queues
+pnpm dev:frontend                   # only the live map, http://localhost:5173
 
 # Checks for the whole workspace
 pnpm build

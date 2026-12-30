@@ -13,10 +13,8 @@ NestJS API and worker, with their PostgreSQL server and Redis. Project-wide rule
 Run these from the repository root.
 
 ```bash
-# Development, one terminal each. The API and worker run dist/, so wait for build:watch to report 0 errors.
-pnpm build:watch
+# Development: builds, then runs the API and worker and restarts them when you save a file
 pnpm dev:backend                    # also serves Bull Board, http://localhost:3000/queues
-pnpm dev:worker
 
 # Checks
 pnpm --filter backend typecheck     # also covers test/
@@ -27,6 +25,9 @@ pnpm --filter backend test:int      # needs PostgreSQL, Redis and .env
 # One test file, or one test by name
 pnpm --filter backend exec vitest run src/modules/sources/adapters/__test__/traccar-payload.spec.ts
 pnpm --filter backend exec vitest run --config vitest.config.int.ts test/integration/modules/telemetry/telemetry-store.int-spec.ts -t "part of the name"
+
+# After changing a route or its schema: rewrite docs/contracts/openapi.json
+pnpm --filter backend openapi:generate
 
 # Database: change src/db/schema.ts, generate, review the SQL, build, migrate
 pnpm --filter backend db:generate
@@ -45,8 +46,9 @@ The scripts and integration tests load the root `.env` through `src/load-env.ts`
 - **Late positions:** they join the history. `vehicle_latest_positions` only changes for a newer GPS time, and only the newest position is published.
 - **Ownership:** the vehicle and company come from the tracker assignment that applied at the time of the report, not the current one. A database constraint prevents overlapping assignments for a tracker.
 - **Catch-up:** the worker asks Traccar's API for missed reports and puts them on the same queue: the last 15 minutes every minute, and the last 24 hours every hour and at startup. It needs `TRACCAR_TOKEN`.
-- **API paths:** routes are served under `/api/v1` by default. `configureApp` in `src/configure-app.ts` sets this for the API and the integration tests. `POST /telemetry` is outside it, because Traccar's `FORWARD_URL` calls that path. For a breaking change, add a `@Version('2')` handler beside the old one.
+- **API paths:** routes are served under `/api/v1` by default. `configureApp` in `src/configure-app.ts` sets this for the API and the integration tests. Traccar's `FORWARD_URL` in `services/gps-gateway/compose.yaml` names the full path of `POST /api/v1/telemetry`, so change the two together. For a breaking change, add a `@Version('2')` handler beside the old one.
 - **Error bodies:** `ErrorEnvelopeFilter` gives every REST error the shape in `@tracker/types/errors`. For invalid input, throw `ValidationFailedException` with `toFieldErrors(zodError)`. Bull Board and the WebSocket do not use it.
+- **OpenAPI:** the document is generated from the controllers and their Zod schemas, in `src/openapi.ts`. Never edit `docs/contracts/openapi.json` by hand; a unit test fails when it is out of date. The API shows it at `/api/docs`, without a login, unless `NODE_ENV` is `production`. Describe fields with `.describe()`, name a schema with `.meta({ id })`, and pass schemas to `@Body({ schema })`, `@Query({ schema })`, `@ApiResponse({ standardSchema })` and `ApiErrorResponse`. No global pipe validates `schema` yet, so on its own it only documents.
 - **Bull Board:** the API serves it at `/queues`, behind HTTP Basic (`BULL_BOARD_USERNAME` and `BULL_BOARD_PASSWORD`). Its buttons change real jobs. Add new queues to the list in `main-api.ts`, and register them in `ApiModule`.
 - **Realtime connection:** the gateway subscribes before it reads the snapshot, so nothing falls between the two. If Redis drops, it closes every client so that pages reconnect and get a fresh snapshot.
 - **Missing values:** store them as NULL, never as a default.
@@ -54,6 +56,7 @@ The scripts and integration tests load the root `.env` through `src/load-env.ts`
 
 ## Gotchas
 
+- `pnpm dev:backend` runs every `dev:*` script in `app/package.json` at once: the compiler and the two processes, which run `dist/`. Node cannot run the TypeScript directly, because NestJS needs decorators. The watching compiler uses `nest-cli.dev.json`, which keeps `dist/`, so the processes never lose their files.
 - The code uses ES modules: relative and aliased imports end in `.js`.
 - Import with `@/` (`app/src/`) or `@test/` (`app/test/`) instead of `../../`. Use `@test/` only in tests, because `test/` is not built. `nest build` turns the aliases into relative paths, because Node does not read `tsconfig.json`.
 - Migrations run as `app_owner`. The app runs as `app_user`, which owns no tables; keep it that way, because row-level security will depend on it.

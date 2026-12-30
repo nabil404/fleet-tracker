@@ -1,6 +1,6 @@
 # GPS gateway
 
-Runs Traccar, an open-source GPS tracking server. It receives phone and GPS tracker positions on port 5055 and forwards each one to the backend's `POST /telemetry`. It is a stock Docker image, so there is no application code here. Project-wide rules and commands are in the root `CLAUDE.md`.
+Runs Traccar, an open-source GPS tracking server. It receives phone and GPS tracker positions on port 5055 and forwards each one to the backend's `POST /api/v1/telemetry`. It is a stock Docker image, so there is no application code here. Project-wide rules and commands are in the root `CLAUDE.md`.
 
 - `app/send-position.sh`: sends a test position.
 - `app-db/`: the image and setup script for Traccar's own PostgreSQL server, `gps-gateway-db`. It has no port open on the Mac.

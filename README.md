@@ -43,23 +43,13 @@ The database passwords are only read when each database is first created. Changi
 
 ## Run
 
-Use one terminal for each. Wait until the first one reports 0 errors before starting the next two:
+Start the API, the worker and the live map in one terminal:
 
 ```bash
-pnpm build:watch
+pnpm dev
 ```
 
-```bash
-pnpm dev:backend
-```
-
-```bash
-pnpm dev:worker
-```
-
-```bash
-pnpm dev:frontend
-```
+They reload when you save a file. Press Ctrl+C to stop them all. To run only one side, use `pnpm dev:backend` (API and worker) or `pnpm dev:frontend`.
 
 Then open <http://localhost:5173>. Use this exact address, because the API refuses realtime connections from any address not in `WEB_ORIGINS`.
 
@@ -81,9 +71,17 @@ Open <http://localhost:5050> and sign in as `admin@example.com` with `PGADMIN_PA
 
 ## Browse the queues
 
-The API serves Bull Board, which shows the `telemetry` and `catchup` queues. While `pnpm dev:backend` is running, open <http://localhost:3000/queues> and sign in with `BULL_BOARD_USERNAME` and `BULL_BOARD_PASSWORD` from `.env`. Only this Mac can connect.
+The API serves Bull Board, which shows the `telemetry` and `catchup` queues. While `pnpm dev` is running, open <http://localhost:3000/queues> and sign in with `BULL_BOARD_USERNAME` and `BULL_BOARD_PASSWORD` from `.env`. Only this Mac can connect.
 
 The buttons change real jobs in Redis. Retrying a job is safe because each report is saved once. Deleting a waiting `telemetry` job can lose that position, unless catch-up recovers it from Traccar within 24 hours.
+
+## Browse the API
+
+While `pnpm dev` is running, open <http://localhost:3000/api/docs>. The same description is in [openapi.json](docs/contracts/openapi.json). Both are generated from the code. After you change a route or its schema, update the file:
+
+```bash
+pnpm --filter backend openapi:generate
+```
 
 ## Track a phone
 

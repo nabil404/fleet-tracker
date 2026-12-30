@@ -6,9 +6,9 @@ This spec covers a report from the moment Traccar forwards it until the worker s
 
 ## Packet format
 
-Phones and trackers talk to the GPS gateway, which runs Traccar, not to the backend. Traccar forwards each position as JSON to `POST /telemetry`, with the shared secret in the `X-Ingest-Secret` header. There is no MQTT input.
+Phones and trackers talk to the GPS gateway, which runs Traccar, not to the backend. Traccar forwards each position as JSON to `POST /api/v1/telemetry`, with the shared secret in the `X-Ingest-Secret` header. There is no MQTT input.
 
-The payload is defined by `traccarPayloadSchema` in `services/backend/app/src/modules/sources/adapters/traccar-payload.ts`. Its published form is [telemetry-payload.json](../contracts/telemetry-payload.json). The API drops fields that are not in the schema.
+The payload is defined by `traccarPayloadSchema` in `services/backend/app/src/modules/sources/adapters/traccar-payload.ts`. Its published form is `TraccarPayload` in [openapi.json](../contracts/openapi.json), which is generated from the code. The API drops fields that are not in the schema.
 
 The API converts the payload to our own format, `TrackerTelemetry`, before it queues the report. Catch-up converts what it reads from Traccar in the same way. The queue and the worker know only `TrackerTelemetry`, so another source needs only its own adapter. See [ADR-002](../architecture/adrs/ADR-002-source-adapters.md).
 
@@ -38,7 +38,7 @@ The adapter also sets `source` to `traccar`. It is a label for tracing problems;
 | 401 | The secret is missing or wrong |
 | 503 | Redis did not accept the report. The API gives up after 1.5 seconds. |
 
-Error bodies have the format in [openapi.yaml](../contracts/openapi.yaml). Traccar uses only the status.
+Error bodies have the format in [openapi.json](../contracts/openapi.json). Traccar uses only the status.
 
 An error answer makes Traccar send the position again, because `FORWARD_RETRY_ENABLE` is on.
 
@@ -96,11 +96,3 @@ Catch-up needs `TRACCAR_TOKEN`. It covers only trackers that are assigned at the
 - Accuracy is saved but nothing filters on it, so GPS drift reaches the map.
 
 The cases to test are in [telemetry edge cases](../verification/telemetry-edge-cases.md).
-
-## Regenerate the payload schema
-
-When `traccarPayloadSchema` changes, build the backend and run this from `services/backend/app`. Then copy the changes into `telemetry-payload.json`, and keep its title and descriptions.
-
-```bash
-node --input-type=module -e "import { z } from 'zod'; import { traccarPayloadSchema as s } from './dist/modules/sources/adapters/traccar-payload.js'; console.log(JSON.stringify(z.toJSONSchema(s, { io: 'input' }), null, 2))"
-```

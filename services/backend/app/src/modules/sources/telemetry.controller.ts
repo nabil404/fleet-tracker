@@ -6,14 +6,18 @@ import {
   Post,
   ServiceUnavailableException,
   UseGuards,
-  VERSION_NEUTRAL,
 } from '@nestjs/common';
+import { ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
+import { ApiErrorResponse } from '@/common/errors/api-error-response.decorator.js';
 import { ValidationFailedException } from '@/common/errors/validation-failed.exception.js';
+import { INGEST_SECRET_SCHEME } from '@/openapi.js';
+import { traccarPayloadSchema } from './adapters/traccar-payload.js';
 import { IngestSecretGuard } from './ingest-secret.guard.js';
 import type { ParseResult } from './interfaces/telemetry-source.interface.js';
 import { SourcesService } from './sources.service.js';
 
-@Controller({ path: 'telemetry', version: VERSION_NEUTRAL })
+@ApiTags('Ingestion')
+@Controller('telemetry')
 export class TelemetryController {
   private readonly logger = new Logger(TelemetryController.name);
 
@@ -22,7 +26,37 @@ export class TelemetryController {
   @Post()
   @HttpCode(202)
   @UseGuards(IngestSecretGuard)
-  async receive(@Body() body: unknown): Promise<void> {
+  @ApiSecurity(INGEST_SECRET_SCHEME)
+  @ApiOperation({ operationId: 'receiveTelemetry', summary: 'Queue a report forwarded by Traccar' })
+  @ApiResponse({
+    status: 202,
+    description:
+      'The report is queued, or refused because it is from the future. The body is empty.',
+  })
+  @ApiErrorResponse(
+    400,
+    'The payload is invalid. The code is VALIDATION_FAILED, with the invalid fields, or HTTP_400 when the body is not valid JSON.',
+    {
+      error: {
+        code: 'VALIDATION_FAILED',
+        message: 'Validation failed',
+        params: {},
+        fields: {
+          'position.latitude': [
+            {
+              code: 'MAX_VALUE',
+              message: 'Too big: expected number to be <=90',
+              params: { max: 90 },
+            },
+          ],
+        },
+      },
+    },
+  )
+  @ApiErrorResponse(401, 'The secret is missing or wrong.')
+  @ApiErrorResponse(503, 'Redis did not accept the report. Send it again.')
+  // The schema only documents the body. The adapter validates it.
+  async receive(@Body({ schema: traccarPayloadSchema }) body: unknown): Promise<void> {
     let result: ParseResult;
     try {
       result = await this.sources.receive(body);

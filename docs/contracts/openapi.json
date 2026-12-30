@@ -1,0 +1,322 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/telemetry": {
+      "post": {
+        "operationId": "receiveTelemetry",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TraccarPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The report is queued, or refused because it is from the future. The body is empty."
+          },
+          "400": {
+            "description": "The payload is invalid. The code is VALIDATION_FAILED, with the invalid fields, or HTTP_400 when the body is not valid JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_FAILED",
+                    "message": "Validation failed",
+                    "params": {},
+                    "fields": {
+                      "position.latitude": [
+                        {
+                          "code": "MAX_VALUE",
+                          "message": "Too big: expected number to be <=90",
+                          "params": {
+                            "max": 90
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The secret is missing or wrong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Redis did not accept the report. Send it again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ingestSecret": []
+          }
+        ],
+        "summary": "Queue a report forwarded by Traccar",
+        "tags": [
+          "Ingestion"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Tracker API",
+    "description": "The /realtime WebSocket is not covered here. Its messages are in packages/types/realtime.d.ts.",
+    "version": "0.0.1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [
+    {
+      "url": "/",
+      "description": "Development. Never expose this port outside the Mac."
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "ingestSecret": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Ingest-Secret"
+      }
+    },
+    "schemas": {
+      "TraccarPayload": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "object",
+            "properties": {
+              "serverTime": {
+                "description": "When Traccar received the position.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "deviceTime": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "The device's own time for the report. Used as the time when there is no GPS fix."
+              },
+              "fixTime": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                "description": "GPS time, with a UTC offset."
+              },
+              "outdated": {
+                "default": false,
+                "description": "True when the device has no new GPS fix and Traccar repeats the last known place. The report is saved without a location.",
+                "type": "boolean"
+              },
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "speed": {
+                "default": 0,
+                "description": "Knots.",
+                "type": "number",
+                "minimum": 0
+              },
+              "course": {
+                "description": "Direction of travel in degrees.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "altitude": {
+                "description": "Metres.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "accuracy": {
+                "description": "Metres. 0 means the device did not send it.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "attributes": {
+                "default": {},
+                "type": "object",
+                "properties": {
+                  "ignition": {
+                    "description": "Leave out when unknown.",
+                    "type": "boolean"
+                  },
+                  "batteryLevel": {
+                    "description": "Percent. A value outside 0 to 100 is saved as unknown.",
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "required": [
+              "deviceTime",
+              "fixTime",
+              "latitude",
+              "longitude"
+            ]
+          },
+          "device": {
+            "type": "object",
+            "properties": {
+              "uniqueId": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The device identifier registered in Traccar and in the trackers table."
+              }
+            },
+            "required": [
+              "uniqueId"
+            ]
+          }
+        },
+        "required": [
+          "position",
+          "device"
+        ],
+        "description": "What Traccar sends to POST /api/v1/telemetry. Other fields are allowed and dropped."
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "VALIDATION_FAILED"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^HTTP_-?\\d+$"
+                  }
+                ],
+                "description": "VALIDATION_FAILED, or HTTP_<status> for an error without its own code."
+              },
+              "message": {
+                "type": "string",
+                "description": "English, for logs and other API clients."
+              },
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "description": "Values for the text the frontend shows, such as the smallest allowed number."
+              },
+              "fields": {
+                "description": "Only with VALIDATION_FAILED. Keyed by the dotted path of the property. _root is the body as a whole.",
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FieldError"
+                  }
+                }
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "params"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false,
+        "description": "The body of every error."
+      },
+      "FieldError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_FORMAT",
+              "INVALID_INPUT",
+              "INVALID_TYPE",
+              "MAX_LENGTH",
+              "MAX_VALUE",
+              "MIN_LENGTH",
+              "MIN_VALUE"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "description": "Values for the text the frontend shows, such as the smallest allowed number."
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "params"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

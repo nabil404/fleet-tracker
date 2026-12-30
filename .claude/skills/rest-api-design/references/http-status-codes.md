@@ -4,7 +4,7 @@
 Success:
 200 OK              - Successful GET, PATCH, DELETE
 201 Created         - Successful POST (resource created)
-202 Accepted        - Accepted for later processing (POST /telemetry)
+202 Accepted        - Accepted for later processing (POST /api/v1/telemetry)
 204 No Content      - Successful DELETE (no response body)
 
 Client Errors:

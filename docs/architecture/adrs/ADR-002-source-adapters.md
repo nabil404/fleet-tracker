@@ -42,7 +42,7 @@ Paths are relative to `services/backend/app/src/modules/sources`. The queue is i
 ## Before the first partner
 
 - Replace the single `TELEMETRY_SOURCE` with a list, because sources run side by side.
-- Decide how the API knows which source pushed a report, such as a route and secret for each source. Today `POST /telemetry` has one secret and passes every report to the one adapter.
+- Decide how the API knows which source pushed a report, such as a route and secret for each source. Today `POST /api/v1/telemetry` has one secret and passes every report to the one adapter.
 - Add the partner to the `source_name` enum in `src/db/schema.ts`, with a migration, and to the `SourceName` type. Run the migration before the adapter goes live, or its reports cannot be saved.
 - Record the source of each tracker. Saved reports have a `source`, but trackers do not. Catch-up asks Traccar about every assigned tracker today, which is wrong for a partner's trackers.
 - Decide what happens when two sources use the same device identifier. `trackers.unique_id` is unique across all sources.

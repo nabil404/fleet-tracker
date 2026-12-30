@@ -93,10 +93,10 @@ Detailed implementations in the `references/` directory:
 
 These facts override the generic guidance above and in `references/`.
 
-- **What exists:** one REST route, `POST /telemetry`, which only Traccar calls.
+- **What exists:** one REST route, `POST /api/v1/telemetry`, which only Traccar calls.
   The REST API for the web and driver apps is not built yet.
-- **`POST /telemetry` is fixed.** Traccar is configured to call that path, so do
-  not rename, pluralise or version it. Its status codes decide whether Traccar
+- **Traccar calls `POST /api/v1/telemetry`.** The path is also in `FORWARD_URL` in
+  `services/gps-gateway/compose.yaml`, so change the two together. Its status codes decide whether Traccar
   sends a report again; `docs/specs/001-gps-ingestion.md` has the rules.
 - **Versioning:** routes are served at `/api/v1/...` by default, through Nest URI
   versioning in `services/backend/app/src/configure-app.ts`. Write
@@ -105,16 +105,23 @@ These facts override the generic guidance above and in `references/`.
     new response field.
   - **A breaking change versions one route, not the API.** Add a `@Version('2')`
     handler beside the old one, which keeps serving v1.
-  - **A path that an outside system fixes** uses `VERSION_NEUTRAL` and an `exclude`
-    entry in `configureApp`, as `POST /telemetry` does.
-- **OpenAPI:** `docs/contracts/openapi.yaml` is written by hand, in OpenAPI 3.1.
-  Swagger is not installed. Update the file in the same change as the route.
+  - **A path that an outside system fixes**, such as a webhook, uses
+    `VERSION_NEUTRAL` and an `exclude` entry for the prefix in `configureApp`.
+- **OpenAPI:** generated from the controllers and Zod schemas. Never edit
+  `docs/contracts/openapi.json` by hand. For each new route:
+  1. Add `@ApiTags` to the controller and `@ApiOperation({ summary })` to the handler.
+  2. Pass the Zod schemas to `@Body({ schema })`, `@Query({ schema })` and
+     `@ApiResponse({ status, description, standardSchema })`. Name each one with
+     `.meta({ id })`, and use `.describe()` where a name is not enough.
+  3. Add `@ApiErrorResponse(status, description)` for each error the handler returns.
+  4. Run `pnpm --filter backend openapi:generate` and review the diff.
 - **Validation:** Zod, at the edge of the system. An invalid payload gets a 400,
-  not a 422.
+  not a 422. `@Body({ schema })` alone only documents, because no global validation
+  pipe is set up, so the route must also parse the body.
 - **Errors:** every new route returns the `{ error: { code, message, params } }`
   envelope, with a `fields` map for validation failures. Read **Error Response** in
   [Response Formats](references/response-formats.md) before you write one.
-- **Authentication:** `POST /telemetry` checks `X-Ingest-Secret` in
+- **Authentication:** `POST /api/v1/telemetry` checks `X-Ingest-Secret` in
   `IngestSecretGuard`. There is no user login yet. Better Auth is planned, with
   the roles in `docs/specs/004-rbac-tenancy.md`.
 - **Company data:** every business table has a `company_id`. Once login exists,

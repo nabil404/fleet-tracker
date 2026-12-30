@@ -7,7 +7,7 @@ import { testConfig } from '@test/utils/config.js';
 import { noFix, payload } from '@test/utils/payload.js';
 import { startApi } from '@test/utils/start-api.js';
 
-describe('POST /telemetry', () => {
+describe('POST /api/v1/telemetry', () => {
   let app: INestApplication;
   let queue: Queue;
 
@@ -19,7 +19,7 @@ describe('POST /telemetry', () => {
   afterAll(() => app.close());
 
   const post = (body: object, secret?: string) => {
-    const call = request(app.getHttpServer()).post('/telemetry');
+    const call = request(app.getHttpServer()).post('/api/v1/telemetry');
     return (secret === undefined ? call : call.set('X-Ingest-Secret', secret)).send(body);
   };
 
@@ -70,9 +70,9 @@ describe('POST /telemetry', () => {
     expect(await queue.count()).toBe(0);
   });
 
-  it('is not served under /api/v1, because Traccar calls /telemetry', async () => {
+  it('is not served without a version', async () => {
     await request(app.getHttpServer())
-      .post('/api/v1/telemetry')
+      .post('/telemetry')
       .set('X-Ingest-Secret', testConfig.ingestSecret)
       .send(payload())
       .expect(404);
@@ -97,7 +97,7 @@ it('answers 503 within 2 seconds when Redis is down', async () => {
   try {
     const started = Date.now();
     const { body } = await request(app.getHttpServer())
-      .post('/telemetry')
+      .post('/api/v1/telemetry')
       .set('X-Ingest-Secret', testConfig.ingestSecret)
       .send(payload())
       .expect(503);

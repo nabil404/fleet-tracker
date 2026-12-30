@@ -5,26 +5,53 @@ const KMH_PER_KNOT = 1.852;
 const MAX_AHEAD_MS = 5 * 60 * 1000;
 
 const traccarPositionSchema = z.object({
-  serverTime: z.iso.datetime({ offset: true }).nullish(),
-  deviceTime: z.iso.datetime({ offset: true }),
-  fixTime: z.iso.datetime({ offset: true }),
-  outdated: z.boolean().default(false),
+  serverTime: z.iso
+    .datetime({ offset: true })
+    .nullish()
+    .describe('When Traccar received the position.'),
+  deviceTime: z.iso
+    .datetime({ offset: true })
+    .describe("The device's own time for the report. Used as the time when there is no GPS fix."),
+  fixTime: z.iso.datetime({ offset: true }).describe('GPS time, with a UTC offset.'),
+  outdated: z
+    .boolean()
+    .default(false)
+    .describe(
+      'True when the device has no new GPS fix and Traccar repeats the last known place. The report is saved without a location.',
+    ),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
-  speed: z.number().min(0).default(0),
-  course: z.number().nullish(),
-  altitude: z.number().nullish(),
-  accuracy: z.number().nullish(),
+  speed: z.number().min(0).default(0).describe('Knots.'),
+  course: z.number().nullish().describe('Direction of travel in degrees.'),
+  altitude: z.number().nullish().describe('Metres.'),
+  accuracy: z.number().nullish().describe('Metres. 0 means the device did not send it.'),
   attributes: z
-    .object({ ignition: z.boolean().optional(), batteryLevel: z.number().optional() })
+    .object({
+      ignition: z.boolean().optional().describe('Leave out when unknown.'),
+      batteryLevel: z
+        .number()
+        .optional()
+        .describe('Percent. A value outside 0 to 100 is saved as unknown.'),
+    })
     .default({}),
 });
 
 /** What Traccar sends when it forwards a position. Other fields are dropped. */
-export const traccarPayloadSchema = z.object({
-  position: traccarPositionSchema,
-  device: z.object({ uniqueId: z.string().min(1) }),
-});
+export const traccarPayloadSchema = z
+  .object({
+    position: traccarPositionSchema,
+    device: z.object({
+      uniqueId: z
+        .string()
+        .min(1)
+        .describe('The device identifier registered in Traccar and in the trackers table.'),
+    }),
+  })
+  .meta({
+    id: 'TraccarPayload',
+    description:
+      'What Traccar sends to POST /api/v1/telemetry. Other fields are allowed and dropped.',
+  });
 
 export type TraccarPayload = z.infer<typeof traccarPayloadSchema>;
 
