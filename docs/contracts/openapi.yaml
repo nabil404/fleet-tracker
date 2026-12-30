@@ -5,7 +5,7 @@ info:
   description: >-
     Describes the endpoints that exist today. The only one is the internal
     endpoint that Traccar calls. The REST API for the web and driver apps is not
-    built yet. The /realtime WebSocket is not covered here; its messages are in
+    built yet. Its routes will be under /api/v1. The /realtime WebSocket is not covered here; its messages are in
     packages/types/realtime.d.ts.
 servers:
   - url: http://127.0.0.1:3000
@@ -30,24 +30,87 @@ paths:
             The report is queued, or refused because it is from the future. The body is empty.
         "400":
           description: >-
-            The payload is invalid. invalidFields is absent when the body is not
-            valid JSON.
+            The payload is invalid. The code is VALIDATION_FAILED, with the invalid
+            fields, or HTTP_400 when the body is not valid JSON.
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  invalidFields:
-                    type: array
-                    items:
-                      type: string
-                    examples:
-                      - [position.latitude]
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: VALIDATION_FAILED
+                  message: Validation failed
+                  params: {}
+                  fields:
+                    position.latitude:
+                      - code: MAX_VALUE
+                        message: "Too big: expected number to be <=90"
+                        params:
+                          max: 90
         "401":
           description: The secret is missing or wrong.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "503":
           description: Redis did not accept the report. Send it again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
+  schemas:
+    ErrorResponse:
+      description: The body of every error. The types are in packages/types/errors.d.ts.
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, params]
+          properties:
+            code:
+              description: VALIDATION_FAILED, or HTTP_<status> for an error without its own code.
+              type: string
+              examples: [VALIDATION_FAILED, HTTP_401]
+            message:
+              description: English, for logs and other API clients.
+              type: string
+            params:
+              $ref: "#/components/schemas/ErrorParams"
+            fields:
+              description: >-
+                Only with VALIDATION_FAILED. Keyed by the dotted path of the
+                property. _root is the body as a whole.
+              type: object
+              additionalProperties:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FieldError"
+    FieldError:
+      type: object
+      required: [code, message, params]
+      properties:
+        code:
+          type: string
+          enum:
+            - INVALID_FORMAT
+            - INVALID_INPUT
+            - INVALID_TYPE
+            - MAX_LENGTH
+            - MAX_VALUE
+            - MIN_LENGTH
+            - MIN_VALUE
+        message:
+          type: string
+        params:
+          $ref: "#/components/schemas/ErrorParams"
+    ErrorParams:
+      description: Values for the text the frontend shows, such as the smallest allowed number.
+      type: object
+      additionalProperties:
+        type: [string, number]
   securitySchemes:
     ingestSecret:
       type: apiKey

@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { toFieldErrors } from '@/common/errors/field-errors.js';
 import { CONFIG, type AppConfig } from '@/config/config.js';
 import type { TrackerTelemetry } from '../dto/tracker-telemetry.dto.js';
 import type { ParseResult, TelemetrySource } from '../interfaces/telemetry-source.interface.js';
@@ -17,10 +18,7 @@ export class TraccarAdapter implements TelemetrySource {
   parse(body: unknown, now: Date): ParseResult {
     const parsed = traccarPayloadSchema.safeParse(body);
     if (!parsed.success) {
-      return {
-        outcome: 'invalid',
-        fields: parsed.error.issues.map((issue) => issue.path.join('.')),
-      };
+      return { outcome: 'invalid', fields: toFieldErrors(parsed.error) };
     }
     const converted = toTrackerTelemetry(parsed.data, now);
     if (!converted.ok) {

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./errors": { "types": "./errors.d.ts" },
     "./realtime": { "types": "./realtime.d.ts" }
   }
 }

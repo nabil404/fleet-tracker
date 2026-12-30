@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   HttpCode,
@@ -7,12 +6,14 @@ import {
   Post,
   ServiceUnavailableException,
   UseGuards,
+  VERSION_NEUTRAL,
 } from '@nestjs/common';
+import { ValidationFailedException } from '@/common/errors/validation-failed.exception.js';
 import { IngestSecretGuard } from './ingest-secret.guard.js';
 import type { ParseResult } from './interfaces/telemetry-source.interface.js';
 import { SourcesService } from './sources.service.js';
 
-@Controller('telemetry')
+@Controller({ path: 'telemetry', version: VERSION_NEUTRAL })
 export class TelemetryController {
   private readonly logger = new Logger(TelemetryController.name);
 
@@ -32,7 +33,7 @@ export class TelemetryController {
     }
     // A refused report still gets a 202, or Traccar would send it again.
     if (result.outcome === 'invalid') {
-      throw new BadRequestException({ invalidFields: result.fields });
+      throw new ValidationFailedException(result.fields);
     }
   }
 }

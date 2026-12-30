@@ -16,7 +16,7 @@ It covers the whole project. Each service has its own `CLAUDE.md` with its comma
 | `services/backend/` | NestJS API and worker, PostgreSQL and Redis. See [CLAUDE.md](services/backend/CLAUDE.md) |
 | `services/frontend/` | React and MapLibre live map. See [CLAUDE.md](services/frontend/CLAUDE.md) |
 | `services/gps-gateway/` | GPS gateway (Traccar), which receives positions, and its PostgreSQL server. See [CLAUDE.md](services/gps-gateway/CLAUDE.md) |
-| `packages/types/` | Types the backend and frontend share. `@tracker/types/realtime` has the WebSocket messages |
+| `packages/types/` | Types the backend and frontend share. `@tracker/types/realtime` has the WebSocket messages, and `@tracker/types/errors` the REST error body |
 | `docs/` | Architecture, decision records, contracts and specs |
 | `compose.yaml` | Includes the backend and GPS gateway `compose.yaml` files and adds pgAdmin |
 | `.env` | All settings, with a section for each service |

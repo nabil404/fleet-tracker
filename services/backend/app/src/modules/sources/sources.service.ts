@@ -32,7 +32,9 @@ export class SourcesService {
       const tracker = result.trackerUniqueId.slice(-4);
       this.logger.warn(`Skipped a report from tracker …${tracker}: ${result.reason}`);
     } else {
-      this.logger.warn(`Refused a report with invalid fields: ${result.fields.join(', ')}`);
+      this.logger.warn(
+        `Refused a report with invalid fields: ${Object.keys(result.fields).join(', ')}`,
+      );
     }
     return result;
   }

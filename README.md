@@ -13,7 +13,7 @@ Editable source: [architecture.drawio](docs/architecture/architecture.drawio)
 | `services/gps-gateway/app` | Script that sends a test position |
 | `services/gps-gateway/app-db` | Image and setup script for the GPS gateway's PostgreSQL server |
 | `services/frontend/app` | React live map |
-| `packages/types` | Types the backend and frontend share, such as realtime messages |
+| `packages/types` | Types the backend and frontend share, such as realtime messages and error bodies |
 
 The backend and the GPS gateway each have a `compose.yaml`. The root `compose.yaml` includes both, so run every `docker compose` command from the root.
 

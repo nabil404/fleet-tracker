@@ -45,6 +45,8 @@ The scripts and integration tests load the root `.env` through `src/load-env.ts`
 - **Late positions:** they join the history. `vehicle_latest_positions` only changes for a newer GPS time, and only the newest position is published.
 - **Ownership:** the vehicle and company come from the tracker assignment that applied at the time of the report, not the current one. A database constraint prevents overlapping assignments for a tracker.
 - **Catch-up:** the worker asks Traccar's API for missed reports and puts them on the same queue: the last 15 minutes every minute, and the last 24 hours every hour and at startup. It needs `TRACCAR_TOKEN`.
+- **API paths:** routes are served under `/api/v1` by default. `configureApp` in `src/configure-app.ts` sets this for the API and the integration tests. `POST /telemetry` is outside it, because Traccar's `FORWARD_URL` calls that path. For a breaking change, add a `@Version('2')` handler beside the old one.
+- **Error bodies:** `ErrorEnvelopeFilter` gives every REST error the shape in `@tracker/types/errors`. For invalid input, throw `ValidationFailedException` with `toFieldErrors(zodError)`. Bull Board and the WebSocket do not use it.
 - **Bull Board:** the API serves it at `/queues`, behind HTTP Basic (`BULL_BOARD_USERNAME` and `BULL_BOARD_PASSWORD`). Its buttons change real jobs. Add new queues to the list in `main-api.ts`, and register them in `ApiModule`.
 - **Realtime connection:** the gateway subscribes before it reads the snapshot, so nothing falls between the two. If Redis drops, it closes every client so that pages reconnect and get a fresh snapshot.
 - **Missing values:** store them as NULL, never as a default.

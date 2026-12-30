@@ -65,12 +65,29 @@ describe('POST /telemetry', () => {
     ['a wrong secret of the same length', 'x'.repeat(testConfig.ingestSecret.length)],
     ['a wrong secret of another length', 'short'],
   ])('refuses %s', async (_, secret) => {
-    await post(payload(), secret).expect(401);
+    const { body } = await post(payload(), secret).expect(401);
+    expect(body).toEqual({ error: { code: 'HTTP_401', message: 'Unauthorized', params: {} } });
     expect(await queue.count()).toBe(0);
   });
 
-  it('refuses a bad payload', async () => {
-    await post(payload({ latitude: 91 }), testConfig.ingestSecret).expect(400);
+  it('is not served under /api/v1, because Traccar calls /telemetry', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v1/telemetry')
+      .set('X-Ingest-Secret', testConfig.ingestSecret)
+      .send(payload())
+      .expect(404);
+  });
+
+  it('refuses a bad payload and names the invalid fields', async () => {
+    const bad = payload({ latitude: 91, fixTime: 'yesterday' });
+    const { body } = await post(bad, testConfig.ingestSecret).expect(400);
+    expect(body.error).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      fields: {
+        'position.latitude': [{ code: 'MAX_VALUE', params: { max: 90 } }],
+        'position.fixTime': [{ code: 'INVALID_FORMAT', params: { format: 'datetime' } }],
+      },
+    });
     expect(await queue.count()).toBe(0);
   });
 });
@@ -79,11 +96,12 @@ it('answers 503 within 2 seconds when Redis is down', async () => {
   const app = await startApi({ ...testConfig, redisUrl: 'redis://127.0.0.1:1' });
   try {
     const started = Date.now();
-    await request(app.getHttpServer())
+    const { body } = await request(app.getHttpServer())
       .post('/telemetry')
       .set('X-Ingest-Secret', testConfig.ingestSecret)
       .send(payload())
       .expect(503);
+    expect(body.error.code).toBe('HTTP_503');
     expect(Date.now() - started).toBeLessThan(2000);
   } finally {
     await app.close();

@@ -1,5 +1,7 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
+import { ErrorEnvelopeFilter } from './common/errors/error-envelope.filter.js';
 import { CONFIG, type AppConfig } from './config/config.js';
 import { CATCHUP_QUEUE } from './modules/catchup/catchup.processor.js';
 import { DatabaseModule } from './db/database.module.js';
@@ -24,6 +26,11 @@ import { SourcesModule } from './modules/sources/sources.module.js';
     SourcesModule,
   ],
   controllers: [TelemetryController],
-  providers: [RealtimeEvents, RealtimeGateway, TelemetryStore],
+  providers: [
+    { provide: APP_FILTER, useClass: ErrorEnvelopeFilter },
+    RealtimeEvents,
+    RealtimeGateway,
+    TelemetryStore,
+  ],
 })
 export class ApiModule {}

@@ -45,7 +45,11 @@ describe('TraccarAdapter', () => {
   it('names the invalid fields', () => {
     expect(new TraccarAdapter(config).parse(payload({ latitude: 91 }), to)).toEqual({
       outcome: 'invalid',
-      fields: ['position.latitude'],
+      fields: {
+        'position.latitude': [
+          { code: 'MAX_VALUE', message: expect.any(String), params: { max: 90 } },
+        ],
+      },
     });
   });
 

@@ -38,6 +38,8 @@ The adapter also sets `source` to `traccar`. It is a label for tracing problems;
 | 401 | The secret is missing or wrong |
 | 503 | Redis did not accept the report. The API gives up after 1.5 seconds. |
 
+Error bodies have the format in [openapi.yaml](../contracts/openapi.yaml). Traccar uses only the status.
+
 An error answer makes Traccar send the position again, because `FORWARD_RETRY_ENABLE` is on.
 
 ## Refused and skipped reports
