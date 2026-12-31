@@ -5,6 +5,7 @@ import { cn } from 'cn';
 import { meQuery } from '@/auth/auth-api';
 import { useActivity } from '@/auth/use-activity';
 import { useSignOut } from '@/auth/use-sign-out';
+import { ThemeButton } from '@/components/theme-button';
 import { Button } from '@/components/ui/button';
 import { RealtimeMap } from '@/realtime/RealtimeMap';
 import { useRealtimeVehicles, type RealtimeStatus } from '@/realtime/use-realtime-vehicles';
@@ -54,14 +55,17 @@ export function MapPage() {
             )}
           </div>
         </div>
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={signOut.isPending}
-          onClick={() => signOut.mutate()}
-        >
-          Sign Out
-        </Button>
+        <div className="flex flex-col gap-2">
+          <ThemeButton />
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={signOut.isPending}
+            onClick={() => signOut.mutate()}
+          >
+            Sign Out
+          </Button>
+        </div>
       </section>
     </main>
   );

@@ -115,9 +115,6 @@
 }
 
 /* MapLibre's icons are black images. */
-@media (prefers-color-scheme: dark) {
-  .maplibregl-ctrl-icon,
-  .maplibregl-ctrl-attrib-button {
-    filter: invert(1);
-  }
+[data-theme='dark'] :is(.maplibregl-ctrl-icon, .maplibregl-ctrl-attrib-button) {
+  filter: invert(1);
 }

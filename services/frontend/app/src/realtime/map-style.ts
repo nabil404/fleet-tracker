@@ -76,7 +76,7 @@ function place(id: string, { color, halo }: Paint, size: Size, filter: FilterSpe
   } satisfies LayerSpecification;
 }
 
-/** The live map in the colours of index.css, for the light or dark setting now in use. */
+/** The live map in the colours of index.css, for the theme now in use. */
 export function mapStyle(): StyleSpecification {
   const page = getComputedStyle(document.documentElement);
   const token = (name: string) => page.getPropertyValue(name).trim();

@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <link rel="icon" href="data:," />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      // The same rule as src/lib/theme.ts, before the first paint so the page never flashes.
+      const chosen = localStorage.getItem('theme');
+      document.documentElement.dataset.theme =
+        chosen === 'light' || chosen === 'dark'
+          ? chosen
+          : matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light';
+    </script>
   </head>
   <body>
     <div id="root"></div>

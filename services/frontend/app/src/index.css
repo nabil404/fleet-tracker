@@ -1,11 +1,13 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /*
- * The Fleet Tracker colours, under the names that shadcn/ui components use. They follow
- * the system's light or dark setting. --brand to --map-building have no shadcn/ui name.
+ * The Fleet Tracker colours, under the names that shadcn/ui components use. lib/theme.ts
+ * sets data-theme. --brand to --map-building have no shadcn/ui name.
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --background: #ebebec;
   --foreground: #161616;
   --card: #ffffff;
@@ -42,31 +44,30 @@
   --control-height: 44px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ffffff;
-    --card: #161616;
-    --secondary: #1f1f1f;
-    --muted-foreground: #b8b7b9;
-    --accent: #222222;
-    --destructive: #e8756c;
-    --border: #373737;
-    --input: #6f6f73;
-    --ring: #e09146;
-    --link: #e07a3b;
-    --divider: #3f3f3f;
-    --success: #5ca962;
-    --success-ink: #5ca962;
-    --warning: #e9ce71;
-    --warning-ink: #e9ce71;
-    --danger: #cc4c44;
-    --map-ground: #1b1b1b;
-    --map-road: #3a3a3a;
-    --map-water: #10181e;
-    --map-park: #1a211b;
-    --map-building: #232323;
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #ffffff;
+  --card: #161616;
+  --secondary: #1f1f1f;
+  --muted-foreground: #b8b7b9;
+  --accent: #222222;
+  --destructive: #e8756c;
+  --border: #373737;
+  --input: #6f6f73;
+  --ring: #e09146;
+  --link: #e07a3b;
+  --divider: #3f3f3f;
+  --success: #5ca962;
+  --success-ink: #5ca962;
+  --warning: #e9ce71;
+  --warning-ink: #e9ce71;
+  --danger: #cc4c44;
+  --map-ground: #1b1b1b;
+  --map-road: #3a3a3a;
+  --map-water: #10181e;
+  --map-park: #1a211b;
+  --map-building: #232323;
 }
 
 /* Where the form and the route map fit beside each other. Below it, controls suit a thumb. */

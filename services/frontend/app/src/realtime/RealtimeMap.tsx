@@ -10,6 +10,7 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type { PublicVehicle } from '@tracker/types/realtime';
+import { onThemeChange } from '@/lib/theme';
 import './map.css';
 import { mapStyle } from './map-style';
 import { createVehicleElement, updateVehicleElement } from './vehicle-marker';
@@ -45,16 +46,11 @@ export function RealtimeMap({ vehicles }: { vehicles: PublicVehicle[] }) {
     };
     showNames();
     current.on('zoom', showNames);
-    const page = new AbortController();
-    matchMedia('(prefers-color-scheme: dark)').addEventListener(
-      'change',
-      () => current.setStyle(mapStyle()),
-      { signal: page.signal },
-    );
+    const stopWatching = onThemeChange(() => current.setStyle(mapStyle()));
     const shown = markers.current;
     map.current = current;
     return () => {
-      page.abort();
+      stopWatching();
       current.remove();
       shown.clear();
       fitted.current = false;

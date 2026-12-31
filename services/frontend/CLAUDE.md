@@ -35,6 +35,7 @@ pnpm --filter frontend exec vitest run src/realtime/__test__/vehicle-state.spec.
 - Pass a `redirect` from the address bar through `safeRedirect`. In `validateSearch`, set a refused value to `undefined`: the router puts back the raw value for a key you leave out.
 - Pages for people who are signed out have `beforeLoad: guestsOnly` in `router.tsx`. Add new ones to the list in `src/__test__/router.spec.ts`.
 - Colours, sizes and type are variables in `app/src/index.css`, under shadcn's names. Use those, not raw colours or `dark:`.
+- `app/src/lib/theme.ts` sets `data-theme` on `<html>`. It follows the system until the person picks the other theme, which stays in `localStorage`. Never use `prefers-color-scheme` in styles. The script in `index.html` repeats the rule for the first paint, so change both together.
 - The map follows them too. `map-style.ts` reads the variables for the base map, and `map.css` styles the markers, popups and controls. To change the tile provider, set `VITE_MAP_TILES_URL` to a TileJSON address with OpenMapTiles-schema tiles.
 - MapLibre reports a bad style only in the browser console, and the map is then blank with its markers. After a change to `map-style.ts`, open the map in both themes.
 - Show a missing value as missing, never as a default. For example, unknown ignition shows as "Not available".
