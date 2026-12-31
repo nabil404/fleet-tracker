@@ -5,28 +5,27 @@ import { ListFilterIcon, PlusIcon, SearchIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
-import { useSearchText } from '@/hooks/search-text';
-
-/** The longest search the API takes. */
-const MAX_SEARCH = 100;
+import { MAX_SEARCH } from '@/lib/search-text';
 
 /** The search, the filters and the add button above a list. */
 export function ListToolbar({
   label,
   placeholder = label,
+  text,
   filters,
   add,
   onSearch,
 }: {
   label: string;
   placeholder?: string;
+  /** What is in the search box. */
+  text: string;
   /** On a phone they are behind a button. */
   filters?: ReactNode;
   add?: ReactNode;
-  onSearch: () => void;
+  onSearch: (text: string) => void;
 }) {
   const { t } = useTranslation();
-  const { text, setText } = useSearchText();
   const [open, setOpen] = useState(false);
   const filtersId = useId();
   return (
@@ -46,10 +45,7 @@ export function ListToolbar({
           placeholder={placeholder}
           maxLength={MAX_SEARCH}
           value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-            onSearch();
-          }}
+          onChange={(event) => onSearch(event.target.value)}
         />
       </InputGroup>
       {filters && (

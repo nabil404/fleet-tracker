@@ -10,8 +10,7 @@ import { AddButton, ListToolbar } from '@/components/list/list-toolbar';
 import { PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
 import { useIsManager } from '@/features/auth';
-import { useSearchText } from '@/hooks/search-text';
-import { useDebounced } from '@/hooks/use-debounced';
+import { useAddressSearch } from '@/hooks/use-address-search';
 import { formatPlace } from '@/lib/format';
 import { DepotMap } from '../components/DepotMap';
 import { DepotCards, DepotTable } from '../components/DepotRows';
@@ -23,10 +22,8 @@ const route = getRouteApi('/_app/depots/');
 export function DepotsPage() {
   const { t } = useTranslation('depots');
   const mayChange = useIsManager();
-  const { page = 1, depot: picked } = route.useSearch();
+  const { q = '', page = 1, depot: picked } = route.useSearch();
   const navigate = route.useNavigate();
-  const { text, setText } = useSearchText();
-  const q = useDebounced(text.trim());
   const result = useQuery(depotListQuery({ q, page }));
   const depots = useMemo(() => result.data?.data ?? [], [result.data]);
   // Such as a depot from another page of the list, after Edit.
@@ -43,6 +40,9 @@ export function DepotsPage() {
       replace: true,
       resetScroll: false,
     });
+  const { text, setText } = useAddressSearch(q, (typed) =>
+    change({ q: typed || undefined, page: undefined }),
+  );
   const open = (id: string) => change({ depot: id });
   const total = result.data?.pagination.total;
 
@@ -51,9 +51,8 @@ export function DepotsPage() {
       <ListToolbar
         label={t('search')}
         add={mayChange && <AddButton to="/depots/new" label={t('add')} />}
-        onSearch={() => {
-          if (page > 1) change({ page: undefined });
-        }}
+        text={text}
+        onSearch={setText}
       />
       <div
         className={cn(
@@ -79,7 +78,7 @@ export function DepotsPage() {
           onPage={(to) => change({ page: to })}
           onClear={() => {
             setText('');
-            change({ page: undefined });
+            change({ q: undefined, page: undefined });
           }}
         >
           {(rows) => (

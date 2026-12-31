@@ -12,7 +12,6 @@ import { FormPlaceholder } from '@/components/form/form-placeholder';
 import { TextField } from '@/components/form/text-field';
 import { Panel, PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
-import { useSearchText } from '@/hooks/search-text';
 import { useDiscardCheck } from '@/hooks/use-discard-check';
 import { depotInUseText } from '@/lib/depot-in-use';
 import { showProblem, showRefusal } from '@/lib/fleet-problems';
@@ -43,7 +42,6 @@ export function EditDepotPage() {
 function DepotFormPage({ depot }: { depot?: DepotDetails }) {
   const { t } = useTranslation(['depots', 'common']);
   const navigate = useNavigate();
-  const { setText } = useSearchText();
   const create = useCreateDepot();
   const update = useUpdateDepot(depot?.id ?? '');
   // What the person saw when the form opened. The query can bring a newer depot later.
@@ -55,16 +53,19 @@ function DepotFormPage({ depot }: { depot?: DepotDetails }) {
     depot ? t('discard.edit', { name: depot.name }) : t('discard.new'),
   );
 
-  /** Opens the list at this depot. */
+  /** Opens the list at this depot. A search could hide a new one. */
   const close = (id: string) =>
-    void navigate({ to: '/depots', search: { depot: id }, ignoreBlocker: true });
+    void navigate({
+      from: '/depots',
+      to: '/depots',
+      search: ({ q }) => ({ q: depot && q, depot: id }),
+      ignoreBlocker: true,
+    });
   const save = form.handleSubmit((values) => {
     const body = bodyOf(values);
     const answers = {
       onSuccess: ({ id, name }: DepotDetails) => {
         showDone(t(depot ? 'done.saved' : 'done.added', { name }));
-        // A search could hide the new depot.
-        if (!depot) setText('');
         close(id);
       },
       onError: (error: Error) =>
@@ -146,7 +147,13 @@ function RemoveDepot({ depot }: { depot: DepotDetails }) {
           setAsking(false);
           remove.mutate(undefined, {
             onSuccess: () =>
-              void navigate({ to: '/depots', search: {}, replace: true, ignoreBlocker: true }),
+              void navigate({
+                from: '/depots',
+                to: '/depots',
+                search: ({ q }) => ({ q }),
+                replace: true,
+                ignoreBlocker: true,
+              }),
             onError: showProblem,
           });
         }}

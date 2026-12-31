@@ -39,7 +39,9 @@ export function TrackersPage() {
         label={t('searchLabel')}
         placeholder={t('searchPlaceholder')}
         add={<AddButton to="/trackers/new" label={t('add')} />}
-        onSearch={() => {
+        text={text}
+        onSearch={(typed) => {
+          setText(typed);
           if (page > 1) change({ page: undefined });
         }}
       />

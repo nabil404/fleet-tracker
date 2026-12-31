@@ -81,9 +81,29 @@ it('asks for the tab, the type, the depot and the search', async () => {
   );
   await type('Search vehicle, plate or driver', 'nothing');
   await screen.findByText('No vehicles match.');
+  expect(app.search()).toEqual({ type: 'coveredVan', depotId: uuid(2), q: 'nothing' });
   await click('Clear Filters');
   await waitFor(() => expect(names()).toHaveLength(3));
   expect(app.href()).toBe('/vehicles');
+});
+
+it('keeps the search in the address after Edit, and drops it for a new vehicle', async () => {
+  api.vehicles = [vehicle(2), vehicle(3)];
+  const app = await open('/vehicles?q=TRK-1002');
+  await waitFor(() => expect(names()).toEqual(['TRK-1002']));
+  expect(valueOf('Search vehicle, plate or driver')).toBe('TRK-1002');
+  await follow('Edit Vehicle');
+  await type('Model', 'Isuzu FVR');
+  await click('Save');
+  await waitFor(() => expect(app.path()).toBe('/vehicles'));
+  expect(app.search()).toEqual({ q: 'TRK-1002', vehicle: uuid(202) });
+
+  await follow('Add Vehicle');
+  await fillIn();
+  await click('Add Vehicle');
+  await screen.findByText('TRK-1001 added');
+  await waitFor(() => expect(app.search()).toEqual({ vehicle: uuid(250) }));
+  await waitFor(() => expect(names()).toHaveLength(3));
 });
 
 it('shows a vehicle from before the fleet records as not added', async () => {

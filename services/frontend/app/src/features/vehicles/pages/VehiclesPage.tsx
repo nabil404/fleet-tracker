@@ -10,8 +10,7 @@ import { AddButton, ListToolbar } from '@/components/list/list-toolbar';
 import { ListWithDetails } from '@/components/list/list-with-details';
 import { Tabs } from '@/components/list/tabs';
 import { NativeSelectOption } from '@/components/ui/native-select';
-import { useSearchText } from '@/hooks/search-text';
-import { useDebounced } from '@/hooks/use-debounced';
+import { useAddressSearch } from '@/hooks/use-address-search';
 import { useOpenRow } from '@/hooks/use-open-row';
 import { VehicleDetails } from '../components/VehicleDetails';
 import { VehicleCards, VehicleTable } from '../components/VehicleRows';
@@ -23,10 +22,8 @@ const route = getRouteApi('/_app/vehicles/');
 export function VehiclesPage() {
   const { t } = useTranslation(['vehicles', 'common']);
   const isManager = useIsManager();
-  const { show = 'all', page = 1, type, depotId, vehicle: picked } = route.useSearch();
+  const { q = '', show = 'all', page = 1, type, depotId, vehicle: picked } = route.useSearch();
   const navigate = route.useNavigate();
-  const { text, setText } = useSearchText();
-  const q = useDebounced(text.trim());
   const result = useQuery(vehicleListQuery({ q, show, type, depotId, page }));
   const vehicles = result.data?.data ?? [];
   const { openId, keepClosed } = useOpenRow(picked, vehicles[0]?.id);
@@ -37,6 +34,9 @@ export function VehiclesPage() {
       replace: true,
       resetScroll: false,
     });
+  const { text, setText } = useAddressSearch(q, (typed) =>
+    change({ q: typed || undefined, page: undefined }),
+  );
   const open = (id: string) => change({ vehicle: id });
 
   return (
@@ -68,9 +68,8 @@ export function VehiclesPage() {
           </>
         }
         add={isManager && <AddButton to="/vehicles/new" label={t('add')} />}
-        onSearch={() => {
-          if (page > 1) change({ page: undefined });
-        }}
+        text={text}
+        onSearch={setText}
       />
       <ListWithDetails
         picked={picked}
@@ -98,7 +97,13 @@ export function VehiclesPage() {
             onPage={(to) => change({ page: to })}
             onClear={() => {
               setText('');
-              change({ show: undefined, type: undefined, depotId: undefined, page: undefined });
+              change({
+                q: undefined,
+                show: undefined,
+                type: undefined,
+                depotId: undefined,
+                page: undefined,
+              });
             }}
           >
             {(rows) => (

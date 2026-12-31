@@ -46,7 +46,9 @@ export function DriversPage() {
           />
         }
         add={<AddButton to="/drivers/new" label={t('add')} />}
-        onSearch={() => {
+        text={text}
+        onSearch={(typed) => {
+          setText(typed);
           if (page > 1) change({ page: undefined });
         }}
       />

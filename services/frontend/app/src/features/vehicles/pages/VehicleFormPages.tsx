@@ -10,7 +10,6 @@ import { FormBar } from '@/components/form/form-bar';
 import { FormColumns, FormEnd, FormNote } from '@/components/form/form-page';
 import { FormPlaceholder } from '@/components/form/form-placeholder';
 import { Button } from '@/components/ui/button';
-import { useSearchText } from '@/hooks/search-text';
 import { useDiscardCheck } from '@/hooks/use-discard-check';
 import { problemText, showProblem, showRefusal } from '@/lib/fleet-problems';
 import { showDone, showFailed } from '@/lib/toast';
@@ -59,7 +58,6 @@ export function EditVehiclePage() {
 function VehicleFormPage({ vehicle }: { vehicle?: VehicleDetails }) {
   const { t } = useTranslation(['vehicles', 'common']);
   const navigate = useNavigate();
-  const { setText } = useSearchText();
   const create = useCreateVehicle();
   const update = useUpdateVehicle(vehicle?.id ?? '');
   const uploadFiles = useUploadFiles();
@@ -110,8 +108,12 @@ function VehicleFormPage({ vehicle }: { vehicle?: VehicleDetails }) {
     }
     if (!vehicle || isDirty) showDone(t(vehicle ? 'done.saved' : 'done.added', { name }));
     // A search could hide the new vehicle.
-    if (!vehicle) setText('');
-    void navigate({ to: '/vehicles', search: { vehicle: id }, ignoreBlocker: true });
+    void navigate({
+      from: '/vehicles',
+      to: '/vehicles',
+      search: ({ q }) => ({ q: vehicle && q, vehicle: id }),
+      ignoreBlocker: true,
+    });
   });
 
   const fields = { form, vehicle };

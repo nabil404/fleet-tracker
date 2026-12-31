@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { addressSearchText } from '@/lib/search-text';
 
 /** The list's tabs, by their names in the API's counts. */
 export const SHOW = [
@@ -13,8 +14,9 @@ export type Show = (typeof SHOW)[number];
 
 export const VEHICLE_TYPES = ['truck', 'coveredVan'] as const;
 
-/** What the address says about the list. The search text is not here: see ListLayout. */
+/** What the address says about the list. */
 const listSearch = z.object({
+  q: addressSearchText,
   show: z.enum(SHOW).exclude(['all']).optional().catch(undefined),
   type: z.enum(VEHICLE_TYPES).optional().catch(undefined),
   depotId: z.uuid().optional().catch(undefined),

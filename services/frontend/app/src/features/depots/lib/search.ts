@@ -1,7 +1,9 @@
 import { z } from 'zod';
+import { addressSearchText } from '@/lib/search-text';
 
-/** What the address says about the list. The search text is not here: see ListLayout. */
+/** What the address says about the list. */
 const listSearch = z.object({
+  q: addressSearchText,
   /** Left out for the first page. */
   page: z.int().min(2).optional().catch(undefined),
   /** The id of the depot that the map shows. */

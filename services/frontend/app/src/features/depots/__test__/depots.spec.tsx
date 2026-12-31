@@ -44,6 +44,7 @@ withWholeApp(() => api.fetch as typeof fetch);
 
 const many = (count: number) => Array.from({ length: count }, (_, i) => depot(i + 1));
 const pins = () => screen.getAllByRole('button', { name: /^Pin / }).map((pin) => pin.textContent);
+const SEARCH = 'Search depot or address';
 const panel = () => within(screen.getByRole('complementary', { name: 'Location' }));
 
 it('shows the depots, and the first one on the map', async () => {
@@ -60,19 +61,63 @@ it('shows the depots, and the first one on the map', async () => {
   expect(panel().getByText('2 Mill Road')).toBeTruthy();
 });
 
-it('asks for the page and the search, and keeps the text out of the address', async () => {
+it('asks for the page and the search, and puts both in the address', async () => {
   api.depots = many(25);
   const app = await open('/depots?page=2');
   await waitFor(() => expect(names()).toHaveLength(10));
   expect(api.lastAsked('/depots')).toBe('/depots?page=2&limit=10');
-  await type('Search depot or address', 'Depot 25');
+  await type(SEARCH, 'Depot 25 ');
   await waitFor(() => expect(names()).toEqual(['Depot 25']));
   expect(api.lastAsked('/depots')).toBe('/depots?q=Depot+25&page=1&limit=10');
-  expect(app.href()).toBe('/depots');
-  await type('Search depot or address', 'nothing');
+  expect(app.search()).toEqual({ q: 'Depot 25' });
+  // The space is still there for the next word.
+  expect(valueOf(SEARCH)).toBe('Depot 25 ');
+  await type(SEARCH, 'nothing');
   await screen.findByText('No depots match.');
   await click('Clear Filters');
   await waitFor(() => expect(names()).toHaveLength(10));
+  expect(valueOf(SEARCH)).toBe('');
+  expect(app.href()).toBe('/depots');
+});
+
+it.each([
+  ['q=Depot+25', 'Depot 25'],
+  // The router reads this one as a number.
+  ['q=25', '25'],
+])('searches for what the address says: %s', async (search, text) => {
+  api.depots = many(25);
+  await open(`/depots?${search}`);
+  await waitFor(() => expect(names()).toEqual(['Depot 25']));
+  expect(valueOf(SEARCH)).toBe(text);
+});
+
+it('ignores a search in the address that is longer than the API takes', async () => {
+  api.depots = many(1);
+  await open(`/depots?q=${'a'.repeat(101)}`);
+  await waitFor(() => expect(names()).toEqual(['Depot 1']));
+  expect(valueOf(SEARCH)).toBe('');
+});
+
+it('clears the search with the rest of the address when its tab is chosen again', async () => {
+  api.depots = many(2);
+  const app = await open('/depots?q=Depot+2');
+  await waitFor(() => expect(names()).toEqual(['Depot 2']));
+  await follow('Depots');
+  await waitFor(() => expect(names()).toHaveLength(2));
+  expect(valueOf(SEARCH)).toBe('');
+  expect(app.href()).toBe('/depots');
+});
+
+it('keeps the search after Edit', async () => {
+  api.depots = many(2);
+  const app = await open('/depots?q=Depot+2');
+  await waitFor(() => expect(names()).toEqual(['Depot 2']));
+  await follow('Edit Depot');
+  await type('Address', '2 Harbor Street');
+  await click('Save');
+  await waitFor(() => expect(app.path()).toBe('/depots'));
+  expect(app.search()).toEqual({ q: 'Depot 2', depot: uuid(2) });
+  expect(valueOf(SEARCH)).toBe('Depot 2');
 });
 
 it('shows a depot from another page of the list', async () => {

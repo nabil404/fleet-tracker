@@ -94,7 +94,7 @@ pnpm --filter frontend exec vitest run src/features/fleet/lib/__test__/vehicle-s
 - Vite also passes `/api/v1`. Never widen it to `/api`. `/api/docs` has no login, and the Cloudflare tunnel would make it public.
 - To serve the map from another address, change `APP_URL` and `WEB_ORIGINS` in the root `.env` and `allowedHosts` in `app/vite.config.ts`.
 - Choose the text for an error from its `code` in `features/auth/lib/problems.ts`, which returns a key under `problems` in `auth.json`. Never show the API's `message`. The origin check and the rate limit have no code of ours and arrive as `HTTP_<status>`.
-- Never put a tracker number in this app's addresses. Whoever has it can send positions. The address has the tracker's `id`, and the search text stays in `ListLayout`, because people paste numbers, names and phone numbers into it.
+- Never put a tracker number in this app's addresses. Whoever has it can send positions. The address has the tracker's `id`. On Trackers and Drivers the search text stays in `ListLayout`, because people paste tracker and phone numbers into it. Only Vehicles and Depots have it in the address, as `q`, with `useAddressSearch`.
 - The errors of trackers, vehicles, drivers, depots and files have their text in `lib/fleet-problems.ts` and `common.json`. After a failed save, `showRefusal` puts it under the field it is about.
 - Make every change to the fleet with `useFleetChange` or `useRemoval`. They refresh trackers, vehicles, drivers and depots together, because one change shows on several pages.
 - An edit sends only the fields that changed (`changesOf`), so it does not undo what someone else changed in the meantime.
