@@ -1,4 +1,5 @@
 import type { PublicVehicle } from '@tracker/types/realtime';
+import type { Marker } from 'maplibre-gl';
 
 // The current stop on the route map (RoutePanel.tsx in features/auth), with its chevron
 // turned to the heading.
@@ -38,4 +39,27 @@ export function updateVehicleElement(element: HTMLElement, vehicle: PublicVehicl
   element.classList.toggle('has-heading', heading !== null);
   element.style.setProperty('--heading', `${heading ?? 0}deg`);
   element.querySelector('.vehicle-name')!.textContent = vehicle.vehicleName;
+}
+
+/** Shows the marker's popup while the mouse is over it. A tap or Enter still opens and closes it. */
+export function openPopupOnHover(
+  marker: Pick<Marker, 'getElement' | 'getPopup' | 'togglePopup'>,
+): void {
+  const element = marker.getElement();
+  let hovered = false;
+  element.addEventListener('pointerenter', (event) => {
+    // A tap also enters, and its click would then close the popup again.
+    if (event.pointerType !== 'mouse') return;
+    hovered = true;
+    if (!marker.getPopup().isOpen()) marker.togglePopup();
+  });
+  element.addEventListener('pointerleave', () => {
+    if (!hovered) return;
+    hovered = false;
+    marker.getPopup().remove();
+  });
+  // MapLibre closes an open popup when its marker is clicked.
+  element.addEventListener('click', (event) => {
+    if (hovered) event.stopPropagation();
+  });
 }

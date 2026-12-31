@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { Link } from '@tanstack/react-router';
 import { cva } from 'class-variance-authority';
 import { cn } from 'cn';
@@ -16,6 +16,7 @@ import {
 import { useSignOut } from '@/features/auth';
 import { toggleTheme, useTheme } from '@/lib/theme';
 import { endTabs, mainTabs } from '../tabs';
+import { Hint } from './Hint';
 
 /** `icons` and `labels` are the side menu closed and open. `drawer` is the phone's menu. */
 type Look = 'icons' | 'labels' | 'drawer';
@@ -46,7 +47,6 @@ function itemProps(look: Look, label: string, Icon: LucideIcon) {
   return {
     className: itemClass({ look }),
     'aria-label': iconOnly ? label : undefined,
-    title: iconOnly ? label : undefined,
     children: (
       <>
         <Icon aria-hidden className="size-6 shrink-0" strokeWidth={1.75} />
@@ -65,40 +65,60 @@ function itemProps(look: Look, label: string, Icon: LucideIcon) {
   };
 }
 
+/** Names an item that shows only its icon. */
+function ItemHint({
+  look,
+  label,
+  children,
+}: {
+  look: Look;
+  label: string;
+  children: ReactElement;
+}) {
+  if (look !== 'icons') return children;
+  return (
+    <Hint label={label} side="right">
+      {children}
+    </Hint>
+  );
+}
+
 function MenuItems({ look, onPick }: { look: Look; onPick?: () => void }) {
   const { t } = useTranslation('layout');
   const signOut = useSignOut();
   const dark = useTheme() === 'dark';
+  const themeLabel = t(dark ? 'menu.lightMode' : 'menu.darkMode');
   const link = ({ to, label, icon }: (typeof mainTabs | typeof endTabs)[number]) => (
-    <Link
-      key={to}
-      to={to}
-      // Every address starts with the dashboard's.
-      activeOptions={{ exact: true, includeSearch: false }}
-      onClick={onPick}
-      {...itemProps(look, t(label), icon)}
-    />
+    <ItemHint key={to} look={look} label={t(label)}>
+      <Link
+        to={to}
+        // Every address starts with the dashboard's.
+        activeOptions={{ exact: true, includeSearch: false }}
+        onClick={onPick}
+        {...itemProps(look, t(label), icon)}
+      />
+    </ItemHint>
   );
   return (
     <>
       <div className="flex flex-col gap-2">{mainTabs.map(link)}</div>
       <div className="mt-auto flex flex-col gap-2 pt-4">
         {endTabs.map(link)}
-        <button
-          type="button"
-          onClick={toggleTheme}
-          {...itemProps(
-            look,
-            t(dark ? 'menu.lightMode' : 'menu.darkMode'),
-            dark ? SunIcon : MoonIcon,
-          )}
-        />
-        <button
-          type="button"
-          disabled={signOut.isPending}
-          onClick={() => signOut.mutate()}
-          {...itemProps(look, t('menu.logOut'), LogOutIcon)}
-        />
+        <ItemHint look={look} label={themeLabel}>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            {...itemProps(look, themeLabel, dark ? SunIcon : MoonIcon)}
+          />
+        </ItemHint>
+        <ItemHint look={look} label={t('menu.logOut')}>
+          <button
+            type="button"
+            disabled={signOut.isPending}
+            onClick={() => signOut.mutate()}
+            {...itemProps(look, t('menu.logOut'), LogOutIcon)}
+          />
+        </ItemHint>
       </div>
     </>
   );
@@ -131,30 +151,24 @@ export function PhoneMenu() {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button
-          variant="secondary"
-          size="icon"
-          aria-label={t('menu.open')}
-          title={t('menu.open')}
-        >
-          <MenuIcon aria-hidden className="size-6" strokeWidth={1.75} />
-        </Button>
-      </SheetTrigger>
+      <Hint label={t('menu.open')}>
+        <SheetTrigger asChild>
+          <Button variant="secondary" size="icon" aria-label={t('menu.open')}>
+            <MenuIcon aria-hidden className="size-6" strokeWidth={1.75} />
+          </Button>
+        </SheetTrigger>
+      </Hint>
       <SheetContent side="left" aria-describedby={undefined}>
         <SheetTitle className="sr-only">{t('menu.title')}</SheetTitle>
         <div className="mb-3 flex shrink-0 items-center justify-between gap-3 pl-3">
           <Logo />
-          <SheetClose asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t('menu.close')}
-              title={t('menu.close')}
-            >
-              <XIcon aria-hidden className="size-6" strokeWidth={1.75} />
-            </Button>
-          </SheetClose>
+          <Hint label={t('menu.close')}>
+            <SheetClose asChild>
+              <Button variant="ghost" size="icon" aria-label={t('menu.close')}>
+                <XIcon aria-hidden className="size-6" strokeWidth={1.75} />
+              </Button>
+            </SheetClose>
+          </Hint>
         </div>
         <nav aria-label={t('menu.main')} className="flex flex-1 flex-col">
           <MenuItems look="drawer" onPick={() => setOpen(false)} />

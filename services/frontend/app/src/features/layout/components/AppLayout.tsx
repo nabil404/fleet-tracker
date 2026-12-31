@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Outlet, useChildMatches, useRouter } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { useTranslation } from 'react-i18next';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { meQuery, useActivity } from '@/features/auth';
 import { LiveFleetProvider } from '@/features/fleet';
 import { tabAt } from '../tabs';
@@ -31,31 +32,33 @@ export function AppLayout() {
   return (
     <LiveFleetProvider onRefused={checkAccess}>
       <title>{`${title} · ${me.company.name}`}</title>
-      <div
-        className={cn(
-          'flex h-dvh flex-col transition-[grid-template-columns] duration-200 motion-reduce:transition-none wide:grid',
-          menuOpen
-            ? 'wide:grid-cols-[var(--menu-open)_minmax(0,1fr)]'
-            : 'wide:grid-cols-[var(--menu-closed)_minmax(0,1fr)]',
-        )}
-      >
-        <SideMenu id={menuId} open={menuOpen} />
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto wide:gap-3 wide:p-4">
-          <PageHeader
-            title={title}
-            live={tab?.live}
-            me={me}
-            menuId={menuId}
-            menuOpen={menuOpen}
-            onToggleMenu={() => setMenuOpen(!menuOpen)}
-          />
-          {/* The toolbar. No tab has tools yet. */}
-          <div className="min-h-17 shrink-0 border-b bg-card wide:min-h-13 wide:rounded-xl wide:border" />
-          <div className="flex flex-1 flex-col p-4 wide:p-0">
-            <Outlet />
-          </div>
-        </main>
-      </div>
+      <TooltipProvider delayDuration={300}>
+        <div
+          className={cn(
+            'flex h-dvh flex-col transition-[grid-template-columns] duration-200 motion-reduce:transition-none wide:grid',
+            menuOpen
+              ? 'wide:grid-cols-[var(--menu-open)_minmax(0,1fr)]'
+              : 'wide:grid-cols-[var(--menu-closed)_minmax(0,1fr)]',
+          )}
+        >
+          <SideMenu id={menuId} open={menuOpen} />
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto wide:gap-3 wide:p-4">
+            <PageHeader
+              title={title}
+              live={tab?.live}
+              me={me}
+              menuId={menuId}
+              menuOpen={menuOpen}
+              onToggleMenu={() => setMenuOpen(!menuOpen)}
+            />
+            {/* The toolbar. No tab has tools yet. */}
+            <div className="min-h-17 shrink-0 border-b bg-card wide:min-h-13 wide:rounded-xl wide:border" />
+            <div className="flex flex-1 flex-col p-4 wide:p-0">
+              <Outlet />
+            </div>
+          </main>
+        </div>
+      </TooltipProvider>
     </LiveFleetProvider>
   );
 }

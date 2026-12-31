@@ -18,6 +18,12 @@ class FakeSocket extends EventTarget {
   close() {}
 }
 
+class FakeResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 let signedIn: boolean;
 
 beforeEach(() => {
@@ -25,6 +31,8 @@ beforeEach(() => {
   FakeSocket.all = [];
   vi.stubGlobal('WebSocket', FakeSocket);
   vi.stubGlobal('scrollTo', () => {});
+  // Tooltips need one, and jsdom has none.
+  vi.stubGlobal('ResizeObserver', FakeResizeObserver);
   vi.stubGlobal('fetch', async (url: string) => {
     if (url.endsWith('/auth/get-session')) return Response.json(null);
     if (!signedIn) {
@@ -122,4 +130,14 @@ it('closes the phone menu once a tab is picked', async () => {
   fireEvent.click(within(menu).getByRole('link', { name: 'Settings' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   await waitFor(() => expect(titles()).toEqual(['Settings', 'Settings']));
+});
+
+it('shows a hint for an icon in the menu, until the menu shows the names', async () => {
+  await open('/reports');
+  const menu = screen.getByRole('navigation', { name: 'Main' });
+  fireEvent.focus(within(menu).getByRole('link', { name: 'Inbox' }));
+  expect((await screen.findByRole('tooltip')).textContent).toBe('Inbox');
+  fireEvent.click(screen.getByRole('button', { name: 'Expand menu' }));
+  fireEvent.focus(within(menu).getByRole('link', { name: 'Inbox' }));
+  expect(screen.queryByRole('tooltip')).toBeNull();
 });

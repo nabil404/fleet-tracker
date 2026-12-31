@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import { useLiveFleet, type RealtimeStatus } from '@/features/fleet';
 import { roleKeys } from '@/i18n/status-keys';
 import { formatDay, formatTime, initials } from '@/lib/format';
+import { Hint } from './Hint';
 import { PhoneMenu } from './SideMenu';
 
 const boxClass =
@@ -36,18 +37,19 @@ export function PageHeader({
   return (
     <header className="@container shrink-0 bg-card wide:bg-transparent">
       <div className="hidden min-h-14 flex-wrap items-center gap-x-4 gap-y-3 wide:flex">
-        <Button
-          variant="secondary"
-          size="icon"
-          className="bg-card"
-          aria-label={toggleLabel}
-          title={toggleLabel}
-          aria-expanded={menuOpen}
-          aria-controls={menuId}
-          onClick={onToggleMenu}
-        >
-          <ToggleIcon aria-hidden className="size-5.5" strokeWidth={1.75} />
-        </Button>
+        <Hint label={toggleLabel}>
+          <Button
+            variant="secondary"
+            size="icon"
+            className="bg-card"
+            aria-label={toggleLabel}
+            aria-expanded={menuOpen}
+            aria-controls={menuId}
+            onClick={onToggleMenu}
+          >
+            <ToggleIcon aria-hidden className="size-5.5" strokeWidth={1.75} />
+          </Button>
+        </Hint>
         <h1 className="section-title">{title}</h1>
         {live && (
           <>

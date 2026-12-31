@@ -139,6 +139,10 @@
   body {
     @apply body bg-background text-foreground;
   }
+  /* Tailwind gives buttons the default cursor. */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
 /* Type styles. Not text-*, which Tailwind could take for a colour. */

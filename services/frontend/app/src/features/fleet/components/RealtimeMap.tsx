@@ -13,7 +13,11 @@ import type { PublicVehicle } from '@tracker/types/realtime';
 import { onThemeChange } from '@/lib/theme';
 import './map.css';
 import { mapStyle } from '../lib/map-style';
-import { createVehicleElement, updateVehicleElement } from '../lib/vehicle-marker';
+import {
+  createVehicleElement,
+  openPopupOnHover,
+  updateVehicleElement,
+} from '../lib/vehicle-marker';
 import { ignitionText, speedText, updatedText } from '../lib/vehicle-text';
 
 // MapLibre looks for its worker next to its own file, where Vite does not put it.
@@ -74,8 +78,9 @@ export function RealtimeMap({ vehicles }: { vehicles: PublicVehicle[] }) {
       if (!marker) {
         marker = new Marker({ element: createVehicleElement() })
           .setLngLat(place)
-          .setPopup(new Popup({ offset: 24 }))
+          .setPopup(new Popup({ offset: 24, closeButton: false }))
           .addTo(map.current);
+        openPopupOnHover(marker);
         markers.current.set(vehicle.vehicleId, marker);
       }
       marker.setLngLat(place);
