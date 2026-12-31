@@ -21,7 +21,7 @@ type Look = 'icons' | 'labels' | 'drawer';
 
 const itemClass = cva(
   [
-    'group ui-label relative flex h-12 shrink-0 items-center rounded-lg whitespace-nowrap text-muted-foreground outline-offset-2 outline-ring',
+    'group ui-label relative flex shrink-0 items-center rounded-lg whitespace-nowrap text-muted-foreground outline-offset-2 outline-ring',
     'hover:bg-accent hover:text-foreground focus-visible:outline-2 disabled:opacity-40',
     'aria-[current=page]:bg-accent aria-[current=page]:text-(--link)',
     // The bar at the edge of the menu, beside the current tab.
@@ -30,10 +30,10 @@ const itemClass = cva(
   {
     variants: {
       look: {
-        icons: 'w-12 justify-center self-center before:-left-[23.5px]',
+        icons: 'size-10 justify-center self-center before:-left-[11.5px]',
         // Keeps the icons where they are when the menu opens.
-        labels: 'gap-4 px-[19.5px] before:-left-4',
-        drawer: 'gap-4 px-3 before:-left-3',
+        labels: 'h-10 gap-3 px-[7.5px] before:-left-3',
+        drawer: 'h-11 gap-3 px-3 before:-left-3',
       },
     },
   },
@@ -79,8 +79,8 @@ function MenuItems({ look, onPick }: { look: Look; onPick?: () => void }) {
   );
   return (
     <>
-      <div className="flex flex-col gap-1">{mainTabs.map(link)}</div>
-      <div className="mt-auto flex flex-col gap-1 pt-4">
+      <div className="flex flex-col gap-2">{mainTabs.map(link)}</div>
+      <div className="mt-auto flex flex-col gap-2 pt-4">
         {endTabs.map(link)}
         <button
           type="button"
@@ -103,13 +103,13 @@ export function SideMenu({ id, open }: { id: string; open: boolean }) {
     <nav
       id={id}
       aria-label="Main"
-      className="hidden min-w-0 flex-col overflow-x-hidden overflow-y-auto border-r bg-card px-4 py-6 wide:flex"
+      className="hidden min-w-0 flex-col overflow-x-hidden overflow-y-auto border-r bg-card px-3 py-4 wide:flex"
     >
-      <div className="-mx-4 mb-4.5 flex h-17 shrink-0 items-center">
+      <div className="-mx-3 mb-4.5 flex h-14 shrink-0 items-center">
         <span className="flex w-(--menu-closed) shrink-0 justify-center">
-          <LogoMark className="h-11 w-[34.33px]" />
+          <LogoMark />
         </span>
-        {open && <span className="row-title -ml-[20.5px] whitespace-nowrap">Fleet Tracker</span>}
+        {open && <span className="row-title -ml-[8.5px] whitespace-nowrap">Fleet Tracker</span>}
       </div>
       <MenuItems look={open ? 'labels' : 'icons'} />
     </nav>
@@ -128,7 +128,7 @@ export function PhoneMenu() {
       </SheetTrigger>
       <SheetContent side="left" aria-describedby={undefined}>
         <SheetTitle className="sr-only">Menu</SheetTitle>
-        <div className="mb-5 flex shrink-0 items-center justify-between gap-3 pl-3">
+        <div className="mb-3 flex shrink-0 items-center justify-between gap-3 pl-3">
           <Logo />
           <SheetClose asChild>
             <Button variant="ghost" size="icon" aria-label="Close menu" title="Close menu">

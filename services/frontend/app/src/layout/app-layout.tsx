@@ -41,7 +41,7 @@ export function AppLayout() {
         )}
       >
         <SideMenu id={menuId} open={menuOpen} />
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto wide:gap-3 wide:px-5 wide:pt-6 wide:pb-8">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto wide:gap-3 wide:p-4">
           <PageHeader
             title={title}
             live={tab?.live}
@@ -51,8 +51,8 @@ export function AppLayout() {
             onToggleMenu={() => setMenuOpen(!menuOpen)}
           />
           {/* The toolbar. No tab has tools yet. */}
-          <div className="min-h-20 shrink-0 border-b bg-card wide:min-h-15 wide:rounded-xl wide:border" />
-          <div className="flex flex-1 flex-col p-5 wide:p-0">
+          <div className="min-h-17 shrink-0 border-b bg-card wide:min-h-13 wide:rounded-xl wide:border" />
+          <div className="flex flex-1 flex-col p-4 wide:p-0">
             <Outlet />
           </div>
         </main>

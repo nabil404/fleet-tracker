@@ -1,6 +1,4 @@
-import { cn } from 'cn';
-
-export function LogoMark({ className }: { className?: string }) {
+export function LogoMark() {
   return (
     <svg
       aria-hidden
@@ -9,7 +7,7 @@ export function LogoMark({ className }: { className?: string }) {
       stroke="currentColor"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={cn('h-9 w-7 shrink-0 text-brand', className)}
+      className="h-9 w-7 shrink-0 text-brand"
     >
       <path
         fill="currentColor"

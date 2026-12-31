@@ -12,7 +12,7 @@ import type { RealtimeStatus } from '@/realtime/use-realtime-vehicles';
 import { PhoneMenu } from './side-menu';
 
 const boxClass =
-  'flex h-17 items-center gap-4 rounded-md bg-card px-8 whitespace-nowrap @max-[1120px]:px-5';
+  'flex h-14 items-center gap-3 rounded-md bg-card px-4 whitespace-nowrap';
 
 export function PageHeader({
   title,
@@ -33,7 +33,7 @@ export function PageHeader({
   const ToggleIcon = menuOpen ? PanelLeftCloseIcon : PanelLeftOpenIcon;
   return (
     <header className="@container shrink-0 bg-card wide:bg-transparent">
-      <div className="hidden min-h-17 flex-wrap items-center gap-x-5 gap-y-3 wide:flex">
+      <div className="hidden min-h-14 flex-wrap items-center gap-x-4 gap-y-3 wide:flex">
         <Button
           variant="secondary"
           size="icon"
@@ -49,22 +49,22 @@ export function PageHeader({
         <h1 className="section-title">{title}</h1>
         {live && (
           <>
-            <Rule className="@max-[860px]:hidden" />
+            <Rule className="@max-[660px]:hidden" />
             <LiveStatus className="bg-card" hideLiveWhenNarrow />
           </>
         )}
-        <div className="ml-auto flex gap-5">
+        <div className="ml-auto flex gap-3">
           <ClockBox />
-          <div className={cn(boxClass, 'pl-5 @max-[960px]:px-3')}>
+          <div className={cn(boxClass, '@max-[840px]:px-3')}>
             <Initials name={me.user.name} />
-            <div className="max-w-48 @max-[960px]:sr-only">
+            <div className="max-w-48 @max-[840px]:sr-only">
               <div className="ui-label truncate">{me.user.name}</div>
               <div className="caption text-muted-foreground">{roleNames[me.role]}</div>
             </div>
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-5 px-5 pt-3 wide:hidden">
+      <div className="flex flex-col gap-3 px-4 pt-2 wide:hidden">
         <div className="flex items-center gap-3">
           <PhoneMenu />
           <div className="min-w-0 flex-1">
@@ -89,14 +89,14 @@ function Rule({ className }: { className?: string }) {
   return (
     <Separator
       orientation="vertical"
-      className={cn('bg-input data-[orientation=vertical]:h-9', className)}
+      className={cn('bg-input data-[orientation=vertical]:h-6', className)}
     />
   );
 }
 
 function Initials({ name }: { name: string }) {
   return (
-    <Avatar aria-hidden className="size-11">
+    <Avatar aria-hidden className="size-9">
       <AvatarFallback className="border bg-accent text-[13px] text-foreground">
         {initials(name)}
       </AvatarFallback>
@@ -125,8 +125,8 @@ function LiveStatus({
     <div
       role="status"
       className={cn(
-        'ui-label flex h-10 shrink-0 items-center gap-2 rounded-full px-4 whitespace-nowrap',
-        hideLiveWhenNarrow && status === 'live' && '@max-[860px]:hidden',
+        'ui-label flex h-8 shrink-0 items-center gap-2 rounded-full px-3 whitespace-nowrap',
+        hideLiveWhenNarrow && status === 'live' && '@max-[660px]:hidden',
         className,
       )}
     >
@@ -134,7 +134,7 @@ function LiveStatus({
       <span>
         {text}
         {status === 'live' && (
-          <span className="hidden wide:inline @max-[1120px]:hidden"> Fleet Status</span>
+          <span className="hidden wide:inline @max-[940px]:hidden"> Fleet Status</span>
         )}
       </span>
     </div>

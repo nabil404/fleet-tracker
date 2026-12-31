@@ -42,8 +42,8 @@
 
   --radius: 8px;
   --control-height: 44px;
-  --menu-closed: 96px;
-  --menu-open: 240px;
+  --menu-closed: 64px;
+  --menu-open: 220px;
 }
 
 :root[data-theme='dark'] {
