@@ -38,9 +38,12 @@
   "tryAgain": "Try Again",
   "pages": {
     "label": "Pages",
-    "range": "{{from}}–{{to}} of {{total}}",
-    "previous": "Previous",
-    "next": "Next"
+    "range_one": "<word>Showing </word>1 of 1<word> tracker</word>",
+    "range_other": "<word>Showing </word>{{from, number}}–{{to, number}} of {{total, number}}<word> trackers</word>",
+    "page": "Page {{number}}",
+    "short": "Page {{page}} of {{last}}",
+    "previous": "Previous page",
+    "next": "Next page"
   },
   "details": {
     "label": "Tracker details",

@@ -69,6 +69,12 @@ const pick = async (field: string, option: string) => {
 };
 const linkedVehicle = () => screen.getByRole('combobox', { name: 'Linked vehicle' }).textContent;
 const path = (router: Awaited<ReturnType<typeof open>>) => router.state.location.pathname;
+/** Reads the whole line, because parts of it are elements of their own. */
+const range = (text: string) =>
+  waitFor(() => {
+    const pages = within(screen.getByRole('navigation', { name: 'Pages' }));
+    expect(pages.getByRole('status').textContent).toBe(`Showing ${text} trackers`);
+  });
 const many = (count: number) => Array.from({ length: count }, (_, i) => tracker(i + 1));
 
 it('gives a viewer no Trackers tab', async () => {
@@ -92,54 +98,86 @@ it('keeps the tab and the title on the pages below it', async () => {
 it('asks for the page, and the tab, that the person picks', async () => {
   api.trackers = [...many(25), tracker(26, { status: 'offline' })];
   const router = await open('/trackers');
-  expect(await screen.findByText('1–20 of 26')).toBeTruthy();
-  fireEvent.click(button('Next'));
-  expect(await screen.findByText('21–26 of 26')).toBeTruthy();
-  expect(numbers()).toHaveLength(6);
+  await range('1–10 of 26');
+  expect((button('Previous page') as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(button('Next page'));
+  await range('11–20 of 26');
   expect(router.state.location.search).toMatchObject({ page: 2 });
+  fireEvent.click(button('Page 3'));
+  await range('21–26 of 26');
+  expect(numbers()).toHaveLength(6);
+  expect(button('Page 3').getAttribute('aria-current')).toBe('page');
+  expect((button('Next page') as HTMLButtonElement).disabled).toBe(true);
 
   fireEvent.click(button('Offline 1'));
   await waitFor(() => expect(numbers()).toEqual(['4000000000000026']));
   expect(router.state.location.search).toMatchObject({ show: 'offline' });
   expect(router.state.location.search).not.toHaveProperty('page', expect.anything());
-  expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull();
+  // The pages stay, also when there is only one.
+  const pages = within(screen.getByRole('navigation', { name: 'Pages' }));
+  expect(pages.getByRole('status').textContent).toBe('Showing 1 of 1 tracker');
+  expect(pages.getAllByRole('button').map((each) => (each as HTMLButtonElement).disabled)).toEqual([
+    true,
+    false,
+    true,
+  ]);
 });
 
-it('starts a new page at the top, but stays in place when a tracker opens', async () => {
+it('goes back to the top of a long list for a new page, but not when a tracker opens', async () => {
   api.trackers = many(25);
   const router = await open('/trackers');
-  await screen.findByText('1–20 of 25');
+  await range('1–10 of 25');
   const scrolled = vi.fn<(this: Element) => void>();
   Element.prototype.scrollTo = function (this: Element) {
     scrolled.call(this);
   };
+  const list = screen.getByRole('region', { name: 'Trackers' });
+  list.scrollIntoView = vi.fn();
+  fireEvent.click(button('Next page'));
+  await range('11–20 of 25');
+  expect(list.scrollIntoView).not.toHaveBeenCalled();
+
+  list.getBoundingClientRect = () => ({ top: -300 }) as DOMRect;
   fireEvent.click(screen.getAllByRole('button', { name: /^Open tracker/ })[4]);
   await waitFor(() => expect(router.state.location.search).toHaveProperty('tracker'));
   await waitFor(() => expect(router.state.status).toBe('idle'));
+  expect(list.scrollIntoView).not.toHaveBeenCalled();
+  fireEvent.click(button('Next page'));
+  await range('21–25 of 25');
+  expect(list.scrollIntoView).toHaveBeenCalledOnce();
   expect(scrolled).not.toHaveBeenCalled();
-  fireEvent.click(button('Next'));
+});
+
+it('opens another address at the top', async () => {
+  const router = await open('/trackers');
+  const scrolled = vi.fn<(this: Element) => void>();
+  Element.prototype.scrollTo = function (this: Element) {
+    scrolled.call(this);
+  };
+  fireEvent.click(await screen.findByRole('link', { name: 'Add Tracker' }));
+  await waitFor(() => expect(path(router)).toBe('/trackers/new'));
   await waitFor(() => expect(scrolled.mock.contexts).toContain(screen.getByRole('main')));
 });
 
 it('searches from the first page, and keeps the text out of the address', async () => {
   api.trackers = many(30);
   const router = await open('/trackers?page=2');
-  await screen.findByText('21–30 of 30');
+  await range('11–20 of 30');
   type('Search tracker number, phone number or vehicle', '555-0007');
   await waitFor(() => expect(numbers()).toEqual(['4000000000000007']));
-  expect(api.lists.at(-1)).toBe('?q=555-0007&page=1&limit=20');
+  expect(api.lists.at(-1)).toBe('?q=555-0007&page=1&limit=10');
   expect(router.state.location.href).not.toContain('0007');
   type('Search tracker number, phone number or vehicle', 'nothing');
   await screen.findByText('No trackers match.');
   await click('Clear Filters');
-  await screen.findByText('1–20 of 30');
+  await range('1–10 of 30');
 });
 
 it('goes to the last page when the open one is gone', async () => {
   api.trackers = many(25);
   const router = await open('/trackers?page=9');
-  await screen.findByText('21–25 of 25');
-  expect(router.state.location.search).toMatchObject({ page: 2 });
+  await range('21–25 of 25');
+  expect(router.state.location.search).toMatchObject({ page: 3 });
 });
 
 it('invites to add the first tracker', async () => {

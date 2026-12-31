@@ -21,7 +21,9 @@ import { showDone, showRemoved } from '@/lib/toast';
 import type { Show } from './lib/search';
 import { shortNumber, showProblem } from './lib/tracker-text';
 
-export const PAGE_SIZE = 20;
+/** Rows in one page of the list. */
+const LIST_SIZE = 10;
+const PAGE_SIZE = 20;
 const SPARES = 100;
 
 /** Every query about trackers starts with it, so one change refreshes them all. */
@@ -48,7 +50,7 @@ export const trackersQuery = ({ q, show, page }: { q: string; show: Show; page: 
     queryKey: [TRACKERS, 'list', { q, show, page }],
     queryFn: ({ signal }) =>
       api<TrackerList>('/trackers', {
-        query: { q: q || undefined, ...filters[show], page, limit: PAGE_SIZE },
+        query: { q: q || undefined, ...filters[show], page, limit: LIST_SIZE },
         signal,
       }),
     placeholderData: keepPreviousData,

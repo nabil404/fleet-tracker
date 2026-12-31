@@ -32,9 +32,14 @@ export function TrackersPage() {
   // A wide screen starts with the first tracker's details open.
   const [closed, setClosed] = useState(false);
   const details = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLElement>(null);
 
-  const change = (search: ListSearch, resetScroll = false) =>
-    void navigate({ search: (before) => ({ ...before, ...search }), replace: true, resetScroll });
+  const change = (search: ListSearch) =>
+    void navigate({
+      search: (before) => ({ ...before, ...search }),
+      replace: true,
+      resetScroll: false,
+    });
 
   // After a removal, or an old address.
   const last = data && lastPage(data.pagination);
@@ -92,7 +97,11 @@ export function TrackersPage() {
           openId && '@min-[1291px]:grid-cols-[minmax(0,1fr)_320px]',
         )}
       >
-        <Panel aria-label={t('title')} className="wide:col-start-1 wide:row-start-1">
+        <Panel
+          ref={list}
+          aria-label={t('title')}
+          className="scroll-mt-3 wide:col-start-1 wide:row-start-1"
+        >
           <Tabs
             label={t('show')}
             tabs={SHOW.map((id) => ({ id, name: t(`tabs.${id}`), count: data?.counts[id] }))}
@@ -132,7 +141,13 @@ export function TrackersPage() {
           {data && trackers.length > 0 && (
             <Pager
               pagination={data.pagination}
-              onPick={(to) => change({ page: to > 1 ? to : undefined }, true)}
+              onPick={(to) => {
+                change({ page: to > 1 ? to : undefined });
+                // On a phone the list is long, and the pager is at its end.
+                if (list.current && list.current.getBoundingClientRect().top < 0) {
+                  list.current.scrollIntoView({ block: 'start' });
+                }
+              }}
             />
           )}
         </Panel>
