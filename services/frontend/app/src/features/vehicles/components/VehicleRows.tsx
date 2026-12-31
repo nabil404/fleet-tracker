@@ -65,7 +65,7 @@ function Attention({ vehicle, className }: { vehicle: FleetVehicle; className?: 
 
 const missing = 'text-muted-foreground';
 
-export function VehicleTable({ rows, openId, auto, onOpen }: RowsProps<FleetVehicle>) {
+export function VehicleTable({ rows, openId, onOpen }: RowsProps<FleetVehicle>) {
   const { t } = useTranslation(['vehicles', 'common']);
   const now = useNow();
   return (
@@ -87,7 +87,7 @@ export function VehicleTable({ rows, openId, auto, onOpen }: RowsProps<FleetVehi
           {rows.map((vehicle) => {
             const { id, plate, type, status, lastPosition } = vehicle;
             return (
-              <PickRow key={id} open={id === openId} auto={auto}>
+              <PickRow key={id} open={id === openId}>
                 <TableCell role="rowheader">
                   <ShowVehicle vehicle={vehicle} onOpen={onOpen} />
                 </TableCell>

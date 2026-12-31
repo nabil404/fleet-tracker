@@ -67,6 +67,11 @@ const pick = async (field: string, option: string) => {
   fireEvent.click(await screen.findByRole('combobox', { name: field }));
   fireEvent.click(await screen.findByRole('option', { name: option }));
 };
+/** The table's row. jsdom applies no CSS, so the card for a phone is there too. */
+const openRow = (number: string) =>
+  fireEvent.click(
+    within(screen.getByRole('table')).getByRole('button', { name: `Open tracker ${number}` }),
+  );
 const linkedVehicle = () => screen.getByRole('combobox', { name: 'Linked vehicle' }).textContent;
 const path = (router: Awaited<ReturnType<typeof open>>) => router.state.location.pathname;
 /** Reads the whole line, because parts of it are elements of their own. */
@@ -198,7 +203,7 @@ it('says why the list did not load, and tries again', async () => {
 
 it('links a vehicle, and takes it off again', async () => {
   api.trackers = many(1);
-  await open('/trackers');
+  await open(`/trackers?tracker=${uuid(1)}`);
   await pick('Linked vehicle', 'Van 1');
   await message('Tracker linked to Van 1');
   expect(api.changes.at(-1)).toEqual({
@@ -213,7 +218,7 @@ it('links a vehicle, and takes it off again', async () => {
 
 it('keeps the vehicle when the picker opens and Enter is pressed', async () => {
   api.trackers = [tracker(1, { vehicle: van })];
-  await open('/trackers');
+  await open(`/trackers?tracker=${uuid(1)}`);
   fireEvent.click(await screen.findByRole('combobox', { name: 'Linked vehicle' }));
   await screen.findByRole('option', { name: 'Truck 2' });
   fireEvent.keyDown(screen.getByPlaceholderText('Search'), { key: 'Enter' });
@@ -224,7 +229,7 @@ it('keeps the vehicle when the picker opens and Enter is pressed', async () => {
 
 it('picks the first vehicle found with Enter', async () => {
   api.trackers = [tracker(1, { vehicle: van })];
-  await open('/trackers');
+  await open(`/trackers?tracker=${uuid(1)}`);
   fireEvent.click(await screen.findByRole('combobox', { name: 'Linked vehicle' }));
   await screen.findByRole('option', { name: 'Truck 2' });
   const search = screen.getByPlaceholderText('Search');
@@ -237,7 +242,7 @@ it('picks the first vehicle found with Enter', async () => {
 it('says that someone else took the vehicle', async () => {
   api.trackers = many(1);
   api.answers[`PUT /trackers/${uuid(1)}/vehicle`] = () => failed(409, 'VEHICLE_HAS_TRACKER');
-  await open('/trackers');
+  await open(`/trackers?tracker=${uuid(1)}`);
   await pick('Linked vehicle', 'Van 1');
   await message('Another tracker is on this vehicle now. Choose another vehicle.');
   expect(linkedVehicle()).toBe('Not Linked');
@@ -266,7 +271,7 @@ it('replaces a tracker with a spare one that works', async () => {
 
 it('marks a tracker as faulty and back', async () => {
   api.trackers = many(1);
-  await open('/trackers');
+  await open(`/trackers?tracker=${uuid(1)}`);
   await click('Mark as Faulty');
   await message('Tracker marked faulty');
   await click('Mark as Working');
@@ -284,7 +289,7 @@ it('shows the history a page at a time', async () => {
       until: `2026-04-${String(29 - i).padStart(2, '0')}T12:00:00Z`,
     })),
   ];
-  await open('/trackers');
+  await open(`/trackers?tracker=${uuid(1)}`);
   await click('History');
   await screen.findByText('New number');
   expect(details().queryByText('Old van 20')).toBeNull();
@@ -293,11 +298,18 @@ it('shows the history a page at a time', async () => {
   expect(screen.queryByRole('button', { name: 'Show More' })).toBeNull();
 });
 
-it('closes the details', async () => {
+it('opens the details only for the tracker that the person picks', async () => {
   api.trackers = many(2);
-  await open(`/trackers?tracker=${uuid(2)}`);
+  const router = await open('/trackers');
+  await waitFor(() => expect(numbers()).toHaveLength(2));
+  expect(screen.queryByRole('complementary')).toBeNull();
+  expect(router.state.location.href).toBe('/trackers');
+  openRow('4000000000000002');
+  await waitFor(() => expect(details().getByText('4000000000000002')).toBeTruthy());
+  expect(router.state.location.search).toEqual({ tracker: uuid(2) });
   await click('Close details');
   await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull());
+  expect(router.state.location.href).toBe('/trackers');
 });
 
 it('adds a tracker in four steps', async () => {
@@ -348,7 +360,7 @@ it('finds the first signal by itself', async () => {
 
 it('continues the setup of a tracker that waits, and can finish later again', async () => {
   api.trackers = [tracker(1, { status: 'waiting', lastSignal: null })];
-  const router = await open('/trackers');
+  const router = await open(`/trackers?tracker=${uuid(1)}`);
   fireEvent.click(await screen.findByRole('link', { name: 'Continue Setup' }));
   await screen.findByRole('img', { name: 'Setup code for this tracker' });
   await click('Next');
@@ -534,6 +546,7 @@ it('keeps the search after Edit', async () => {
   await waitFor(() => expect(numbers()).toHaveLength(3));
   type('Search tracker number, phone number or vehicle', '555-0002');
   await waitFor(() => expect(numbers()).toHaveLength(1));
+  openRow('4000000000000002');
   fireEvent.click(await screen.findByRole('link', { name: 'Edit Tracker' }));
   fireEvent.click(await screen.findByRole('link', { name: 'Back to Trackers' }));
   await waitFor(() => expect(numbers()).toEqual(['4000000000000002']));

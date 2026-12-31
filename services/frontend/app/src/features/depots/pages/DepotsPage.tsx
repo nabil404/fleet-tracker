@@ -32,7 +32,8 @@ export function DepotsPage() {
     ...depotQuery(picked ?? ''),
     enabled: !!picked && !!result.data && !listed,
   });
-  const chosen = depots.find(({ id }) => id === picked) ?? (picked ? other : undefined) ?? depots[0];
+  const chosen = depots.find(({ id }) => id === picked) ?? (picked ? other : undefined);
+  const hasMap = depots.length > 0 || !!chosen;
 
   const change = (search: ListSearch) =>
     void navigate({
@@ -47,7 +48,7 @@ export function DepotsPage() {
   const total = result.data?.pagination.total;
 
   return (
-    <div className="flex flex-1 flex-col wide:gap-3">
+    <div className="@container flex flex-1 flex-col wide:gap-3">
       <ListToolbar
         label={t('search')}
         add={mayChange && <AddButton to="/depots/new" label={t('add')} />}
@@ -56,9 +57,9 @@ export function DepotsPage() {
       />
       <div
         className={cn(
-          'flex flex-col gap-3 p-3 wide:grid wide:grid-cols-1 wide:items-start wide:p-0',
+          'grid grid-cols-1 items-start gap-3 p-3 wide:p-0',
           // Also while the list loads, so that it does not get narrower when the map comes.
-          (chosen || result.isPending) && 'wide:grid-cols-[minmax(0,1fr)_320px]',
+          (hasMap || result.isPending) && 'beside:grid-cols-[minmax(0,1fr)_320px]',
         )}
       >
         <ListPanel
@@ -88,11 +89,10 @@ export function DepotsPage() {
             </>
           )}
         </ListPanel>
-        {chosen && (
+        {hasMap && (
           <DepotPanel
             depot={chosen}
             depots={depots}
-            picked={picked}
             mayChange={mayChange}
             onOpen={open}
           />
@@ -102,43 +102,45 @@ export function DepotsPage() {
   );
 }
 
-/** The depots on a map, and the address of the chosen one. */
+/** The depots on a map, and the address of the one that the person chose. */
 function DepotPanel({
   depot,
   depots,
-  picked,
   mayChange,
   onOpen,
 }: {
-  depot: DepotDetails;
+  depot: DepotDetails | undefined;
   depots: DepotDetails[];
-  picked: string | undefined;
   mayChange: boolean;
   onOpen: (id: string) => void;
 }) {
   const { t } = useTranslation('depots');
   const panel = useRef<HTMLElement>(null);
-  // On a phone the map is below the list, so it can be out of view.
+  const chosen = depot?.id;
+  // Without room beside the list, the map is below it and can be out of view.
   useEffect(() => {
-    if (picked) panel.current?.scrollIntoView({ block: 'nearest' });
-  }, [picked]);
+    if (chosen) panel.current?.scrollIntoView({ block: 'nearest' });
+  }, [chosen]);
   const pins = useMemo(() => {
-    const shown = depots.some(({ id }) => id === depot.id) ? depots : [...depots, depot];
+    const listed = !depot || depots.some(({ id }) => id === depot.id);
+    const shown = listed ? depots : [...depots, depot];
     return shown.map(({ id, name, location }) => ({ id, name, ...location }));
   }, [depots, depot]);
   return (
     <aside
       ref={panel}
       aria-label={t('location')}
-      className="min-w-0 scroll-mb-3 overflow-hidden rounded-xl border bg-card wide:sticky wide:top-0"
+      className="min-w-0 scroll-mb-3 overflow-hidden rounded-xl border bg-card beside:sticky beside:top-0"
     >
-      <DepotMap label={t('map')} pins={pins} chosen={depot.id} onOpen={onOpen} />
-      <DetailsBox>
-        <h2 className="panel-title wrap-anywhere">{depot.name}</h2>
-        <p className="body wrap-anywhere">{depot.address}</p>
-        <p className="caption text-muted-foreground">{formatPlace(depot.location)}</p>
-      </DetailsBox>
-      {mayChange && (
+      <DepotMap label={t('map')} pins={pins} chosen={chosen} onOpen={onOpen} />
+      {depot && (
+        <DetailsBox>
+          <h2 className="panel-title wrap-anywhere">{depot.name}</h2>
+          <p className="body wrap-anywhere">{depot.address}</p>
+          <p className="caption text-muted-foreground">{formatPlace(depot.location)}</p>
+        </DetailsBox>
+      )}
+      {depot && mayChange && (
         <DetailsBox>
           <Button variant="secondary" asChild>
             <Link to="/depots/$depotId/edit" params={{ depotId: depot.id }} search={true}>

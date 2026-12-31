@@ -17,6 +17,7 @@ import {
   follow,
   names,
   open,
+  openRow,
   openPicker,
   pick,
   problems,
@@ -85,6 +86,20 @@ it('keeps drivers out of sight for a viewer', async () => {
   expect(app.path()).toBe('/');
 });
 
+it('opens the details only for the driver that the person picks', async () => {
+  api.drivers = [driver(1), driver(2)];
+  const app = await open('/drivers');
+  await waitFor(() => expect(names()).toHaveLength(2));
+  expect(screen.queryByRole('complementary')).toBeNull();
+  expect(app.href()).toBe('/drivers');
+  await openRow('Open Driver 2');
+  await waitFor(() => expect(details().getByText('Driver 2')).toBeTruthy());
+  expect(app.search()).toEqual({ driver: uuid(102) });
+  await click('Close details');
+  await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull());
+  expect(app.href()).toBe('/drivers');
+});
+
 it('shows a driver, with a link to call and one to the vehicle', async () => {
   api.vehicles = [vehicle(1)];
   api.drivers = [
@@ -96,7 +111,7 @@ it('shows a driver, with a link to call and one to the vehicle', async () => {
   api.driverHistory = [
     { vehicle: { id: uuid(201), name: 'TRK-1001' }, shift: 'night', from: '2026-12-20T00:00:00Z', until: null },
   ];
-  await open('/drivers');
+  await open(`/drivers?driver=${uuid(101)}`);
   const call = await waitFor(() => details().getByRole('link', { name: 'Call 555-0101' }));
   expect(call.getAttribute('href')).toBe('tel:5550101');
   expect(details().getByText('Expired 2 days ago')).toBeTruthy();
@@ -111,7 +126,7 @@ it('shows a driver, with a link to call and one to the vehicle', async () => {
 
 it('sets who is on leave, and who is back', async () => {
   api.drivers = [driver(1, onVehicle())];
-  await open('/drivers');
+  await open(`/drivers?driver=${uuid(101)}`);
   await type('Duty today', 'onLeave');
   await screen.findByText('Driver 1 is on leave');
   expect(api.sent(`PATCH ${DRIVER}`)).toEqual({ away: 'onLeave' });

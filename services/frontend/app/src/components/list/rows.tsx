@@ -7,8 +7,6 @@ export type RowsProps<T> = {
   rows: T[];
   /** The id of the row whose details are open. */
   openId: string | undefined;
-  /** The details opened by themselves, which happens only on a wide screen. */
-  auto: boolean;
   onOpen: (id: string) => void;
 };
 
@@ -26,12 +24,9 @@ export function OpenButton({ className, ...props }: ComponentProps<'button'>) {
   );
 }
 
-export function PickRow({ open, auto, children }: { open: boolean; auto: boolean; children: ReactNode }) {
+export function PickRow({ open, children }: { open: boolean; children: ReactNode }) {
   return (
-    <TableRow
-      data-state={!open ? undefined : auto ? 'auto' : 'selected'}
-      className="relative hover:bg-accent @min-[1291px]:data-[state=auto]:bg-accent"
-    >
+    <TableRow data-state={open ? 'selected' : undefined} className="relative hover:bg-accent">
       {children}
     </TableRow>
   );

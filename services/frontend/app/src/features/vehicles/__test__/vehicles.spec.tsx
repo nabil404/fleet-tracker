@@ -18,6 +18,7 @@ import {
   follow,
   names,
   open,
+  openRow,
   openPicker,
   pick,
   problems,
@@ -92,6 +93,7 @@ it('keeps the search in the address after Edit, and drops it for a new vehicle',
   const app = await open('/vehicles?q=TRK-1002');
   await waitFor(() => expect(names()).toEqual(['TRK-1002']));
   expect(valueOf('Search vehicle, plate or driver')).toBe('TRK-1002');
+  await openRow('Open TRK-1002');
   await follow('Edit Vehicle');
   await type('Model', 'Isuzu FVR');
   await click('Save');
@@ -106,11 +108,25 @@ it('keeps the search in the address after Edit, and drops it for a new vehicle',
   await waitFor(() => expect(names()).toHaveLength(3));
 });
 
+it('opens the details only for the vehicle that the person picks', async () => {
+  api.vehicles = [vehicle(1), vehicle(2)];
+  const app = await open('/vehicles');
+  await waitFor(() => expect(names()).toHaveLength(2));
+  expect(screen.queryByRole('complementary')).toBeNull();
+  expect(app.href()).toBe('/vehicles');
+  await openRow('Open TRK-1002');
+  await waitFor(() => expect(details().getByText('TRK-1002')).toBeTruthy());
+  expect(app.search()).toEqual({ vehicle: uuid(202) });
+  await click('Close details');
+  await waitFor(() => expect(screen.queryByRole('complementary')).toBeNull());
+  expect(app.href()).toBe('/vehicles');
+});
+
 it('shows a vehicle from before the fleet records as not added', async () => {
   const empty = { plate: null, type: null, model: null, capacityTonnes: null, depot: null };
   const service = { odometerKm: null, nextServiceKm: null, tracker: null, lastPosition: null };
   api.vehicles = [vehicle(1, { ...empty, ...service, status: 'notConnected' })];
-  await open('/vehicles');
+  await open(`/vehicles?vehicle=${uuid(201)}`);
   await waitFor(() => expect(factOf('Distance today')).toBe('12 km'));
   expect(factOf('Capacity')).toBe('Not added');
   expect(factOf('Depot')).toBe('Not added');
@@ -131,7 +147,7 @@ it('shows a viewer no buttons, phone or tracker number, and no scans', async () 
       papers: [paper('insurance', { hasFile: true })],
     }),
   ];
-  await open('/vehicles');
+  await open(`/vehicles?vehicle=${uuid(201)}`);
   await waitFor(() => expect(factOf('Day driver')).toBe('Driver 1'));
   expect(details().queryByText('Tracker')).toBeNull();
   expect(screen.queryByRole('link', { name: /Add Vehicle|Edit Vehicle|Call|Set Up/ })).toBeNull();
@@ -152,7 +168,7 @@ it('shows papers, service and drivers', async () => {
   api.maintenance = [
     { id: 'm', reason: 'Brake repair', expectedBackOn: '2026-12-31', from: '2026-12-28T06:00:00Z', until: null },
   ];
-  await open('/vehicles');
+  await open(`/vehicles?vehicle=${uuid(201)}`);
   await waitFor(() => details().getByRole('button', { name: 'Papers' }));
   fireEvent.click(details().getByRole('button', { name: 'Papers' }));
   const view = await details().findByRole('link', { name: 'View Registration' });
@@ -172,7 +188,7 @@ it('picks the driver of today, and swaps with the night driver', async () => {
     driver(1),
     driver(3, { duty: 'onDuty', assignment: { vehicle: { id: 'x', name: 'TRK-9' }, shift: 'day' } }),
   ];
-  await open('/vehicles');
+  await open(`/vehicles?vehicle=${uuid(201)}`);
   await pick("Today's driver", 'Driver 1');
   await screen.findByText('Driver 1 drives TRK-1001 today');
   expect(api.sent(PATCH)).toEqual({ dayDriverId: uuid(101) });
@@ -189,7 +205,7 @@ it('picks the driver of today, and swaps with the night driver', async () => {
 
 it('sends a vehicle to maintenance and back', async () => {
   api.vehicles = [vehicle(1, { dayDriver: person(1) })];
-  await open('/vehicles');
+  await open(`/vehicles?vehicle=${uuid(201)}`);
   await click('Send to Maintenance');
   await click('Save');
   await screen.findByText('Enter the reason');

@@ -46,12 +46,12 @@ function LastSignal({ tracker, now }: { tracker: Tracker; now: Date }) {
   );
 }
 
-export function TrackerTable({ rows, openId, auto, onOpen }: RowsProps<Tracker>) {
+export function TrackerTable({ rows, openId, onOpen }: RowsProps<Tracker>) {
   const { t } = useTranslation('trackers');
   const now = useNow();
   return (
     <div className="hidden overflow-hidden wide:block">
-      <Table className="min-w-240">
+      <Table className="min-w-200">
         <TableHeader>
           <TableRow>
             <TableHead className="w-[20%]">{t('columns.tracker')}</TableHead>
@@ -63,7 +63,7 @@ export function TrackerTable({ rows, openId, auto, onOpen }: RowsProps<Tracker>)
         </TableHeader>
         <TableBody>
           {rows.map((tracker) => (
-            <PickRow key={tracker.id} open={tracker.id === openId} auto={auto}>
+            <PickRow key={tracker.id} open={tracker.id === openId}>
               <TableCell role="rowheader">
                 <OpenTracker tracker={tracker} onOpen={onOpen} />
               </TableCell>

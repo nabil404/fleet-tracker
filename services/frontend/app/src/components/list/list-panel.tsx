@@ -52,7 +52,7 @@ export function ListPanel<T>({
   }, [tooFar, last]);
 
   return (
-    <Panel ref={panel} aria-label={title} className="scroll-mt-3 wide:col-start-1 wide:row-start-1">
+    <Panel ref={panel} aria-label={title} className="scroll-mt-3">
       {head}
       {rows.length > 0 && children(rows)}
       {!data && (

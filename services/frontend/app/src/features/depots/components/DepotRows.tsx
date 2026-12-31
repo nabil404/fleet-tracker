@@ -36,7 +36,7 @@ export function DepotTable({ rows, openId, onOpen }: Props) {
         </TableHeader>
         <TableBody>
           {rows.map((depot) => (
-            <PickRow key={depot.id} open={depot.id === openId} auto={false}>
+            <PickRow key={depot.id} open={depot.id === openId}>
               <TableCell role="rowheader">
                 <ShowDepot depot={depot} onOpen={onOpen} />
               </TableCell>

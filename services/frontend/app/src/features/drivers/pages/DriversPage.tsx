@@ -8,7 +8,6 @@ import { ListWithDetails } from '@/components/list/list-with-details';
 import { Tabs } from '@/components/list/tabs';
 import { useSearchText } from '@/hooks/search-text';
 import { useDebounced } from '@/hooks/use-debounced';
-import { useOpenRow } from '@/hooks/use-open-row';
 import { DriverDetails } from '../components/DriverDetails';
 import { DriverCards, DriverTable } from '../components/DriverRows';
 import { SHOW, type ListSearch } from '../lib/search';
@@ -18,13 +17,12 @@ const route = getRouteApi('/_app/drivers/');
 
 export function DriversPage() {
   const { t } = useTranslation(['drivers', 'common']);
-  const { show = 'all', page = 1, depotId, driver: picked } = route.useSearch();
+  const { show = 'all', page = 1, depotId, driver: openId } = route.useSearch();
   const navigate = route.useNavigate();
   const { text, setText } = useSearchText();
   const q = useDebounced(text.trim());
   const result = useQuery(driverListQuery({ q, show, depotId, page }));
   const drivers = result.data?.data ?? [];
-  const { openId, keepClosed } = useOpenRow(picked, drivers[0]?.id);
 
   const change = (search: ListSearch) =>
     void navigate({
@@ -53,7 +51,7 @@ export function DriversPage() {
         }}
       />
       <ListWithDetails
-        picked={picked}
+        openId={openId}
         list={
           <ListPanel
             title={t('title')}
@@ -83,7 +81,7 @@ export function DriversPage() {
           >
             {(rows) => (
               <>
-                <DriverTable rows={rows} openId={openId} auto={!picked} onOpen={open} />
+                <DriverTable rows={rows} openId={openId} onOpen={open} />
                 <DriverCards rows={rows} onOpen={open} />
               </>
             )}
@@ -95,10 +93,7 @@ export function DriversPage() {
               key={openId}
               id={openId}
               known={drivers.find(({ id }) => id === openId)}
-              onClose={() => {
-                keepClosed();
-                change({ driver: undefined });
-              }}
+              onClose={() => change({ driver: undefined })}
             />
           )
         }

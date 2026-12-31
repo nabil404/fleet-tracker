@@ -54,6 +54,9 @@ export const click = async (name: string | RegExp) =>
   fireEvent.click(await screen.findByRole('button', { name }));
 export const follow = async (name: string | RegExp) =>
   fireEvent.click(await screen.findByRole('link', { name }));
+/** Opens a row of the table. jsdom applies no CSS, so the card for a phone is there too. */
+export const openRow = async (name: string) =>
+  fireEvent.click(within(await screen.findByRole('table')).getByRole('button', { name }));
 export const type = async (label: string, value: string) =>
   fireEvent.change(await screen.findByLabelText(label), { target: { value } });
 export const valueOf = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value;

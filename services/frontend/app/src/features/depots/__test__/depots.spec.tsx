@@ -8,6 +8,7 @@ import {
   follow,
   names,
   open,
+  openRow,
   problems,
   type,
   withWholeApp,
@@ -47,18 +48,24 @@ const pins = () => screen.getAllByRole('button', { name: /^Pin / }).map((pin) =>
 const SEARCH = 'Search depot or address';
 const panel = () => within(screen.getByRole('complementary', { name: 'Location' }));
 
-it('shows the depots, and the first one on the map', async () => {
+it('shows every depot on the map, and the details only of the one that the person picks', async () => {
   api.depots = many(2);
   const app = await open('/depots');
   await waitFor(() => expect(names()).toEqual(['Depot 1', 'Depot 2']));
   expect(screen.getByText('2 depots')).toBeTruthy();
-  expect(pins()).toEqual(['Pin Depot 1 23.701 90.4 chosen', 'Pin Depot 2 23.702 90.4']);
-  expect(panel().getByText('23.7010, 90.4000')).toBeTruthy();
+  expect(pins()).toEqual(['Pin Depot 1 23.701 90.4', 'Pin Depot 2 23.702 90.4']);
+  expect(panel().queryByRole('heading')).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Edit Depot' })).toBeNull();
+  expect(app.href()).toBe('/depots');
 
   await click('Pin Depot 2 23.702 90.4');
   await waitFor(() => expect(pins()[1]).toContain('chosen'));
   expect(app.search()).toEqual({ depot: uuid(2) });
   expect(panel().getByText('2 Mill Road')).toBeTruthy();
+
+  await openRow('Show Depot 1 on the map');
+  await waitFor(() => expect(pins()[0]).toContain('chosen'));
+  expect(panel().getByText('23.7010, 90.4000')).toBeTruthy();
 });
 
 it('asks for the page and the search, and puts both in the address', async () => {
@@ -112,6 +119,7 @@ it('keeps the search after Edit', async () => {
   api.depots = many(2);
   const app = await open('/depots?q=Depot+2');
   await waitFor(() => expect(names()).toEqual(['Depot 2']));
+  await openRow('Show Depot 2 on the map');
   await follow('Edit Depot');
   await type('Address', '2 Harbor Street');
   await click('Save');
@@ -130,8 +138,8 @@ it('shows a depot from another page of the list', async () => {
 it('shows a viewer the depots without buttons that change them', async () => {
   api.role = 'viewer';
   api.depots = many(1);
-  await open('/depots');
-  await waitFor(() => expect(names()).toEqual(['Depot 1']));
+  await open(`/depots?depot=${uuid(1)}`);
+  await waitFor(() => expect(panel().getByText('1 Mill Road')).toBeTruthy());
   expect(screen.getByRole('link', { name: 'Depots' })).toBeTruthy();
   expect(screen.queryByRole('link', { name: 'Add Depot' })).toBeNull();
   expect(screen.queryByRole('link', { name: 'Edit Depot' })).toBeNull();

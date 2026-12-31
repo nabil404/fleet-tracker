@@ -3,6 +3,18 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /*
+ * Where a list page has room for a panel beside its list. The window alone does not tell,
+ * because the open side menu takes some of it. The page needs a @container.
+ */
+@custom-variant beside {
+  @media (width >= 861px) {
+    @container (width >= 761px) {
+      @slot;
+    }
+  }
+}
+
+/*
  * The Fleet Tracker colours, under the names that shadcn/ui components use. lib/theme.ts
  * sets data-theme. --brand to --map-building have no shadcn/ui name.
  */

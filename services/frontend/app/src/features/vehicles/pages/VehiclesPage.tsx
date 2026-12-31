@@ -11,7 +11,6 @@ import { ListWithDetails } from '@/components/list/list-with-details';
 import { Tabs } from '@/components/list/tabs';
 import { NativeSelectOption } from '@/components/ui/native-select';
 import { useAddressSearch } from '@/hooks/use-address-search';
-import { useOpenRow } from '@/hooks/use-open-row';
 import { VehicleDetails } from '../components/VehicleDetails';
 import { VehicleCards, VehicleTable } from '../components/VehicleRows';
 import { SHOW, VEHICLE_TYPES, type ListSearch } from '../lib/search';
@@ -22,11 +21,10 @@ const route = getRouteApi('/_app/vehicles/');
 export function VehiclesPage() {
   const { t } = useTranslation(['vehicles', 'common']);
   const isManager = useIsManager();
-  const { q = '', show = 'all', page = 1, type, depotId, vehicle: picked } = route.useSearch();
+  const { q = '', show = 'all', page = 1, type, depotId, vehicle: openId } = route.useSearch();
   const navigate = route.useNavigate();
   const result = useQuery(vehicleListQuery({ q, show, type, depotId, page }));
   const vehicles = result.data?.data ?? [];
-  const { openId, keepClosed } = useOpenRow(picked, vehicles[0]?.id);
 
   const change = (search: ListSearch) =>
     void navigate({
@@ -72,7 +70,7 @@ export function VehiclesPage() {
         onSearch={setText}
       />
       <ListWithDetails
-        picked={picked}
+        openId={openId}
         list={
           <ListPanel
             title={t('title')}
@@ -108,7 +106,7 @@ export function VehiclesPage() {
           >
             {(rows) => (
               <>
-                <VehicleTable rows={rows} openId={openId} auto={!picked} onOpen={open} />
+                <VehicleTable rows={rows} openId={openId} onOpen={open} />
                 <VehicleCards rows={rows} onOpen={open} />
               </>
             )}
@@ -120,10 +118,7 @@ export function VehiclesPage() {
               key={openId}
               id={openId}
               known={vehicles.find(({ id }) => id === openId)}
-              onClose={() => {
-                keepClosed();
-                change({ vehicle: undefined });
-              }}
+              onClose={() => change({ vehicle: undefined })}
             />
           )
         }

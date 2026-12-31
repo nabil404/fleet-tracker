@@ -45,7 +45,7 @@ function CardName(props: OpenDriver) {
   );
 }
 
-export function DriverTable({ rows, openId, auto, onOpen }: RowsProps<Driver>) {
+export function DriverTable({ rows, openId, onOpen }: RowsProps<Driver>) {
   const { t } = useTranslation(['drivers', 'common']);
   return (
     <div className="hidden overflow-hidden wide:block">
@@ -67,7 +67,7 @@ export function DriverTable({ rows, openId, auto, onOpen }: RowsProps<Driver>) {
             const { id, name, depot, phoneNumber, duty, assignment, license } = driver;
             const tone = expiryTone(license.status);
             return (
-              <PickRow key={id} open={id === openId} auto={auto}>
+              <PickRow key={id} open={id === openId}>
                 <TableCell role="rowheader">
                   <RowName driver={driver} onOpen={onOpen} />
                 </TableCell>

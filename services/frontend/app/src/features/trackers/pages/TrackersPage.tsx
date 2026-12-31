@@ -7,7 +7,6 @@ import { ListWithDetails } from '@/components/list/list-with-details';
 import { Tabs } from '@/components/list/tabs';
 import { useSearchText } from '@/hooks/search-text';
 import { useDebounced } from '@/hooks/use-debounced';
-import { useOpenRow } from '@/hooks/use-open-row';
 import { TrackerDetails } from '../components/TrackerDetails';
 import { TrackerCards, TrackerTable } from '../components/TrackerRows';
 import { SHOW, type ListSearch } from '../lib/search';
@@ -17,13 +16,12 @@ const route = getRouteApi('/_app/trackers/');
 
 export function TrackersPage() {
   const { t } = useTranslation(['trackers', 'common']);
-  const { show = 'all', page = 1, tracker: picked } = route.useSearch();
+  const { show = 'all', page = 1, tracker: openId } = route.useSearch();
   const navigate = route.useNavigate();
   const { text, setText } = useSearchText();
   const q = useDebounced(text.trim());
   const result = useQuery(trackersQuery({ q, show, page }));
   const trackers = result.data?.data ?? [];
-  const { openId, keepClosed } = useOpenRow(picked, trackers[0]?.id);
 
   const change = (search: ListSearch) =>
     void navigate({
@@ -46,7 +44,7 @@ export function TrackersPage() {
         }}
       />
       <ListWithDetails
-        picked={picked}
+        openId={openId}
         list={
           <ListPanel
             title={t('title')}
@@ -76,7 +74,7 @@ export function TrackersPage() {
           >
             {(rows) => (
               <>
-                <TrackerTable rows={rows} openId={openId} auto={!picked} onOpen={open} />
+                <TrackerTable rows={rows} openId={openId} onOpen={open} />
                 <TrackerCards rows={rows} onOpen={open} />
               </>
             )}
@@ -88,10 +86,7 @@ export function TrackersPage() {
               key={openId}
               id={openId}
               known={trackers.find(({ id }) => id === openId)}
-              onClose={() => {
-                keepClosed();
-                change({ tracker: undefined });
-              }}
+              onClose={() => change({ tracker: undefined })}
               onReplaced={open}
             />
           )

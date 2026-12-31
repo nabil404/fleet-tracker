@@ -109,6 +109,8 @@ pnpm --filter frontend exec vitest run src/features/fleet/lib/__test__/vehicle-s
 - `AppLayout` puts the one realtime connection, `LiveFleetProvider`, around every tab, so it stays open when the tab changes. In a tab, read vehicles with `useLiveFleet`, never `useRealtimeVehicles`.
 - The tabs scroll inside `<main>`, not the window. The router scrolls it to the top for each new address. Use `resetScroll: false` when only the search part changes and the page should stay where it is. The list's pager does its own scrolling, to the top of the list.
 - A form asks before it loses changes with `useDiscardCheck`. Go on after a save with `ignoreBlocker: true`, or it asks then too.
+- The open side menu takes 156px from a page, so the window's width does not tell how much room there is. Put `@container` on the page and use container widths (`@min-[…]:`). For a panel beside a list, use `beside:` from `index.css`. A panel never floats over the list.
+- A list never opens a row by itself. The open row is the one in the address, such as `?tracker=<id>`, which a click puts there. Depots shows its map with every pin before that.
 - Lists come in pages, so a plain select would miss some. Use `SearchPicker`, or `FormPicker` in a form, which let the API search.
 - Give an icon button in `features/layout/` its hint with `Hint`, never `title`. It needs the `TooltipProvider` in `AppLayout`, so a tooltip outside the tabs needs a provider of its own.
 - The vehicle popup opens on hover, and with a tap or Enter. Keep `closeButton: false`: MapLibre moves the focus to that button each time the popup opens.
