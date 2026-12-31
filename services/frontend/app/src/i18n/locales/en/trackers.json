@@ -5,7 +5,6 @@
   "editTitle": "Edit {{number}}",
   "searchLabel": "Search tracker number, phone number or vehicle",
   "searchPlaceholder": "Search number or vehicle",
-  "show": "Show",
   "tabs": {
     "all": "All",
     "connected": "Connected",
@@ -31,26 +30,11 @@
   "never": "Never",
   "noPhone": "No phone number",
   "notLinked": "Not Linked",
-  "loading": "Loading…",
   "noMatch": "No trackers match.",
-  "clearFilters": "Clear Filters",
   "empty": "No trackers yet. Add your first one to see a vehicle on the map.",
-  "tryAgain": "Try Again",
-  "pages": {
-    "label": "Pages",
-    "range_one": "<word>Showing </word>1 of 1<word> tracker</word>",
-    "range_other": "<word>Showing </word>{{from, number}}–{{to, number}} of {{total, number}}<word> trackers</word>",
-    "page": "Page {{number}}",
-    "short": "Page {{page}} of {{last}}",
-    "previous": "Previous page",
-    "next": "Next page"
-  },
   "details": {
     "label": "Tracker details",
-    "tabs": "Details",
-    "close": "Close details",
     "phone": "Phone {{phone}}",
-    "overview": "Overview",
     "history": "History",
     "linkedVehicle": "Linked vehicle",
     "continueSetup": "Continue Setup",
@@ -64,26 +48,14 @@
     "markWorking": "Mark as Working"
   },
   "history": {
-    "since": "Since {{from}}",
-    "until": "{{from}} to {{until}}",
     "newNumber": "New number",
     "made": "Made {{at}}",
-    "empty": "No vehicle yet",
-    "more": "Show More"
-  },
-  "picker": {
-    "search": "Search",
-    "none": "Nothing found.",
-    "more": "Type to find more."
+    "empty": "No vehicle yet"
   },
   "form": {
-    "breadcrumb": "Breadcrumb",
     "back": "Back",
-    "backToList": "Back to Trackers",
-    "cancel": "Cancel",
     "next": "Next",
     "finish": "Finish",
-    "save": "Save",
     "device": "Device",
     "deviceHint": "More trackers are coming soon",
     "devices": {
@@ -176,11 +148,8 @@
     "remove": "Remove Tracker"
   },
   "discard": {
-    "title": "Discard changes?",
     "new": "This new tracker has not been added yet.",
-    "edit": "Your changes to {{number}} have not been saved.",
-    "yes": "Discard",
-    "no": "Keep Editing"
+    "edit": "Your changes to {{number}} have not been saved."
   },
   "renew": {
     "title": "Make a new number?",
@@ -205,19 +174,5 @@
     "removed": "Tracker {{number}} removed",
     "restored": "Tracker {{number}} is back",
     "restoredUnlinked": "Tracker {{number}} is back, but {{vehicle}} has another tracker now"
-  },
-  "problems": {
-    "phoneMissing": "Enter the phone number",
-    "phoneInvalid": "Enter a phone number with 3 to 20 digits",
-    "phoneTaken": "Already in your list",
-    "phoneTakenByVehicle": "Already used in {{vehicle}}",
-    "vehicleTaken": "Another tracker is on this vehicle now. Choose another vehicle.",
-    "gateway": "The GPS server did not answer, so there is no new number. Try again in a few minutes.",
-    "gone": "It is no longer in your list. Someone may have removed it.",
-    "changed": "Someone changed this tracker or the other one just now. Check them and try again.",
-    "notAllowed": "Your role does not allow this. Ask an owner of your company.",
-    "tooMany": "Too many tries. Wait a minute, then try again.",
-    "noConnection": "No connection to Fleet Tracker. Check your internet and try again.",
-    "unknown": "Something went wrong. Try again."
   }
 }

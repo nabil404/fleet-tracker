@@ -358,6 +358,40 @@ it('continues the setup of a tracker that waits, and can finish later again', as
   expect(api.changes).toEqual([]);
 });
 
+it('sets up a tracker for a vehicle, which is chosen in the last step', async () => {
+  const router = await open(`/trackers/new?vehicle=${truck.id}`);
+  type('Phone number', '555-0101');
+  await click('Next');
+  await screen.findByRole('img', { name: 'Setup code for this tracker' });
+  expect(router.state.location.search).toEqual({ step: 'app', vehicle: truck.id });
+  api.set(uuid(1), { status: 'connected', lastSignal: tracker(1).lastSignal });
+  await click('Next');
+  await click('Check Again');
+  await screen.findByText('Signal Received');
+  await click('Next');
+  await waitFor(() =>
+    expect(screen.getByRole('combobox', { name: 'Vehicle' }).textContent).toBe('Truck 2'),
+  );
+  await click('Finish');
+  await message('Tracker 0001 connected');
+  expect(api.find(uuid(1))?.vehicle).toEqual(truck);
+});
+
+it('links the vehicle also when the first signal comes later', async () => {
+  api.trackers = [tracker(1, { status: 'waiting', lastSignal: null })];
+  await open(`/trackers/${uuid(1)}/setup?step=signal&vehicle=${truck.id}`);
+  await click('Finish Later');
+  await message('Tracker 0001 saved, waiting for signal');
+  expect(api.find(uuid(1))?.vehicle).toEqual(truck);
+});
+
+it('chooses no vehicle that has another tracker by now', async () => {
+  api.trackers = [tracker(1), tracker(2, { vehicle: truck })];
+  await open(`/trackers/${uuid(1)}/setup?step=vehicle&vehicle=${truck.id}`);
+  const field = await screen.findByRole('combobox', { name: 'Vehicle' });
+  expect(field.textContent).toBe('Link Later');
+});
+
 it.each([
   [{ vehicleName: 'Van 1' }, 'Already used in Van 1'],
   [{}, 'Already in your list'],

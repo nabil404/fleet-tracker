@@ -1,20 +1,21 @@
 import { useId } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate } from '@tanstack/react-router';
+import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { FieldGrid } from '@/components/form/text-field';
+import { Panel, PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { Panel, PanelHead } from '../components/Panel';
-import { FieldGrid, PhoneNumberField } from '../components/PhoneFields';
+import { useDiscardCheck } from '@/hooks/use-discard-check';
+import { showRefusal } from '@/lib/fleet-problems';
+import { PhoneNumberField } from '../components/PhoneFields';
 import { SetupFrame } from '../components/SetupFrame';
-import { useDiscardCheck } from '../hooks/use-discard-check';
-import { phoneSchema } from '../lib/phone-schema';
-import { formProblem, phoneProblem } from '../lib/problems';
-import { showProblem } from '../lib/tracker-text';
+import { trackerForm } from '../lib/tracker-form';
 import { useCreateTracker } from '../queries';
 
+const route = getRouteApi('/_app/trackers/new');
 const FORM = 'add-tracker';
 /** Only the first can be chosen yet. */
 const DEVICES = ['traccar', 'fmb920', 'wired', 'plug'] as const;
@@ -22,11 +23,12 @@ const DEVICES = ['traccar', 'fmb920', 'wired', 'plug'] as const;
 /** Step 1. The tracker exists from Next on, so leaving a later step loses nothing. */
 export function AddTrackerPage() {
   const { t } = useTranslation('trackers');
+  const { vehicle } = route.useSearch();
   const navigate = useNavigate();
   const deviceId = useId();
   const create = useCreateTracker();
-  const { formState, handleSubmit, register } = useForm({
-    resolver: zodResolver(phoneSchema),
+  const { formState, handleSubmit, register, setError } = useForm({
+    resolver: zodResolver(trackerForm),
     defaultValues: { phoneNumber: '' },
   });
   const discardCheck = useDiscardCheck(formState.isDirty, t('discard.new'));
@@ -37,14 +39,12 @@ export function AddTrackerPage() {
         void navigate({
           to: '/trackers/$trackerId/setup',
           params: { trackerId: id },
-          search: { step: 'app' },
+          search: { step: 'app', vehicle },
           // Back must not lead to a form that adds the same phone again.
           replace: true,
           ignoreBlocker: true,
         }),
-      onError: (error) => {
-        if (!phoneProblem(error)) showProblem(error);
-      },
+      onError: (error) => showRefusal(error, ['phoneNumber'], setError),
     }),
   );
 
@@ -73,8 +73,8 @@ export function AddTrackerPage() {
               <FieldDescription>{t('form.deviceHint')}</FieldDescription>
             </Field>
             <PhoneNumberField
-              problem={formProblem(formState.errors.phoneNumber) ?? phoneProblem(create.error)}
-              {...register('phoneNumber', { onChange: () => create.reset() })}
+              error={formState.errors.phoneNumber?.message}
+              {...register('phoneNumber')}
             />
           </FieldGrid>
         </form>

@@ -1,18 +1,10 @@
 import { useEffect, useRef } from 'react';
-import {
-  LngLatBounds,
-  Map as MapLibre,
-  Marker,
-  NavigationControl,
-  Popup,
-  setWorkerUrl,
-} from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { LngLatBounds, Marker, Popup, type Map as MapLibre } from 'maplibre-gl';
+import type { DepotDetails } from '@tracker/types/depots';
 import type { PublicVehicle } from '@tracker/types/realtime';
-import { onThemeChange } from '@/lib/theme';
+import { createMap } from '@/lib/map/create-map';
+import { createDepotPin } from '@/lib/map/depot-pin';
 import './map.css';
-import { mapStyle } from '../lib/map-style';
 import {
   createVehicleElement,
   openPopupOnHover,
@@ -20,28 +12,30 @@ import {
 } from '../lib/vehicle-marker';
 import { ignitionText, speedText, updatedText } from '../lib/vehicle-text';
 
-// MapLibre looks for its worker next to its own file, where Vite does not put it.
-setWorkerUrl(workerUrl);
-
-const DHAKA: [number, number] = [90.4125, 23.8103];
 /** Further out than this, the names of nearby vehicles cover each other. */
 const NAMES_FROM_ZOOM = 11;
+/** A popup stands above the sign, not on it. */
+const DEPOT_HEIGHT = 38;
 
-export function RealtimeMap({ vehicles }: { vehicles: PublicVehicle[] }) {
+/** Vehicles where they are now, and the company's depots under them. */
+export function RealtimeMap({
+  vehicles,
+  depots,
+}: {
+  vehicles: PublicVehicle[];
+  depots: DepotDetails[];
+}) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre>(null);
   const markers = useRef(new Map<string, Marker>());
-  const fitted = useRef(false);
+  /** What the view was moved to fit. They arrive one after the other. */
+  const fitted = useRef({ vehicles: false, depots: false });
+  /** The person has moved the map, so the view is theirs. */
+  const moved = useRef(false);
 
   useEffect(() => {
     const element = container.current!;
-    const current = new MapLibre({
-      container: element,
-      style: mapStyle(),
-      center: DHAKA,
-      zoom: 11,
-    });
-    current.addControl(new NavigationControl());
+    const { map: current, remove } = createMap(element);
     current.on('rotate', () => {
       element.style.setProperty('--map-bearing', `${current.getBearing()}deg`);
     });
@@ -50,14 +44,17 @@ export function RealtimeMap({ vehicles }: { vehicles: PublicVehicle[] }) {
     };
     showNames();
     current.on('zoom', showNames);
-    const stopWatching = onThemeChange(() => current.setStyle(mapStyle()));
+    // Only what a person does has an original event.
+    current.on('movestart', ({ originalEvent }) => {
+      if (originalEvent) moved.current = true;
+    });
     const shown = markers.current;
     map.current = current;
     return () => {
-      stopWatching();
-      current.remove();
+      remove();
       shown.clear();
-      fitted.current = false;
+      fitted.current = { vehicles: false, depots: false };
+      moved.current = false;
       map.current = null;
     };
   }, []);
@@ -85,37 +82,65 @@ export function RealtimeMap({ vehicles }: { vehicles: PublicVehicle[] }) {
       }
       marker.setLngLat(place);
       updateVehicleElement(marker.getElement(), vehicle);
-      marker.getPopup().setDOMContent(popupContent(vehicle));
-    }
-
-    // Only the first time, so the map never moves away from where the user is looking.
-    if (!fitted.current && vehicles.length > 0) {
-      const bounds = new LngLatBounds();
-      for (const vehicle of vehicles) bounds.extend([vehicle.longitude, vehicle.latitude]);
-      map.current.fitBounds(bounds, {
-        // Vehicle names are to the right of their markers.
-        padding: { top: 80, bottom: 80, left: 80, right: 140 },
-        maxZoom: 15,
-        animate: false,
-      });
-      fitted.current = true;
+      marker.getPopup().setDOMContent(
+        popupContent(vehicle.vehicleName, [
+          speedText(vehicle.speedKmh),
+          updatedText(vehicle.fixTime),
+          ignitionText(vehicle.ignition),
+        ]),
+      );
     }
   }, [vehicles]);
 
-  return <div ref={container} className="h-full" />;
+  useEffect(() => {
+    if (!map.current) return;
+    const current = map.current;
+    const pins = depots.map(({ name, address, location }) => {
+      const element = createDepotPin('div');
+      element.setAttribute('role', 'button');
+      element.setAttribute('aria-label', name);
+      const pin = new Marker({ element, anchor: 'bottom' })
+        .setLngLat([location.longitude, location.latitude])
+        .setPopup(
+          new Popup({ offset: DEPOT_HEIGHT, closeButton: false }).setDOMContent(
+            popupContent(name, [address]),
+          ),
+        )
+        .addTo(current);
+      openPopupOnHover(pin);
+      return pin;
+    });
+    return () => pins.forEach((pin) => pin.remove());
+  }, [depots]);
+
+  // Only when something appears for the first time, and never away from where the person looks.
+  useEffect(() => {
+    const isNew =
+      (vehicles.length > 0 && !fitted.current.vehicles) ||
+      (depots.length > 0 && !fitted.current.depots);
+    if (!map.current || moved.current || !isNew) return;
+    const bounds = new LngLatBounds();
+    for (const { longitude, latitude } of vehicles) bounds.extend([longitude, latitude]);
+    for (const { location } of depots) bounds.extend([location.longitude, location.latitude]);
+    map.current.fitBounds(bounds, {
+      // Vehicle names are to the right of their markers.
+      padding: { top: 80, bottom: 80, left: 80, right: 140 },
+      maxZoom: 15,
+      animate: false,
+    });
+    fitted.current = { vehicles: vehicles.length > 0, depots: depots.length > 0 };
+  }, [vehicles, depots]);
+
+  return <div ref={container} className="realtime-map h-full" />;
 }
 
-function popupContent(vehicle: PublicVehicle): HTMLElement {
+function popupContent(title: string, lines: string[]): HTMLElement {
   const content = document.createElement('div');
   const name = document.createElement('div');
   name.className = 'row-title';
-  name.textContent = vehicle.vehicleName;
+  name.textContent = title;
   content.append(name);
-  for (const text of [
-    speedText(vehicle.speedKmh),
-    updatedText(vehicle.fixTime),
-    ignitionText(vehicle.ignition),
-  ]) {
+  for (const text of lines) {
     const line = document.createElement('div');
     line.className = 'caption text-muted-foreground';
     line.textContent = text;

@@ -3,17 +3,17 @@ import { useQuery } from '@tanstack/react-query';
 import type { TrackerSetup } from '@tracker/types/trackers';
 import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
+import { EmptyPanel, Panel, PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
+import { problemText } from '@/lib/fleet-problems';
 import { showFailed } from '@/lib/toast';
-import { problemText } from '../lib/tracker-text';
 import { setupQuery } from '../queries';
-import { EmptyPanel, Panel, PanelHead } from './Panel';
 
 const GUIDE = ['phone', 'install', 'scan', 'track'] as const;
 
 /** Step 2: what to do on the phone. */
 export function SetupGuide({ id }: { id: string }) {
-  const { t } = useTranslation('trackers');
+  const { t } = useTranslation(['trackers', 'common']);
   const { data: setup, error } = useQuery(setupQuery(id));
   return (
     <Panel aria-label={t('steps.app.title')}>
@@ -34,7 +34,7 @@ export function SetupGuide({ id }: { id: string }) {
           ))}
         </ol>
       ) : (
-        <EmptyPanel text={error ? problemText(error) : t('loading')} />
+        <EmptyPanel text={error ? problemText(error) : t('common:loading')} />
       )}
     </Panel>
   );

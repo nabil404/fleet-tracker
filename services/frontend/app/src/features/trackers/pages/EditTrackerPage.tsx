@@ -5,16 +5,18 @@ import { getRouteApi } from '@tanstack/react-router';
 import type { Tracker } from '@tracker/types/trackers';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { ConfirmPopup } from '@/components/form/confirm-popup';
+import { FormBar } from '@/components/form/form-bar';
+import { FormPlaceholder } from '@/components/form/form-placeholder';
+import { FieldGrid } from '@/components/form/text-field';
+import { Panel, PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
+import { useDiscardCheck } from '@/hooks/use-discard-check';
+import { showProblem, showRefusal } from '@/lib/fleet-problems';
 import { showDone } from '@/lib/toast';
-import { ConfirmPopup } from '../components/ConfirmPopup';
-import { FormBar } from '../components/FormBar';
-import { EmptyPanel, Panel, PanelHead } from '../components/Panel';
-import { FieldGrid, PhoneNumberField, TrackerNumberField } from '../components/PhoneFields';
-import { useDiscardCheck } from '../hooks/use-discard-check';
-import { phoneSchema } from '../lib/phone-schema';
-import { formProblem, phoneProblem } from '../lib/problems';
-import { problemText, shortNumber, showProblem } from '../lib/tracker-text';
+import { PhoneNumberField, TrackerNumberField } from '../components/PhoneFields';
+import { trackerForm } from '../lib/tracker-form';
+import { shortNumber } from '../lib/tracker-text';
 import { trackerQuery, useRemoveTracker, useRenewNumber, useUpdateTracker } from '../queries';
 
 const route = getRouteApi('/_app/trackers/$trackerId/edit');
@@ -25,20 +27,13 @@ export function EditTrackerPage() {
   const { trackerId } = route.useParams();
   const { data: tracker, error } = useQuery(trackerQuery(trackerId));
   if (!tracker) {
-    return (
-      <div className="flex flex-col wide:gap-3">
-        <FormBar title={t('edit')} />
-        <Panel className="m-3 wide:m-0">
-          <EmptyPanel text={error ? problemText(error) : t('loading')} />
-        </Panel>
-      </div>
-    );
+    return <FormPlaceholder to="/trackers" list={t('title')} title={t('edit')} error={error} />;
   }
   return <EditForm key={trackerId} tracker={tracker} />;
 }
 
 function EditForm({ tracker }: { tracker: Tracker }) {
-  const { t } = useTranslation('trackers');
+  const { t } = useTranslation(['trackers', 'common']);
   const { id, number, vehicle } = tracker;
   const navigate = route.useNavigate();
   const [asking, setAsking] = useState<'renew' | 'remove'>();
@@ -46,16 +41,14 @@ function EditForm({ tracker }: { tracker: Tracker }) {
   const renew = useRenewNumber(id);
   const remove = useRemoveTracker(tracker);
   const busy = update.isPending || renew.isPending || remove.isPending;
-  const { formState, handleSubmit, register, reset } = useForm({
-    resolver: zodResolver(phoneSchema),
+  const { formState, handleSubmit, register, reset, setError } = useForm({
+    resolver: zodResolver(trackerForm),
     defaultValues: { phoneNumber: tracker.phoneNumber ?? '' },
   });
   const changed = formState.isDirty;
   const discardCheck = useDiscardCheck(changed, t('discard.edit', { number }));
 
-  const showOther = (error: Error) => {
-    if (!phoneProblem(error)) showProblem(error);
-  };
+  const showWhy = (error: Error) => showRefusal(error, ['phoneNumber'], setError);
   const close = () => void navigate({ to: '/trackers', search: { tracker: id }, ignoreBlocker: true });
 
   const save = handleSubmit((values) => {
@@ -65,7 +58,7 @@ function EditForm({ tracker }: { tracker: Tracker }) {
         showDone(t('done.saved', { number: shortNumber(number) }));
         close();
       },
-      onError: showOther,
+      onError: showWhy,
     });
   });
 
@@ -89,7 +82,7 @@ function EditForm({ tracker }: { tracker: Tracker }) {
         reset(values);
         makeNumber();
       },
-      onError: showOther,
+      onError: showWhy,
     }),
   );
 
@@ -107,9 +100,9 @@ function EditForm({ tracker }: { tracker: Tracker }) {
 
   return (
     <div className="flex flex-col wide:gap-3">
-      <FormBar title={t('editTitle', { number })}>
+      <FormBar to="/trackers" list={t('title')} title={t('editTitle', { number })}>
         <Button type="submit" form={FORM} disabled={busy}>
-          {t('form.save')}
+          {t('common:form.save')}
         </Button>
       </FormBar>
       <div className="flex flex-col items-start gap-3 p-3 *:w-full wide:p-0">
@@ -118,8 +111,8 @@ function EditForm({ tracker }: { tracker: Tracker }) {
           <form id={FORM} noValidate onSubmit={save}>
             <FieldGrid>
               <PhoneNumberField
-                problem={formProblem(formState.errors.phoneNumber) ?? phoneProblem(update.error)}
-                {...register('phoneNumber', { onChange: () => update.reset() })}
+                error={formState.errors.phoneNumber?.message}
+                {...register('phoneNumber')}
               />
               <TrackerNumberField number={number} />
             </FieldGrid>
@@ -150,7 +143,7 @@ function EditForm({ tracker }: { tracker: Tracker }) {
         title={t('renew.title')}
         text={vehicle ? t('renew.textLinked', { vehicle: vehicle.name }) : t('renew.text')}
         yes={t('security.renew')}
-        no={t('form.cancel')}
+        no={t('common:form.cancel')}
         onYes={() => {
           setAsking(undefined);
           if (changed) void saveAndMakeNumber();
@@ -163,7 +156,7 @@ function EditForm({ tracker }: { tracker: Tracker }) {
         title={t('remove.title')}
         text={vehicle ? t('remove.textLinked', { vehicle: vehicle.name }) : t('remove.text')}
         yes={t('security.remove')}
-        no={t('form.cancel')}
+        no={t('common:form.cancel')}
         onYes={() => {
           setAsking(undefined);
           removeIt();

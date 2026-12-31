@@ -59,3 +59,12 @@ it('posts a body when it is given no method', async () => {
   await api('/trackers', { body: {} });
   expect(sent()[1]).toMatchObject({ method: 'POST', body: '{}' });
 });
+
+it('sends FormData as it is, so that the browser sets its type', async () => {
+  answer(200, '{}');
+  const body = new FormData();
+  body.append('file', new Blob(['x']), 'x.png');
+  await api('/drivers/1/photo', { method: 'PUT', body });
+  expect(sent()[1]).toMatchObject({ method: 'PUT', body });
+  expect(sent()[1]).not.toHaveProperty('headers');
+});

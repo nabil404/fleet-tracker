@@ -4,12 +4,12 @@ import type { Tracker } from '@tracker/types/trackers';
 import { cn } from 'cn';
 import { SatelliteDishIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Facts, Line, Lines, Panel, PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
+import { useNow } from '@/hooks/use-now';
+import { problemText } from '@/lib/fleet-problems';
 import { formatAgo } from '@/lib/format';
-import { useNow } from '../hooks/use-now';
-import { problemText } from '../lib/tracker-text';
 import { trackerQuery } from '../queries';
-import { Facts, Line, Lines, Panel, PanelHead } from './Panel';
 
 const TIPS = ['tracking', 'code', 'permission', 'status'] as const;
 const CHECK_EVERY = 3_000;

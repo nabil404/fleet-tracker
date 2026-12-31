@@ -1,0 +1,56 @@
+{
+  "title": "Depots",
+  "all": "All Depots",
+  "count_one": "{{count}} depot",
+  "count_other": "{{count}} depots",
+  "add": "Add Depot",
+  "edit": "Edit Depot",
+  "editTitle": "Edit {{name}}",
+  "search": "Search depot or address",
+  "columns": {
+    "depot": "Depot",
+    "address": "Address",
+    "location": "Location"
+  },
+  "show": "Show {{name}} on the map",
+  "noMatch": "No depots match.",
+  "empty": "No depots yet. Add your first one to give vehicles a home.",
+  "emptyViewer": "No depots yet.",
+  "location": "Location",
+  "map": "Map of the depots",
+  "placeMap": "Map to place the pin",
+  "form": {
+    "details": "Details",
+    "name": "Depot name",
+    "address": "Address",
+    "tapMap": "Tap the map to place the pin",
+    "place": "Place the pin in the middle of the map",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "locate": "Use My Location",
+    "locating": "Finding Your Location",
+    "located": "Pin set to your current location",
+    "locationBlocked": "Your browser does not share your location with this page. Allow it in the browser's settings, or tap the map.",
+    "locationFailed": "Your location was not found. Tap the map instead."
+  },
+  "problems": {
+    "name": "Enter the depot name",
+    "address": "Enter the address",
+    "coordinate": "Tap the map or enter a number"
+  },
+  "discard": {
+    "new": "This new depot has not been added yet.",
+    "edit": "Your changes to {{name}} have not been saved."
+  },
+  "remove": {
+    "button": "Remove Depot",
+    "title": "Remove {{name}}?",
+    "text": "It will no longer show in your depot lists."
+  },
+  "done": {
+    "added": "{{name}} added",
+    "saved": "{{name}} saved",
+    "removed": "{{name}} removed",
+    "restored": "{{name}} is back"
+  }
+}

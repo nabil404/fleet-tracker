@@ -64,6 +64,11 @@ export class FakeApi {
       const q = (query.get('q') ?? '').toLowerCase();
       return Response.json(page(free.filter((v) => v.name.toLowerCase().includes(q)), query));
     }
+    const vehicle = this.vehicles.find(({ id }) => path === `/vehicles/${id}`);
+    if (vehicle) {
+      const on = this.trackers.find((each) => each.vehicle?.id === vehicle.id);
+      return Response.json({ ...vehicle, tracker: on ? { id: on.id } : null });
+    }
     if (path === '/trackers' && method === 'GET') {
       this.lists.push(search);
       return Response.json(this.list(query));

@@ -1,6 +1,7 @@
 import type { Tracker } from '@tracker/types/trackers';
 import { cn } from 'cn';
 import { useTranslation } from 'react-i18next';
+import { Card, Cards, OpenButton, PickRow, type RowsProps } from '@/components/list/rows';
 import {
   Table,
   TableBody,
@@ -9,31 +10,19 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useNow } from '@/hooks/use-now';
 import { formatAgo } from '@/lib/format';
-import { useNow } from '../hooks/use-now';
-import { StatusLabel } from './StatusLabel';
+import { TrackerStatusLabel } from './TrackerStatusLabel';
 
-type Rows = {
-  trackers: Tracker[];
-  /** The id of the tracker whose details are open. */
-  openId: string | undefined;
-  /** The details opened by themselves, which happens only on a wide screen. */
-  auto?: boolean;
-  onOpen: (id: string) => void;
-};
-
-/** The button covers the whole row, so a click anywhere opens the details. */
-function OpenButton({ tracker, onOpen }: { tracker: Tracker; onOpen: Rows['onOpen'] }) {
+function OpenTracker({ tracker, onOpen }: { tracker: Tracker; onOpen: (id: string) => void }) {
   const { t } = useTranslation('trackers');
   return (
-    <button
-      type="button"
+    <OpenButton
       aria-label={t('open', { number: tracker.number })}
       onClick={() => onOpen(tracker.id)}
-      className="ui-label block max-w-full truncate text-left outline-none after:absolute after:inset-0 after:-outline-offset-2 after:outline-ring focus-visible:after:outline-2"
     >
       {tracker.number}
-    </button>
+    </OpenButton>
   );
 }
 
@@ -57,7 +46,7 @@ function LastSignal({ tracker, now }: { tracker: Tracker; now: Date }) {
   );
 }
 
-export function TrackerTable({ trackers, openId, auto = false, onOpen }: Rows) {
+export function TrackerTable({ rows, openId, auto, onOpen }: RowsProps<Tracker>) {
   const { t } = useTranslation('trackers');
   const now = useNow();
   return (
@@ -73,14 +62,10 @@ export function TrackerTable({ trackers, openId, auto = false, onOpen }: Rows) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {trackers.map((tracker) => (
-            <TableRow
-              key={tracker.id}
-              data-state={tracker.id !== openId ? undefined : auto ? 'auto' : 'selected'}
-              className="relative hover:bg-accent @min-[1291px]:data-[state=auto]:bg-accent"
-            >
+          {rows.map((tracker) => (
+            <PickRow key={tracker.id} open={tracker.id === openId} auto={auto}>
               <TableCell role="rowheader">
-                <OpenButton tracker={tracker} onOpen={onOpen} />
+                <OpenTracker tracker={tracker} onOpen={onOpen} />
               </TableCell>
               <TableCell>
                 {tracker.phoneNumber ?? (
@@ -91,12 +76,12 @@ export function TrackerTable({ trackers, openId, auto = false, onOpen }: Rows) {
                 <VehicleName tracker={tracker} />
               </TableCell>
               <TableCell>
-                <StatusLabel status={tracker.status} />
+                <TrackerStatusLabel status={tracker.status} />
               </TableCell>
               <TableCell>
                 <LastSignal tracker={tracker} now={now} />
               </TableCell>
-            </TableRow>
+            </PickRow>
           ))}
         </TableBody>
       </Table>
@@ -104,28 +89,24 @@ export function TrackerTable({ trackers, openId, auto = false, onOpen }: Rows) {
   );
 }
 
-/** The same rows on a phone. */
-export function TrackerCards({ trackers, onOpen }: Pick<Rows, 'trackers' | 'onOpen'>) {
+export function TrackerCards({ rows, onOpen }: Pick<RowsProps<Tracker>, 'rows' | 'onOpen'>) {
   const now = useNow();
   return (
-    <ul className="wide:hidden">
-      {trackers.map((tracker) => (
-        <li
-          key={tracker.id}
-          className="relative flex flex-col gap-2 border-t border-divider p-4 *:flex *:min-w-0 *:items-center *:justify-between *:gap-3"
-        >
+    <Cards>
+      {rows.map((tracker) => (
+        <Card key={tracker.id}>
           <div>
-            <OpenButton tracker={tracker} onOpen={onOpen} />
+            <OpenTracker tracker={tracker} onOpen={onOpen} />
             <span className="caption text-muted-foreground">
               <LastSignal tracker={tracker} now={now} />
             </span>
           </div>
           <div className="body">
             <VehicleName tracker={tracker} />
-            <StatusLabel status={tracker.status} />
+            <TrackerStatusLabel status={tracker.status} />
           </div>
-        </li>
+        </Card>
       ))}
-    </ul>
+    </Cards>
   );
 }

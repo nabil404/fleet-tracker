@@ -35,3 +35,20 @@ export function formatAgo(date: Date, now: Date): string {
   if (days <= 30) return i18n.t('common:ago.days', { count: days });
   return formatDate(date, now);
 }
+
+/** GPS numbers, such as 23.7544, 90.4326. Four decimals are about ten metres. */
+export const formatPlace = ({
+  latitude,
+  longitude,
+}: {
+  latitude: number;
+  longitude: number;
+}): string => `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+
+/** Such as Since Dec 28, or Dec 2 to Dec 28. */
+export function periodText(from: string, until: string | null): string {
+  const first = formatDate(new Date(from));
+  return until
+    ? i18n.t('common:period.until', { from: first, until: formatDate(new Date(until)) })
+    : i18n.t('common:period.since', { from: first });
+}

@@ -21,6 +21,8 @@ import { Route as authSignInRouteImport } from './(auth)/sign-in';
 import { Route as authTwoStepRouteImport } from './(auth)/two-step';
 import { Route as AppIndexRouteImport } from './_app/index';
 import { Route as AppAiAssistantRouteImport } from './_app/ai-assistant';
+import { Route as AppDepotsRouteRouteImport } from './_app/depots/route';
+import { Route as AppDriversRouteRouteImport } from './_app/drivers/route';
 import { Route as AppFleetHealthRouteImport } from './_app/fleet-health';
 import { Route as AppHelpRouteImport } from './_app/help';
 import { Route as AppInboxRouteImport } from './_app/inbox';
@@ -29,11 +31,21 @@ import { Route as AppReportsRouteImport } from './_app/reports';
 import { Route as AppSettingsRouteImport } from './_app/settings';
 import { Route as AppTrackersRouteRouteImport } from './_app/trackers/route';
 import { Route as AppTransitRouteImport } from './_app/transit';
+import { Route as AppVehiclesRouteRouteImport } from './_app/vehicles/route';
 import { Route as authInviteTokenRouteImport } from './(auth)/invite.$token';
+import { Route as AppDepotsIndexRouteImport } from './_app/depots/index';
+import { Route as AppDepotsNewRouteImport } from './_app/depots/new';
+import { Route as AppDriversIndexRouteImport } from './_app/drivers/index';
+import { Route as AppDriversNewRouteImport } from './_app/drivers/new';
 import { Route as AppTrackersIndexRouteImport } from './_app/trackers/index';
 import { Route as AppTrackersNewRouteImport } from './_app/trackers/new';
+import { Route as AppVehiclesIndexRouteImport } from './_app/vehicles/index';
+import { Route as AppVehiclesNewRouteImport } from './_app/vehicles/new';
+import { Route as AppDepotsDepotIdEditRouteImport } from './_app/depots/$depotId.edit';
+import { Route as AppDriversDriverIdEditRouteImport } from './_app/drivers/$driverId.edit';
 import { Route as AppTrackersTrackerIdEditRouteImport } from './_app/trackers/$trackerId.edit';
 import { Route as AppTrackersTrackerIdSetupRouteImport } from './_app/trackers/$trackerId.setup';
+import { Route as AppVehiclesVehicleIdEditRouteImport } from './_app/vehicles/$vehicleId.edit';
 
 const AppRouteRoute = AppRouteRouteImport.update({
   id: '/_app',
@@ -94,6 +106,16 @@ const AppAiAssistantRoute = AppAiAssistantRouteImport.update({
   path: '/ai-assistant',
   getParentRoute: () => AppRouteRoute,
 } as any);
+const AppDepotsRouteRoute = AppDepotsRouteRouteImport.update({
+  id: '/depots',
+  path: '/depots',
+  getParentRoute: () => AppRouteRoute,
+} as any);
+const AppDriversRouteRoute = AppDriversRouteRouteImport.update({
+  id: '/drivers',
+  path: '/drivers',
+  getParentRoute: () => AppRouteRoute,
+} as any);
 const AppFleetHealthRoute = AppFleetHealthRouteImport.update({
   id: '/fleet-health',
   path: '/fleet-health',
@@ -134,10 +156,35 @@ const AppTransitRoute = AppTransitRouteImport.update({
   path: '/transit',
   getParentRoute: () => AppRouteRoute,
 } as any);
+const AppVehiclesRouteRoute = AppVehiclesRouteRouteImport.update({
+  id: '/vehicles',
+  path: '/vehicles',
+  getParentRoute: () => AppRouteRoute,
+} as any);
 const authInviteTokenRoute = authInviteTokenRouteImport.update({
   id: '/(auth)/invite/$token',
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
+} as any);
+const AppDepotsIndexRoute = AppDepotsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppDepotsRouteRoute,
+} as any);
+const AppDepotsNewRoute = AppDepotsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppDepotsRouteRoute,
+} as any);
+const AppDriversIndexRoute = AppDriversIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppDriversRouteRoute,
+} as any);
+const AppDriversNewRoute = AppDriversNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppDriversRouteRoute,
 } as any);
 const AppTrackersIndexRoute = AppTrackersIndexRouteImport.update({
   id: '/',
@@ -148,6 +195,26 @@ const AppTrackersNewRoute = AppTrackersNewRouteImport.update({
   id: '/new',
   path: '/new',
   getParentRoute: () => AppTrackersRouteRoute,
+} as any);
+const AppVehiclesIndexRoute = AppVehiclesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppVehiclesRouteRoute,
+} as any);
+const AppVehiclesNewRoute = AppVehiclesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppVehiclesRouteRoute,
+} as any);
+const AppDepotsDepotIdEditRoute = AppDepotsDepotIdEditRouteImport.update({
+  id: '/$depotId/edit',
+  path: '/$depotId/edit',
+  getParentRoute: () => AppDepotsRouteRoute,
+} as any);
+const AppDriversDriverIdEditRoute = AppDriversDriverIdEditRouteImport.update({
+  id: '/$driverId/edit',
+  path: '/$driverId/edit',
+  getParentRoute: () => AppDriversRouteRoute,
 } as any);
 const AppTrackersTrackerIdEditRoute =
   AppTrackersTrackerIdEditRouteImport.update({
@@ -161,10 +228,19 @@ const AppTrackersTrackerIdSetupRoute =
     path: '/$trackerId/setup',
     getParentRoute: () => AppTrackersRouteRoute,
   } as any);
+const AppVehiclesVehicleIdEditRoute =
+  AppVehiclesVehicleIdEditRouteImport.update({
+    id: '/$vehicleId/edit',
+    path: '/$vehicleId/edit',
+    getParentRoute: () => AppVehiclesRouteRoute,
+  } as any);
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute;
+  '/depots': typeof AppDepotsRouteRouteWithChildren;
+  '/drivers': typeof AppDriversRouteRouteWithChildren;
   '/trackers': typeof AppTrackersRouteRouteWithChildren;
+  '/vehicles': typeof AppVehiclesRouteRouteWithChildren;
   '/account-locked': typeof authAccountLockedRoute;
   '/check-email': typeof authCheckEmailRoute;
   '/forgot-password': typeof authForgotPasswordRoute;
@@ -183,10 +259,19 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRoute;
   '/transit': typeof AppTransitRoute;
   '/invite/$token': typeof authInviteTokenRoute;
+  '/depots/new': typeof AppDepotsNewRoute;
+  '/drivers/new': typeof AppDriversNewRoute;
   '/trackers/new': typeof AppTrackersNewRoute;
+  '/vehicles/new': typeof AppVehiclesNewRoute;
+  '/depots/': typeof AppDepotsIndexRoute;
+  '/drivers/': typeof AppDriversIndexRoute;
   '/trackers/': typeof AppTrackersIndexRoute;
+  '/vehicles/': typeof AppVehiclesIndexRoute;
+  '/depots/$depotId/edit': typeof AppDepotsDepotIdEditRoute;
+  '/drivers/$driverId/edit': typeof AppDriversDriverIdEditRoute;
   '/trackers/$trackerId/edit': typeof AppTrackersTrackerIdEditRoute;
   '/trackers/$trackerId/setup': typeof AppTrackersTrackerIdSetupRoute;
+  '/vehicles/$vehicleId/edit': typeof AppVehiclesVehicleIdEditRoute;
 }
 export interface FileRoutesByTo {
   '/account-locked': typeof authAccountLockedRoute;
@@ -208,15 +293,27 @@ export interface FileRoutesByTo {
   '/transit': typeof AppTransitRoute;
   '/': typeof AppIndexRoute;
   '/invite/$token': typeof authInviteTokenRoute;
+  '/depots/new': typeof AppDepotsNewRoute;
+  '/drivers/new': typeof AppDriversNewRoute;
   '/trackers/new': typeof AppTrackersNewRoute;
+  '/vehicles/new': typeof AppVehiclesNewRoute;
+  '/depots': typeof AppDepotsIndexRoute;
+  '/drivers': typeof AppDriversIndexRoute;
   '/trackers': typeof AppTrackersIndexRoute;
+  '/vehicles': typeof AppVehiclesIndexRoute;
+  '/depots/$depotId/edit': typeof AppDepotsDepotIdEditRoute;
+  '/drivers/$driverId/edit': typeof AppDriversDriverIdEditRoute;
   '/trackers/$trackerId/edit': typeof AppTrackersTrackerIdEditRoute;
   '/trackers/$trackerId/setup': typeof AppTrackersTrackerIdSetupRoute;
+  '/vehicles/$vehicleId/edit': typeof AppVehiclesVehicleIdEditRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   '/_app': typeof AppRouteRouteWithChildren;
+  '/_app/depots': typeof AppDepotsRouteRouteWithChildren;
+  '/_app/drivers': typeof AppDriversRouteRouteWithChildren;
   '/_app/trackers': typeof AppTrackersRouteRouteWithChildren;
+  '/_app/vehicles': typeof AppVehiclesRouteRouteWithChildren;
   '/(auth)/account-locked': typeof authAccountLockedRoute;
   '/(auth)/check-email': typeof authCheckEmailRoute;
   '/(auth)/forgot-password': typeof authForgotPasswordRoute;
@@ -236,16 +333,28 @@ export interface FileRoutesById {
   '/_app/transit': typeof AppTransitRoute;
   '/_app/': typeof AppIndexRoute;
   '/(auth)/invite/$token': typeof authInviteTokenRoute;
+  '/_app/depots/new': typeof AppDepotsNewRoute;
+  '/_app/drivers/new': typeof AppDriversNewRoute;
   '/_app/trackers/new': typeof AppTrackersNewRoute;
+  '/_app/vehicles/new': typeof AppVehiclesNewRoute;
+  '/_app/depots/': typeof AppDepotsIndexRoute;
+  '/_app/drivers/': typeof AppDriversIndexRoute;
   '/_app/trackers/': typeof AppTrackersIndexRoute;
+  '/_app/vehicles/': typeof AppVehiclesIndexRoute;
+  '/_app/depots/$depotId/edit': typeof AppDepotsDepotIdEditRoute;
+  '/_app/drivers/$driverId/edit': typeof AppDriversDriverIdEditRoute;
   '/_app/trackers/$trackerId/edit': typeof AppTrackersTrackerIdEditRoute;
   '/_app/trackers/$trackerId/setup': typeof AppTrackersTrackerIdSetupRoute;
+  '/_app/vehicles/$vehicleId/edit': typeof AppVehiclesVehicleIdEditRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
     | '/'
+    | '/depots'
+    | '/drivers'
     | '/trackers'
+    | '/vehicles'
     | '/account-locked'
     | '/check-email'
     | '/forgot-password'
@@ -264,10 +373,19 @@ export interface FileRouteTypes {
     | '/settings'
     | '/transit'
     | '/invite/$token'
+    | '/depots/new'
+    | '/drivers/new'
     | '/trackers/new'
+    | '/vehicles/new'
+    | '/depots/'
+    | '/drivers/'
     | '/trackers/'
+    | '/vehicles/'
+    | '/depots/$depotId/edit'
+    | '/drivers/$driverId/edit'
     | '/trackers/$trackerId/edit'
-    | '/trackers/$trackerId/setup';
+    | '/trackers/$trackerId/setup'
+    | '/vehicles/$vehicleId/edit';
   fileRoutesByTo: FileRoutesByTo;
   to:
     | '/account-locked'
@@ -289,14 +407,26 @@ export interface FileRouteTypes {
     | '/transit'
     | '/'
     | '/invite/$token'
+    | '/depots/new'
+    | '/drivers/new'
     | '/trackers/new'
+    | '/vehicles/new'
+    | '/depots'
+    | '/drivers'
     | '/trackers'
+    | '/vehicles'
+    | '/depots/$depotId/edit'
+    | '/drivers/$driverId/edit'
     | '/trackers/$trackerId/edit'
-    | '/trackers/$trackerId/setup';
+    | '/trackers/$trackerId/setup'
+    | '/vehicles/$vehicleId/edit';
   id:
     | '__root__'
     | '/_app'
+    | '/_app/depots'
+    | '/_app/drivers'
     | '/_app/trackers'
+    | '/_app/vehicles'
     | '/(auth)/account-locked'
     | '/(auth)/check-email'
     | '/(auth)/forgot-password'
@@ -316,10 +446,19 @@ export interface FileRouteTypes {
     | '/_app/transit'
     | '/_app/'
     | '/(auth)/invite/$token'
+    | '/_app/depots/new'
+    | '/_app/drivers/new'
     | '/_app/trackers/new'
+    | '/_app/vehicles/new'
+    | '/_app/depots/'
+    | '/_app/drivers/'
     | '/_app/trackers/'
+    | '/_app/vehicles/'
+    | '/_app/depots/$depotId/edit'
+    | '/_app/drivers/$driverId/edit'
     | '/_app/trackers/$trackerId/edit'
-    | '/_app/trackers/$trackerId/setup';
+    | '/_app/trackers/$trackerId/setup'
+    | '/_app/vehicles/$vehicleId/edit';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -422,6 +561,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAiAssistantRouteImport;
       parentRoute: typeof AppRouteRoute;
     };
+    '/_app/depots': {
+      id: '/_app/depots';
+      path: '/depots';
+      fullPath: '/depots';
+      preLoaderRoute: typeof AppDepotsRouteRouteImport;
+      parentRoute: typeof AppRouteRoute;
+    };
+    '/_app/drivers': {
+      id: '/_app/drivers';
+      path: '/drivers';
+      fullPath: '/drivers';
+      preLoaderRoute: typeof AppDriversRouteRouteImport;
+      parentRoute: typeof AppRouteRoute;
+    };
     '/_app/fleet-health': {
       id: '/_app/fleet-health';
       path: '/fleet-health';
@@ -478,12 +631,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTransitRouteImport;
       parentRoute: typeof AppRouteRoute;
     };
+    '/_app/vehicles': {
+      id: '/_app/vehicles';
+      path: '/vehicles';
+      fullPath: '/vehicles';
+      preLoaderRoute: typeof AppVehiclesRouteRouteImport;
+      parentRoute: typeof AppRouteRoute;
+    };
     '/(auth)/invite/$token': {
       id: '/(auth)/invite/$token';
       path: '/invite/$token';
       fullPath: '/invite/$token';
       preLoaderRoute: typeof authInviteTokenRouteImport;
       parentRoute: typeof rootRouteImport;
+    };
+    '/_app/depots/': {
+      id: '/_app/depots/';
+      path: '/';
+      fullPath: '/depots/';
+      preLoaderRoute: typeof AppDepotsIndexRouteImport;
+      parentRoute: typeof AppDepotsRouteRoute;
+    };
+    '/_app/depots/new': {
+      id: '/_app/depots/new';
+      path: '/new';
+      fullPath: '/depots/new';
+      preLoaderRoute: typeof AppDepotsNewRouteImport;
+      parentRoute: typeof AppDepotsRouteRoute;
+    };
+    '/_app/drivers/': {
+      id: '/_app/drivers/';
+      path: '/';
+      fullPath: '/drivers/';
+      preLoaderRoute: typeof AppDriversIndexRouteImport;
+      parentRoute: typeof AppDriversRouteRoute;
+    };
+    '/_app/drivers/new': {
+      id: '/_app/drivers/new';
+      path: '/new';
+      fullPath: '/drivers/new';
+      preLoaderRoute: typeof AppDriversNewRouteImport;
+      parentRoute: typeof AppDriversRouteRoute;
     };
     '/_app/trackers/': {
       id: '/_app/trackers/';
@@ -499,6 +687,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTrackersNewRouteImport;
       parentRoute: typeof AppTrackersRouteRoute;
     };
+    '/_app/vehicles/': {
+      id: '/_app/vehicles/';
+      path: '/';
+      fullPath: '/vehicles/';
+      preLoaderRoute: typeof AppVehiclesIndexRouteImport;
+      parentRoute: typeof AppVehiclesRouteRoute;
+    };
+    '/_app/vehicles/new': {
+      id: '/_app/vehicles/new';
+      path: '/new';
+      fullPath: '/vehicles/new';
+      preLoaderRoute: typeof AppVehiclesNewRouteImport;
+      parentRoute: typeof AppVehiclesRouteRoute;
+    };
+    '/_app/depots/$depotId/edit': {
+      id: '/_app/depots/$depotId/edit';
+      path: '/$depotId/edit';
+      fullPath: '/depots/$depotId/edit';
+      preLoaderRoute: typeof AppDepotsDepotIdEditRouteImport;
+      parentRoute: typeof AppDepotsRouteRoute;
+    };
+    '/_app/drivers/$driverId/edit': {
+      id: '/_app/drivers/$driverId/edit';
+      path: '/$driverId/edit';
+      fullPath: '/drivers/$driverId/edit';
+      preLoaderRoute: typeof AppDriversDriverIdEditRouteImport;
+      parentRoute: typeof AppDriversRouteRoute;
+    };
     '/_app/trackers/$trackerId/edit': {
       id: '/_app/trackers/$trackerId/edit';
       path: '/$trackerId/edit';
@@ -513,8 +729,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTrackersTrackerIdSetupRouteImport;
       parentRoute: typeof AppTrackersRouteRoute;
     };
+    '/_app/vehicles/$vehicleId/edit': {
+      id: '/_app/vehicles/$vehicleId/edit';
+      path: '/$vehicleId/edit';
+      fullPath: '/vehicles/$vehicleId/edit';
+      preLoaderRoute: typeof AppVehiclesVehicleIdEditRouteImport;
+      parentRoute: typeof AppVehiclesRouteRoute;
+    };
   }
 }
+
+interface AppDepotsRouteRouteChildren {
+  AppDepotsNewRoute: typeof AppDepotsNewRoute;
+  AppDepotsIndexRoute: typeof AppDepotsIndexRoute;
+  AppDepotsDepotIdEditRoute: typeof AppDepotsDepotIdEditRoute;
+}
+
+const AppDepotsRouteRouteChildren: AppDepotsRouteRouteChildren = {
+  AppDepotsNewRoute: AppDepotsNewRoute,
+  AppDepotsIndexRoute: AppDepotsIndexRoute,
+  AppDepotsDepotIdEditRoute: AppDepotsDepotIdEditRoute,
+};
+
+const AppDepotsRouteRouteWithChildren = AppDepotsRouteRoute._addFileChildren(
+  AppDepotsRouteRouteChildren,
+);
+
+interface AppDriversRouteRouteChildren {
+  AppDriversNewRoute: typeof AppDriversNewRoute;
+  AppDriversIndexRoute: typeof AppDriversIndexRoute;
+  AppDriversDriverIdEditRoute: typeof AppDriversDriverIdEditRoute;
+}
+
+const AppDriversRouteRouteChildren: AppDriversRouteRouteChildren = {
+  AppDriversNewRoute: AppDriversNewRoute,
+  AppDriversIndexRoute: AppDriversIndexRoute,
+  AppDriversDriverIdEditRoute: AppDriversDriverIdEditRoute,
+};
+
+const AppDriversRouteRouteWithChildren = AppDriversRouteRoute._addFileChildren(
+  AppDriversRouteRouteChildren,
+);
 
 interface AppTrackersRouteRouteChildren {
   AppTrackersNewRoute: typeof AppTrackersNewRoute;
@@ -533,8 +788,26 @@ const AppTrackersRouteRouteChildren: AppTrackersRouteRouteChildren = {
 const AppTrackersRouteRouteWithChildren =
   AppTrackersRouteRoute._addFileChildren(AppTrackersRouteRouteChildren);
 
+interface AppVehiclesRouteRouteChildren {
+  AppVehiclesNewRoute: typeof AppVehiclesNewRoute;
+  AppVehiclesIndexRoute: typeof AppVehiclesIndexRoute;
+  AppVehiclesVehicleIdEditRoute: typeof AppVehiclesVehicleIdEditRoute;
+}
+
+const AppVehiclesRouteRouteChildren: AppVehiclesRouteRouteChildren = {
+  AppVehiclesNewRoute: AppVehiclesNewRoute,
+  AppVehiclesIndexRoute: AppVehiclesIndexRoute,
+  AppVehiclesVehicleIdEditRoute: AppVehiclesVehicleIdEditRoute,
+};
+
+const AppVehiclesRouteRouteWithChildren =
+  AppVehiclesRouteRoute._addFileChildren(AppVehiclesRouteRouteChildren);
+
 interface AppRouteRouteChildren {
+  AppDepotsRouteRoute: typeof AppDepotsRouteRouteWithChildren;
+  AppDriversRouteRoute: typeof AppDriversRouteRouteWithChildren;
   AppTrackersRouteRoute: typeof AppTrackersRouteRouteWithChildren;
+  AppVehiclesRouteRoute: typeof AppVehiclesRouteRouteWithChildren;
   AppAiAssistantRoute: typeof AppAiAssistantRoute;
   AppFleetHealthRoute: typeof AppFleetHealthRoute;
   AppHelpRoute: typeof AppHelpRoute;
@@ -547,7 +820,10 @@ interface AppRouteRouteChildren {
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppDepotsRouteRoute: AppDepotsRouteRouteWithChildren,
+  AppDriversRouteRoute: AppDriversRouteRouteWithChildren,
   AppTrackersRouteRoute: AppTrackersRouteRouteWithChildren,
+  AppVehiclesRouteRoute: AppVehiclesRouteRouteWithChildren,
   AppAiAssistantRoute: AppAiAssistantRoute,
   AppFleetHealthRoute: AppFleetHealthRoute,
   AppHelpRoute: AppHelpRoute,

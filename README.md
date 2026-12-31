@@ -12,7 +12,7 @@ Editable source: [architecture.drawio](docs/architecture/architecture.drawio)
 | `services/backend/app-db` | Image and setup script for the backend's PostgreSQL server |
 | `services/gps-gateway/app` | Script that sends a test position |
 | `services/gps-gateway/app-db` | Image and setup script for the GPS gateway's PostgreSQL server |
-| `services/frontend/app` | React app with the live map and the trackers |
+| `services/frontend/app` | React app with the live map, vehicles, drivers, trackers and depots |
 | `packages/types` | Types the backend and frontend share, such as realtime messages, vehicles and error bodies, and the password rules |
 
 The backend and the GPS gateway each have a `compose.yaml`. The root `compose.yaml` includes both, so run every `docker compose` command from the root.
@@ -184,7 +184,6 @@ pnpm test:int
 ## Limits for now
 
 - Inviting people and turning on two-step sign-in have an API and a script, but no screen.
-- Vehicles, drivers and depots have an API, but no screens.
 - A person in two companies always opens the one they joined first.
 - Anyone who knows an email address can lock that account for 15 minutes by typing wrong passwords. A password reset unlocks it.
 - The Terms and Privacy Policy named on the invitation page do not exist yet.

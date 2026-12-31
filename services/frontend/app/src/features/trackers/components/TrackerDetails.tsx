@@ -2,57 +2,43 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { Tracker } from '@tracker/types/trackers';
-import { cn } from 'cn';
-import { XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { SearchPicker } from '@/components/form/search-picker';
+import { DetailsBox, DetailsPanel } from '@/components/list/details-panel';
+import { Tabs } from '@/components/list/tabs';
+import { EmptyPanel, Facts } from '@/components/panel';
 import { Button } from '@/components/ui/button';
+import { useNow } from '@/hooks/use-now';
+import { freeVehiclesQuery, spareTrackersQuery, vehicleChoice, type Choice } from '@/lib/choices';
+import { problemText, showProblem } from '@/lib/fleet-problems';
 import { formatAgo } from '@/lib/format';
 import { showDone } from '@/lib/toast';
-import { useNow } from '../hooks/use-now';
-import { problemText, showProblem } from '../lib/tracker-text';
-import {
-  freeVehiclesQuery,
-  spareTrackersQuery,
-  trackerQuery,
-  useLinkTracker,
-  useReplaceTracker,
-  useUpdateTracker,
-  vehicleChoice,
-  type Choice,
-} from '../queries';
-import { EmptyPanel, Facts } from './Panel';
-import { SearchPicker } from './SearchPicker';
-import { StatusLabel } from './StatusLabel';
-import { Tabs } from './Tabs';
+import { trackerQuery, useLinkTracker, useReplaceTracker, useUpdateTracker } from '../queries';
 import { TrackerHistory } from './TrackerHistory';
-
-const boxClass = 'flex flex-col gap-2 border-t border-divider px-5 py-4';
+import { TrackerStatusLabel } from './TrackerStatusLabel';
 
 /** `known` is the tracker from the list, to show while the details load. */
 export function TrackerDetails({
   id,
   known,
-  className,
   onClose,
   onReplaced,
 }: {
   id: string;
   known: Tracker | undefined;
-  className?: string;
   onClose: () => void;
   onReplaced: (id: string) => void;
 }) {
-  const { t } = useTranslation('trackers');
+  const { t } = useTranslation(['trackers', 'common']);
   const [tab, setTab] = useState<'overview' | 'history'>('overview');
   const { data: tracker, error } = useQuery({ ...trackerQuery(id), placeholderData: known });
 
   return (
-    <aside
-      aria-label={t('details.label')}
-      className={cn('min-w-0 rounded-xl border bg-card', className)}
-    >
-      <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
-        {tracker && (
+    <DetailsPanel
+      label={t('details.label')}
+      onClose={onClose}
+      head={
+        tracker && (
           <div className="min-w-0">
             <h2 className="panel-title wrap-anywhere">{tracker.number}</h2>
             <p className="caption text-muted-foreground">
@@ -60,26 +46,18 @@ export function TrackerDetails({
                 ? t('details.phone', { phone: tracker.phoneNumber })
                 : t('noPhone')}
             </p>
-            <StatusLabel status={tracker.status} className="body mt-2" />
+            <TrackerStatusLabel status={tracker.status} className="body mt-2" />
           </div>
-        )}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="ml-auto"
-          aria-label={t('details.close')}
-          onClick={onClose}
-        >
-          <XIcon aria-hidden className="size-5.5" strokeWidth={1.75} />
-        </Button>
-      </div>
+        )
+      }
+    >
       {tracker ? (
         <>
           <Tabs
             small
-            label={t('details.tabs')}
+            label={t('common:details.tabs')}
             tabs={[
-              { id: 'overview', name: t('details.overview') },
+              { id: 'overview', name: t('common:details.overview') },
               { id: 'history', name: t('details.history') },
             ]}
             current={tab}
@@ -92,9 +70,9 @@ export function TrackerDetails({
           )}
         </>
       ) : (
-        <EmptyPanel text={error ? problemText(error) : t('loading')} />
+        <EmptyPanel text={error ? problemText(error) : t('common:loading')} />
       )}
-    </aside>
+    </DetailsPanel>
   );
 }
 
@@ -129,7 +107,7 @@ function Overview({
 
   return (
     <>
-      <div className={boxClass}>
+      <DetailsBox>
         <SearchPicker
           label={t('details.linkedVehicle')}
           value={vehicle && vehicleChoice(vehicle)}
@@ -142,6 +120,7 @@ function Overview({
         {status === 'waiting' && (
           <Button asChild>
             <Link
+              from="/trackers"
               to="/trackers/$trackerId/setup"
               params={{ trackerId: id }}
               search={(search) => ({ ...search, step: 'app' })}
@@ -150,20 +129,20 @@ function Overview({
             </Link>
           </Button>
         )}
-      </div>
+      </DetailsBox>
       <Facts
         facts={[
           {
             name: t('details.lastSignal'),
             value: lastSignal ? formatAgo(new Date(lastSignal.at), now) : t('never'),
-            bad: status === 'offline',
+            tone: status === 'offline' ? 'danger' : undefined,
           },
           { name: t('details.phoneFact'), value: tracker.phoneNumber ?? t('noPhone') },
         ]}
       />
-      <div className={boxClass}>
+      <DetailsBox>
         <Button variant="secondary" asChild>
-          <Link to="/trackers/$trackerId/edit" params={{ trackerId: id }} search={(search) => search}>
+          <Link to="/trackers/$trackerId/edit" params={{ trackerId: id }} search={true}>
             {t('edit')}
           </Link>
         </Button>
@@ -171,7 +150,7 @@ function Overview({
         <Button variant="secondary" disabled={update.isPending} onClick={toggleFaulty}>
           {t(faulty ? 'details.markWorking' : 'details.markFaulty')}
         </Button>
-      </div>
+      </DetailsBox>
     </>
   );
 }

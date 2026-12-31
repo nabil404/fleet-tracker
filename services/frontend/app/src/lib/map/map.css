@@ -1,0 +1,55 @@
+/* Import after maplibre-gl.css, whose rules these replace. */
+
+.maplibregl-map {
+  font: inherit;
+}
+
+.maplibregl-popup-content {
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: none;
+}
+.maplibregl-popup-tip {
+  display: none;
+}
+
+.maplibregl-ctrl-group {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+.maplibregl-ctrl-group:not(:empty) {
+  box-shadow: none;
+}
+.maplibregl-ctrl-group button {
+  width: var(--control-height);
+  height: var(--control-height);
+}
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--divider);
+}
+.maplibregl-ctrl button:not(:disabled):is(:hover, :active) {
+  background-color: var(--accent);
+}
+.maplibregl-ctrl-group button:focus:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--ring);
+}
+
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background-color: var(--card);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 20px;
+}
+.maplibregl-ctrl-attrib a {
+  color: inherit;
+}
+
+/* MapLibre's icons are black images. */
+[data-theme='dark'] :is(.maplibregl-ctrl-icon, .maplibregl-ctrl-attrib-button) {
+  filter: invert(1);
+}

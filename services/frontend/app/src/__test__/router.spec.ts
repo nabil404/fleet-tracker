@@ -62,7 +62,10 @@ it.each(guestPages)('sends a signed-in person from %s to the dashboard', async (
 });
 
 const tabs = [
+  '/vehicles',
+  '/drivers',
   '/trackers',
+  '/depots',
   '/inbox',
   '/messages',
   '/transit',
@@ -80,12 +83,24 @@ it.each(tabs)('opens %s only for a person in a company', async (path) => {
   expect(await open(path, 'signed out')).toBe(`/sign-in?redirect=${encodeURIComponent(path)}`);
 });
 
-it.each(['/trackers', '/trackers/new', `/trackers/${crypto.randomUUID()}/edit`])(
-  'sends a viewer from %s to the dashboard',
-  async (path) => {
-    expect(await open(path, 'a viewer')).toBe('/');
-  },
-);
+it.each([
+  '/trackers',
+  '/trackers/new',
+  `/trackers/${crypto.randomUUID()}/edit`,
+  '/drivers',
+  '/drivers/new',
+  `/drivers/${crypto.randomUUID()}/edit`,
+  '/vehicles/new',
+  `/vehicles/${crypto.randomUUID()}/edit`,
+  '/depots/new',
+  `/depots/${crypto.randomUUID()}/edit`,
+])('sends a viewer from %s to the dashboard', async (path) => {
+  expect(await open(path, 'a viewer')).toBe('/');
+});
+
+it.each(['/vehicles', '/depots'])('opens %s for a viewer', async (path) => {
+  expect(await open(path, 'a viewer')).toBe(path);
+});
 
 it('opens the dashboard after sign-in without a redirect', async () => {
   sessionStorage.clear();

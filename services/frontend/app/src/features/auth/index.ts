@@ -13,3 +13,4 @@ export { guestsOnly, managers, managersOnly, withRedirect } from './lib/guards';
 export { getInvitation, getSession, meQuery, useSignOut } from './queries';
 export { recall, remember } from './lib/tab-memory';
 export { useActivity } from './hooks/use-activity';
+export { useIsManager } from './hooks/use-is-manager';

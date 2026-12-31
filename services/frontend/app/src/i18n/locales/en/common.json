@@ -15,5 +15,133 @@
     "days_other": "{{count}} days ago"
   },
   "undo": "Undo",
-  "closeMessage": "Close message"
+  "closeMessage": "Close message",
+  "loading": "Loading…",
+  "tryAgain": "Try Again",
+  "notAdded": "Not added",
+  "list": {
+    "show": "Show",
+    "filters": "Filters",
+    "clearFilters": "Clear Filters",
+    "more": "Show More",
+    "pages": {
+      "label": "Pages",
+      "range": {
+        "trackers_one": "<word>Showing </word>1 of 1<word> tracker</word>",
+        "trackers_other": "<word>Showing </word>{{from, number}}–{{to, number}} of {{total, number}}<word> trackers</word>",
+        "vehicles_one": "<word>Showing </word>1 of 1<word> vehicle</word>",
+        "vehicles_other": "<word>Showing </word>{{from, number}}–{{to, number}} of {{total, number}}<word> vehicles</word>",
+        "drivers_one": "<word>Showing </word>1 of 1<word> driver</word>",
+        "drivers_other": "<word>Showing </word>{{from, number}}–{{to, number}} of {{total, number}}<word> drivers</word>",
+        "depots_one": "<word>Showing </word>1 of 1<word> depot</word>",
+        "depots_other": "<word>Showing </word>{{from, number}}–{{to, number}} of {{total, number}}<word> depots</word>"
+      },
+      "page": "Page {{number}}",
+      "short": "Page {{page}} of {{last}}",
+      "previous": "Previous page",
+      "next": "Next page"
+    }
+  },
+  "details": {
+    "tabs": "Details",
+    "close": "Close details",
+    "overview": "Overview"
+  },
+  "picker": {
+    "search": "Search",
+    "none": "Nothing found.",
+    "more": "Type to find more."
+  },
+  "form": {
+    "breadcrumb": "Breadcrumb",
+    "backTo": "Back to {{list}}",
+    "cancel": "Cancel",
+    "save": "Save",
+    "fix_one": "{{count}} detail needs fixing",
+    "fix_other": "{{count}} details need fixing",
+    "optional": "Optional"
+  },
+  "discard": {
+    "title": "Discard changes?",
+    "yes": "Discard",
+    "no": "Keep Editing"
+  },
+  "problems": {
+    "phoneMissing": "Enter the phone number",
+    "phoneInvalid": "Enter a phone number with 3 to 20 digits",
+    "gateway": "The GPS server did not answer, so there is no new number. Try again in a few minutes.",
+    "gone": "It is no longer in your list. Someone may have removed it.",
+    "changed": "Someone changed something here just now. Check it and try again.",
+    "notAllowed": "Your role does not allow this. Ask an owner of your company.",
+    "tooMany": "Too many tries. Wait a minute, then try again.",
+    "noConnection": "No connection to Fleet Tracker. Check your internet and try again.",
+    "unknown": "Something went wrong. Try again.",
+    "trackerPhoneTaken": "Already in your list",
+    "trackerPhoneTakenBy": "Already used in {{vehicle}}",
+    "vehicleHasTracker": "Another tracker is on this vehicle now. Choose another vehicle.",
+    "invalid": "Check this value",
+    "takenBy": "Already used by {{name}}",
+    "idTaken": "This ID is already used",
+    "depotNameTaken": "Already in your list",
+    "serviceTooLow": "Must be more than the odometer",
+    "nameTakenNow": "Another vehicle has this ID now.",
+    "plateTakenNow": "{{vehicle}} has the same plate now.",
+    "phoneTakenNow": "{{driver}} has the same phone number now.",
+    "depotNameTakenNow": "Another depot has this name now.",
+    "depotRemoved": "Its depot, {{depot}}, was removed too, so it cannot come back.",
+    "vehicleHasDriver": "{{driver}} drives this vehicle now. Choose another one.",
+    "driverHasVehicle": "This driver is on {{vehicle}} now. Choose another one.",
+    "driverAway": "This driver is on leave or absent.",
+    "inMaintenance": "This vehicle is in maintenance.",
+    "fileTooLarge": "This file is larger than {{size}} MB",
+    "fileType": "This kind of file does not work here",
+    "storage": "The file storage did not answer. Try again in a few minutes."
+  },
+  "inUse": {
+    "vehicles_one": "{{count}} vehicle",
+    "vehicles_other": "{{count}} vehicles",
+    "drivers_one": "{{count}} driver",
+    "drivers_other": "{{count}} drivers",
+    "both": "{{vehicles}} and {{drivers}}",
+    "text": "Move its {{things}} to another depot first"
+  },
+  "expiry": {
+    "expired_one": "Expired {{count}} day ago",
+    "expired_other": "Expired {{count}} days ago",
+    "today": "Expires today",
+    "expires_one": "Expires in {{count}} day",
+    "expires_other": "Expires in {{count}} days",
+    "validMonths_one": "Valid for {{count}} month",
+    "validMonths_other": "Valid for {{count}} months",
+    "validYears_one": "Valid for {{count}} year",
+    "validYears_other": "Valid for {{count}} years",
+    "inDate": "In date"
+  },
+  "choices": {
+    "onVehicle": "on {{vehicle}}",
+    "onLeave": "On Leave",
+    "absent": "Absent",
+    "licenseExpired": "License Expired",
+    "inMaintenance": "In Maintenance"
+  },
+  "depotFilter": {
+    "label": "Depot",
+    "all": "All Depots"
+  },
+  "file": {
+    "tooLarge": "Choose a file smaller than {{size}} MB",
+    "wrongType": "Choose a JPEG, PNG or WebP image",
+    "wrongPaperType": "Choose a PDF, or a JPEG, PNG or WebP image"
+  },
+  "period": {
+    "since": "Since {{from}}",
+    "until": "{{from}} to {{until}}"
+  },
+  "call": "Call {{name}}",
+  "callLabel": "Call {{name}}, {{phone}}",
+  "shift": {
+    "day": "Day",
+    "night": "Night"
+  },
+  "none": "None"
 }

@@ -1,0 +1,115 @@
+{
+  "title": "Drivers",
+  "add": "Add Driver",
+  "edit": "Edit Driver",
+  "editTitle": "Edit {{name}}",
+  "search": "Search name or phone",
+  "searchLabel": "Search name, phone or vehicle",
+  "tabs": {
+    "all": "All",
+    "onDuty": "On Duty",
+    "free": "Free",
+    "onLeave": "On Leave",
+    "absent": "Absent",
+    "licenseExpiring": "License Expiring"
+  },
+  "columns": {
+    "driver": "Driver",
+    "depot": "Depot",
+    "phone": "Phone",
+    "duty": "Duty",
+    "vehicle": "Vehicle Today",
+    "shift": "Shift",
+    "license": "License",
+    "licenseStatus": "License Status"
+  },
+  "duty": {
+    "onDuty": "On Duty",
+    "free": "Free",
+    "onLeave": "On Leave",
+    "absent": "Absent"
+  },
+  "license": {
+    "light": "Light",
+    "medium": "Medium",
+    "heavy": "Heavy",
+    "warning": "License {{text}}"
+  },
+  "open": "Open {{name}}",
+  "noVehicle": "No vehicle today",
+  "vehicleLine": "{{vehicle}}, {{shift}}",
+  "noMatch": "No drivers match.",
+  "empty": "No drivers yet. Add your first one to give a vehicle a driver.",
+  "details": {
+    "label": "Driver details",
+    "vehicles": "Vehicles",
+    "dutyToday": "Duty today",
+    "available": "Available",
+    "openVehicle": "Open {{vehicle}}",
+    "phone": "Phone",
+    "emergencyContact": "Emergency contact",
+    "license": "License",
+    "licenseNumber": "License number",
+    "licenseStatus": "License status",
+    "vehicleToday": "Vehicle today"
+  },
+  "history": {
+    "empty": "No vehicles yet."
+  },
+  "form": {
+    "photo": "Photo",
+    "photoIntro": "Shown beside the driver's name",
+    "choosePhoto": "Choose Photo",
+    "replacePhoto": "Replace",
+    "removePhoto": "Remove",
+    "photoLabel": "Driver photo",
+    "personal": "Personal Details",
+    "name": "Full name",
+    "phone": "Phone",
+    "depot": "Depot",
+    "chooseDepot": "Choose Depot",
+    "emergencyContact": "Emergency contact (optional)",
+    "license": "License",
+    "licenseType": "License type",
+    "chooseType": "Choose Type",
+    "licenseNumber": "License number",
+    "expiry": "Expiry date",
+    "vehicleToday": "Vehicle Today",
+    "dayVehicle": "Day vehicle",
+    "noVehicle": "No Vehicle",
+    "nightDriver": "Drives {{vehicle}} at night",
+    "away": "{{duty}} today"
+  },
+  "problems": {
+    "name": "Enter the full name",
+    "depot": "Choose a depot",
+    "licenseType": "Choose the license type",
+    "licenseNumber": "Enter the license number",
+    "expiry": "Choose the expiry date"
+  },
+  "discard": {
+    "new": "This new driver has not been added yet.",
+    "edit": "Your changes to {{name}} have not been saved."
+  },
+  "remove": {
+    "button": "Remove Driver",
+    "title": "Remove {{name}}?",
+    "text": "Past trips are kept.",
+    "textAssigned": "{{vehicle}} will have no {{shift}} driver. Past trips are kept."
+  },
+  "shifts": {
+    "day": "day",
+    "night": "night"
+  },
+  "done": {
+    "added": "{{name}} added",
+    "saved": "{{name}} saved",
+    "photoFailed": "{{name}} is saved, but the photo is not. {{why}}",
+    "removed": "{{name}} removed",
+    "restored": "{{name}} is back",
+    "restoredFree": "{{name}} is back, but is not on {{vehicle}} now",
+    "onLeave": "{{name}} is on leave",
+    "absent": "{{name}} is absent",
+    "available": "{{name}} is available"
+  }
+}

@@ -1,7 +1,10 @@
 {
   "tabs": {
     "dashboard": "Dashboard",
+    "vehicles": "Vehicles",
+    "drivers": "Drivers",
     "trackers": "Trackers",
+    "depots": "Depots",
     "inbox": "Inbox",
     "messages": "Messages",
     "transit": "Transit",

@@ -1,8 +1,8 @@
 import { cn } from 'cn';
 import { CheckIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Panel } from '@/components/panel';
 import type { SetupStep } from '../lib/search';
-import { Panel } from './Panel';
 
 const STEPS = ['phone', 'app', 'signal', 'vehicle'] as const satisfies readonly (
   | 'phone'

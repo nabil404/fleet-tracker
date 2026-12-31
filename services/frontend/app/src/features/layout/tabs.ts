@@ -9,6 +9,9 @@ import {
   SatelliteDishIcon,
   SettingsIcon,
   SparklesIcon,
+  SteeringWheelIcon,
+  TruckIcon,
+  WarehouseIcon,
   type LucideIcon,
 } from 'lucide-react';
 import type { CompanyRole } from '@tracker/types/company';
@@ -27,6 +30,14 @@ type TabOptions = {
 /** `label` is a key in layout.json. */
 export const mainTabs = [
   { to: '/', label: 'tabs.dashboard', icon: HouseIcon, live: true },
+  { to: '/vehicles', label: 'tabs.vehicles', icon: TruckIcon, ownToolbar: true },
+  {
+    to: '/drivers',
+    label: 'tabs.drivers',
+    icon: SteeringWheelIcon,
+    roles: managers,
+    ownToolbar: true,
+  },
   {
     to: '/trackers',
     label: 'tabs.trackers',
@@ -34,6 +45,7 @@ export const mainTabs = [
     roles: managers,
     ownToolbar: true,
   },
+  { to: '/depots', label: 'tabs.depots', icon: WarehouseIcon, ownToolbar: true },
   { to: '/inbox', label: 'tabs.inbox', icon: MailOpenIcon },
   { to: '/messages', label: 'tabs.messages', icon: MessageSquareTextIcon },
   { to: '/transit', label: 'tabs.transit', icon: BusFrontIcon },

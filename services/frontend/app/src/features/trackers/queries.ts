@@ -1,12 +1,4 @@
-import {
-  infiniteQueryOptions,
-  keepPreviousData,
-  queryOptions,
-  useMutation,
-  useQueryClient,
-  type QueryClient,
-} from '@tanstack/react-query';
-import type { Page } from '@tracker/types/pagination';
+import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import type {
   Tracker,
   TrackerEvent,
@@ -14,25 +6,14 @@ import type {
   TrackerSetup,
   Vehicle,
 } from '@tracker/types/trackers';
+import type { VehicleDetails } from '@tracker/types/vehicles';
 import i18n from '@/i18n';
+import { useFleetChange, useRemoval } from '@/hooks/use-fleet-change';
 import { api } from '@/lib/api';
-import { ApiError } from '@/lib/api-error';
-import { showDone, showRemoved } from '@/lib/toast';
+import { LIST_SIZE, retry, TRACKERS, VEHICLES } from '@/lib/fleet-cache';
+import { historyOf } from '@/lib/history';
 import type { Show } from './lib/search';
-import { shortNumber, showProblem } from './lib/tracker-text';
-
-/** Rows in one page of the list. */
-const LIST_SIZE = 10;
-const PAGE_SIZE = 20;
-const SPARES = 100;
-
-/** Every query about trackers starts with it, so one change refreshes them all. */
-const TRACKERS = 'trackers';
-const VEHICLES = 'vehicles';
-
-/** Asking again does not help when the API refused. */
-const retry = (failures: number, error: Error) =>
-  failures < 2 && !(error instanceof ApiError && error.status < 500);
+import { shortNumber } from './lib/tracker-text';
 
 const pathOf = (id: string) => `/trackers/${id}`;
 
@@ -76,78 +57,22 @@ export const setupQuery = (id: string) =>
     retry,
   });
 
+/** The vehicle that a tracker is set up for, or null when it has another tracker by now. */
+export const vehicleForQuery = (id: string) =>
+  queryOptions({
+    queryKey: [VEHICLES, 'for-tracker', id],
+    queryFn: async ({ signal }): Promise<Vehicle | null> => {
+      const { name, tracker } = await api<VehicleDetails>(`/vehicles/${id}`, { signal });
+      return tracker ? null : { id, name };
+    },
+    retry,
+  });
+
 export const historyQuery = (id: string) =>
-  infiniteQueryOptions({
-    queryKey: [TRACKERS, 'history', id],
-    queryFn: ({ pageParam, signal }) =>
-      api<Page<TrackerEvent>>(`${pathOf(id)}/history`, {
-        query: { page: pageParam, limit: PAGE_SIZE },
-        signal,
-      }),
-    initialPageParam: 1,
-    getNextPageParam: ({ pagination: { page, limit, total } }) =>
-      page * limit < total ? page + 1 : undefined,
-    retry,
-  });
+  historyOf<TrackerEvent>([TRACKERS, 'history', id], `${pathOf(id)}/history`);
 
-/** What a SearchPicker offers. `more` says that there are others, which a search can find. */
-export type Choice = { id: string; label: string };
-export type Choices = { choices: Choice[]; more: boolean };
-
-export const vehicleChoice = ({ id, name }: Vehicle): Choice => ({ id, label: name });
-
-const hasMore = ({ data, pagination }: Page<unknown>) => pagination.total > data.length;
-
-/** Vehicles without a tracker. */
-export const freeVehiclesQuery = (q: string) =>
-  queryOptions({
-    queryKey: [VEHICLES, 'free', q],
-    queryFn: async ({ signal }): Promise<Choices> => {
-      const query = { q: q || undefined, hasTracker: false, limit: PAGE_SIZE };
-      const page = await api<Page<Vehicle>>('/vehicles', { query, signal });
-      return { choices: page.data.map(vehicleChoice), more: hasMore(page) };
-    },
-    placeholderData: keepPreviousData,
-    retry,
-  });
-
-/** Trackers that can replace another one: on no vehicle, and not faulty. */
-export const spareTrackersQuery = (q: string) =>
-  queryOptions({
-    queryKey: [TRACKERS, 'spare', q],
-    queryFn: async ({ signal }): Promise<Choices> => {
-      // The API cannot leave out the faulty ones, so ask for many at once.
-      const query = { q: q || undefined, linked: false, limit: SPARES };
-      const page = await api<TrackerList>('/trackers', { query, signal });
-      const spare = page.data.filter(({ status }) => status !== 'faulty');
-      return {
-        choices: spare.map(({ id, number, status }) => ({
-          id,
-          label: `${number} (${i18n.t(`trackers:status.${status}`)})`,
-        })),
-        more: hasMore(page),
-      };
-    },
-    placeholderData: keepPreviousData,
-    retry,
-  });
-
-/** Linking a tracker also changes which vehicles are free. */
-function refresh(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: [TRACKERS] });
-  void queryClient.invalidateQueries({ queryKey: [VEHICLES] });
-}
-
-/** A change that answers with the tracker as it is now. */
-function useTrackerChange<T>(change: (values: T) => Promise<Tracker>) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: change,
-    onSuccess: (tracker) => queryClient.setQueryData(trackerQuery(tracker.id).queryKey, tracker),
-    // Also after a refusal, because then someone else changed something.
-    onSettled: () => refresh(queryClient),
-  });
-}
+const useTrackerChange = <T>(change: (values: T) => Promise<Tracker>) =>
+  useFleetChange(change, ({ id }) => trackerQuery(id).queryKey);
 
 export const useCreateTracker = () =>
   useTrackerChange((body: { phoneNumber: string }) => api<Tracker>('/trackers', { body }));
@@ -171,31 +96,13 @@ export const useReplaceTracker = (id: string) =>
 export const useRenewNumber = (id: string) =>
   useTrackerChange<void>(() => api<Tracker>(`${pathOf(id)}/renew-number`, { method: 'POST' }));
 
-/** Its message offers to undo. The page that removed the tracker is closed by then. */
-export function useRemoveTracker({ id, number, vehicle }: Tracker) {
-  const queryClient = useQueryClient();
-  const restore = async () => {
-    try {
-      const tracker = await api<Tracker>(`${pathOf(id)}/restore`, { method: 'POST' });
+export const useRemoveTracker = ({ id, number, vehicle }: Tracker) =>
+  useRemoval<Tracker>(pathOf(id), {
+    removed: i18n.t('trackers:done.removed', { number: shortNumber(number) }),
+    restored: (tracker) => {
       const names = { number: shortNumber(number), vehicle: vehicle?.name };
-      showDone(
-        vehicle && !tracker.vehicle
-          ? i18n.t('trackers:done.restoredUnlinked', names)
-          : i18n.t('trackers:done.restored', names),
-      );
-    } catch (error) {
-      showProblem(error as Error);
-    }
-    refresh(queryClient);
-  };
-  return useMutation({
-    mutationFn: () => api(pathOf(id), { method: 'DELETE' }),
-    onSuccess: () => {
-      showRemoved(
-        i18n.t('trackers:done.removed', { number: shortNumber(number) }),
-        () => void restore(),
-      );
+      return vehicle && !tracker.vehicle
+        ? i18n.t('trackers:done.restoredUnlinked', names)
+        : i18n.t('trackers:done.restored', names);
     },
-    onSettled: () => refresh(queryClient),
   });
-}

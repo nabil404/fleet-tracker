@@ -51,6 +51,8 @@ function Button({
   return (
     <Comp
       data-slot="button"
+      // The browser's default is submit, which saves a form by accident.
+      type={asChild ? undefined : "button"}
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}

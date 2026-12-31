@@ -1,0 +1,64 @@
+.depot-pin {
+  display: grid;
+  place-items: end center;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+.depot-pin.is-still {
+  pointer-events: none;
+}
+.depot-pin:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.depot-pin svg {
+  height: 34px;
+}
+.depot-pin.is-chosen {
+  z-index: 1;
+}
+.depot-pin.is-chosen svg {
+  height: 44px;
+}
+.depot-sign {
+  fill: var(--muted-foreground);
+  stroke: var(--map-ground);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.depot-pin.is-chosen .depot-sign {
+  fill: var(--primary);
+}
+.depot-house {
+  fill: none;
+  stroke: var(--map-ground);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.depot-pin.is-chosen .depot-house {
+  stroke: var(--primary-foreground);
+}
+.depot-name {
+  position: absolute;
+  top: 6px;
+  left: 100%;
+  margin-left: 2px;
+  color: var(--foreground);
+  white-space: nowrap;
+  text-shadow:
+    0 0 2px var(--map-ground),
+    0 0 2px var(--map-ground),
+    0 0 3px var(--map-ground),
+    0 0 4px var(--map-ground);
+}
+.depot-pin:not(.is-chosen) .depot-name {
+  display: none;
+}
+/* Near the right edge the name would be cut off. */
+.depot-pin.is-left .depot-name {
+  right: 100%;
+  left: auto;
+  margin: 0 2px 0 0;
+}

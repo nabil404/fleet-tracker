@@ -1,55 +1,65 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import type { Tracker } from '@tracker/types/trackers';
+import type { Tracker, Vehicle } from '@tracker/types/trackers';
 import { useTranslation } from 'react-i18next';
+import { SearchPicker } from '@/components/form/search-picker';
+import { FieldGrid } from '@/components/form/text-field';
+import { EmptyPanel, Panel, PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
+import { useSearchText } from '@/hooks/search-text';
+import { freeVehiclesQuery, vehicleChoice, type Choice } from '@/lib/choices';
+import { problemText, showProblem } from '@/lib/fleet-problems';
 import { showDone } from '@/lib/toast';
 import { FirstSignal } from '../components/FirstSignal';
-import { EmptyPanel, Panel, PanelHead } from '../components/Panel';
-import { FieldGrid } from '../components/PhoneFields';
-import { SearchPicker } from '../components/SearchPicker';
 import { SetupFrame } from '../components/SetupFrame';
 import { SetupGuide } from '../components/SetupGuide';
-import { useSearchText } from '../hooks/search-text';
 import type { SetupStep } from '../lib/search';
-import { problemText, shortNumber, showProblem } from '../lib/tracker-text';
-import {
-  freeVehiclesQuery,
-  trackerQuery,
-  useLinkTracker,
-  vehicleChoice,
-  type Choice,
-} from '../queries';
+import { shortNumber } from '../lib/tracker-text';
+import { trackerQuery, useLinkTracker, vehicleForQuery } from '../queries';
 
 const route = getRouteApi('/_app/trackers/$trackerId/setup');
 
 /** Steps 2 to 4 of Add Tracker, for a tracker that exists. Continue Setup leads here too. */
 export function TrackerSetupPage() {
-  const { t } = useTranslation('trackers');
+  const { t } = useTranslation(['trackers', 'common']);
   const { trackerId } = route.useParams();
-  const { step } = route.useSearch();
+  const { step, vehicle: vehicleId } = route.useSearch();
   const { data: tracker, error } = useQuery(trackerQuery(trackerId));
-  if (!tracker) {
+  const { data: vehicleFor, isLoading } = useQuery({
+    ...vehicleForQuery(vehicleId ?? ''),
+    enabled: !!vehicleId,
+  });
+  if (!tracker || isLoading) {
     return (
       <SetupFrame step={step} actions={null}>
         <Panel>
-          <EmptyPanel text={error ? problemText(error) : t('loading')} />
+          <EmptyPanel text={error ? problemText(error) : t('common:loading')} />
         </Panel>
       </SetupFrame>
     );
   }
-  return <Steps key={trackerId} tracker={tracker} step={step} />;
+  return <Steps key={trackerId} tracker={tracker} step={step} vehicleFor={vehicleFor ?? null} />;
 }
 
-function Steps({ tracker, step }: { tracker: Tracker; step: SetupStep }) {
+function Steps({
+  tracker,
+  step,
+  vehicleFor,
+}: {
+  tracker: Tracker;
+  step: SetupStep;
+  /** Chosen until the person picks another one. */
+  vehicleFor: Vehicle | null;
+}) {
   const { t } = useTranslation('trackers');
   const navigate = route.useNavigate();
   const { setText } = useSearchText();
   const link = useLinkTracker(tracker.id);
   // Undefined until the person picks something. Null is Link Later.
   const [picked, setPicked] = useState<Choice | null>();
-  const vehicle = picked === undefined ? tracker.vehicle && vehicleChoice(tracker.vehicle) : picked;
+  const given = tracker.vehicle ?? vehicleFor;
+  const vehicle = picked === undefined ? given && vehicleChoice(given) : picked;
 
   const goTo = (to: SetupStep) => void navigate({ search: (search) => ({ ...search, step: to }) });
 
@@ -93,7 +103,7 @@ function Steps({ tracker, step }: { tracker: Tracker; step: SetupStep }) {
   return (
     <SetupFrame step={step} actions={actions[step]}>
       {step === 'app' && <SetupGuide id={tracker.id} />}
-      {step === 'signal' && <FirstSignal tracker={tracker} onLater={finish} />}
+      {step === 'signal' && <FirstSignal tracker={tracker} onLater={save} />}
       {step === 'vehicle' && (
         <Panel aria-label={t('vehicle.title')}>
           <PanelHead title={t('vehicle.title')} note={t('vehicle.intro')} />

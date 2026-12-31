@@ -1,6 +1,6 @@
 # 004: Roles and company separation
 
-Status: login, roles, company separation and the management of trackers, vehicles, drivers and depots are built. Vehicles, drivers and depots have an API and no screens yet. The rules for shipments and geofences are not built, because those features do not exist yet.
+Status: login, roles, company separation and the management of trackers, vehicles, drivers and depots are built. Inviting users has an API and no screen yet. The rules for shipments and geofences are not built, because those features do not exist yet.
 
 How the parts fit together is in the [system overview](../architecture/system-overview.md#login-and-companies). The reasons are in [ADR-003](../architecture/adrs/ADR-003-login-and-company-separation.md).
 
@@ -42,13 +42,13 @@ A viewer cannot see trackers at all, because a tracker number works like a key: 
 | Invite users and change roles | Yes | No | No | Proposed | API only |
 | See another company's data | No | No | No | Decided | Yes |
 | Create a shipment | Yes | Yes | No | Viewer decided, others proposed | No |
-| See and manage trackers, and link them to vehicles | Yes | Yes | No | Decided | API only |
-| See a vehicle's status, dates of its papers, maintenance and drivers' names | Yes | Yes | Yes | Decided | API only |
-| Open scans of papers, and see phone and tracker numbers | Yes | Yes | No | Decided | API only |
-| Manage vehicles, their papers, drivers and maintenance | Yes | Yes | No | Decided | API only |
-| See and manage drivers | Yes | Yes | No | Decided | API only |
-| See depots, and how many vehicles and drivers each has | Yes | Yes | Yes | Proposed | API only |
-| Add, change, remove and restore depots | Yes | Yes | No | Proposed | API only |
+| See and manage trackers, and link them to vehicles | Yes | Yes | No | Decided | Yes |
+| See a vehicle's status, dates of its papers, maintenance and drivers' names | Yes | Yes | Yes | Decided | Yes |
+| Open scans of papers, and see phone and tracker numbers | Yes | Yes | No | Decided | Yes |
+| Manage vehicles, their papers, drivers and maintenance | Yes | Yes | No | Decided | Yes |
+| See and manage drivers | Yes | Yes | No | Decided | Yes |
+| See depots, and how many vehicles and drivers each has | Yes | Yes | Yes | Decided | Yes |
+| Add, change, remove and restore depots | Yes | Yes | No | Proposed | Yes |
 | Manage geofences | Yes | Yes | No | Proposed | No |
 
 ## Drivers

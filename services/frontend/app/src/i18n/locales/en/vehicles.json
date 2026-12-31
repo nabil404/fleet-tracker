@@ -1,0 +1,179 @@
+{
+  "title": "Vehicles",
+  "add": "Add Vehicle",
+  "edit": "Edit Vehicle",
+  "editTitle": "Edit {{name}}",
+  "search": "Search plate or driver",
+  "searchLabel": "Search vehicle, plate or driver",
+  "tabs": {
+    "all": "All",
+    "available": "Available Now",
+    "active": "Active",
+    "inMaintenance": "In Maintenance",
+    "offline": "Offline",
+    "papersExpiring": "Papers Expiring"
+  },
+  "types": {
+    "truck": "Truck",
+    "coveredVan": "Covered Van"
+  },
+  "typeFilter": {
+    "label": "Type",
+    "all": "All Types"
+  },
+  "columns": {
+    "vehicle": "Vehicle",
+    "plate": "Plate",
+    "type": "Type",
+    "status": "Status",
+    "location": "Location",
+    "updated": "Updated",
+    "driver": "Driver",
+    "attention": "Needs Attention"
+  },
+  "status": {
+    "active": "Active",
+    "idle": "Idle",
+    "parked": "Parked",
+    "notConnected": "Not Connected",
+    "inMaintenance": "In Maintenance",
+    "offline": "Offline"
+  },
+  "speed": "{{speed}} km/h",
+  "back": "Back {{date}}",
+  "open": "Open {{name}}",
+  "noDriver": "No driver",
+  "noLocation": "No location yet",
+  "noMatch": "No vehicles match.",
+  "empty": "No vehicles yet. Add your first one to see it on the map.",
+  "emptyViewer": "No vehicles yet.",
+  "attention": {
+    "locationOld": "Location Old",
+    "expired": "{{paper}} Expired",
+    "expiring": "{{paper}} Expiring",
+    "service": "Service Due",
+    "noTracker": "No Tracker",
+    "noSignal": "No Signal Yet"
+  },
+  "papers": {
+    "registration": "Registration",
+    "fitness": "Fitness",
+    "insurance": "Insurance",
+    "routePermit": "Route Permit"
+  },
+  "details": {
+    "label": "Vehicle details",
+    "tabs": {
+      "papers": "Papers",
+      "service": "Service",
+      "drivers": "Drivers"
+    },
+    "driverToday": "Today's driver",
+    "noDriver": "No Driver",
+    "inMaintenance": "In maintenance now",
+    "location": "Location",
+    "updated": "Updated",
+    "speed": "Speed",
+    "standingSince": "Last moved",
+    "distance": "Distance today",
+    "km": "{{km, number}} km",
+    "nextService": "Next service",
+    "service": {
+      "inWorkshop": "In workshop now",
+      "unknown": "Not set",
+      "overdue": "Overdue",
+      "left": "In {{km, number}} km"
+    },
+    "capacity": "Capacity",
+    "tonnes": "{{tonnes}} t",
+    "tracker": "Tracker",
+    "depot": "Depot",
+    "dayDriver": "Day driver",
+    "nightDriver": "Night driver",
+    "reason": "Reason",
+    "expectedBack": "Expected back",
+    "setUpTracker": "Set Up Tracker",
+    "return": "Return to Service",
+    "hasFile": "Photo on file",
+    "noFile": "No photo",
+    "view": "View",
+    "viewPaper": "View {{paper}}"
+  },
+  "maintenance": {
+    "open": "Send to Maintenance",
+    "reason": "Reason",
+    "reasonHint": "Such as brake repair",
+    "expectedBack": "Expected back",
+    "save": "Save"
+  },
+  "history": {
+    "noService": "No service recorded yet.",
+    "noDrivers": "No drivers yet.",
+    "back": "Expected back {{date}}"
+  },
+  "form": {
+    "details": "Vehicle Details",
+    "plate": "Plate number",
+    "type": "Type",
+    "chooseType": "Choose Type",
+    "model": "Model",
+    "capacity": "Capacity (tonnes)",
+    "depot": "Depot",
+    "chooseDepot": "Choose Depot",
+    "id": "Vehicle ID",
+    "idHint": "Suggested from the type",
+    "idLocked": "Cannot be changed",
+    "drivers": "Drivers",
+    "day": "Day driver",
+    "night": "Night driver",
+    "noDriver": "No Driver",
+    "inMaintenance": "In maintenance now",
+    "papers": "Papers",
+    "papersIntro": "Expiry dates and photos, now or later",
+    "expiry": "{{paper}} expiry date",
+    "addPhoto": "Add Photo",
+    "replacePhoto": "Replace Photo",
+    "photoOf": "Photo of {{paper}}",
+    "service": "Service",
+    "odometer": "Odometer (km)",
+    "nextService": "Next service at (km)",
+    "tracker": "Tracker",
+    "device": "Device",
+    "noTracker": "No Tracker",
+    "deviceHint": "Add new ones on the Trackers page"
+  },
+  "problems": {
+    "plate": "Enter the plate number",
+    "id": "Enter an ID",
+    "type": "Choose the type",
+    "model": "Enter the model",
+    "depot": "Choose a depot",
+    "capacity": "Enter the capacity in tonnes",
+    "km": "Enter a whole number",
+    "reason": "Enter the reason",
+    "expectedBack": "Choose a date from today on"
+  },
+  "discard": {
+    "new": "This new vehicle has not been added yet.",
+    "edit": "Your changes to {{name}} have not been saved."
+  },
+  "remove": {
+    "button": "Remove Vehicle",
+    "title": "Remove {{name}}?",
+    "text": "Past trips are kept.",
+    "textDrivers": "{{drivers}} will have no vehicle today. Past trips are kept.",
+    "two": "{{day}} and {{night}}"
+  },
+  "done": {
+    "added": "{{name}} added",
+    "saved": "{{name}} saved",
+    "filesFailed": "{{name}} is saved, but not the photo of: {{papers}}. {{why}}",
+    "removed": "{{name}} removed",
+    "restored": "{{name}} is back",
+    "restoredLess": "{{name}} is back, but its driver or tracker is used elsewhere now",
+    "driver": "{{driver}} drives {{name}} today",
+    "noDriver": "{{name}} has no day driver now",
+    "inMaintenance": "{{name}} is in maintenance",
+    "returned": "{{name}} is back in service"
+  }
+}
