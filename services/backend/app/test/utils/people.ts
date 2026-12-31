@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import type { CompanyRole } from '@tracker/types/company';
 import { hashPassword } from 'better-auth/crypto';
-import request, { type Response } from 'supertest';
+import request, { type Response, type Test } from 'supertest';
 import type { Database } from '@/db/database';
 import { account, member, user } from '@/db/schema';
 import { rememberPassword } from '@/modules/auth/password-policy';
@@ -10,6 +10,8 @@ import { testConfig } from './config';
 import { COMPANY } from './database';
 
 export const PASSWORD = 'first-password-1!';
+
+type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 /** Adds a person who can sign in with PASSWORD. */
 export async function addPerson(
@@ -79,20 +81,33 @@ export class Browser {
     return this.send('delete', path);
   }
 
+  /** Sends one file, as a form does. */
+  upload(path: string, bytes: Buffer, name = 'upload.jpg'): Promise<Response> {
+    return this.receive(this.call('put', path).attach('file', bytes, name));
+  }
+
+  /** Reads a file. The body is a Buffer. */
+  download(path: string): Promise<Response> {
+    return this.receive(this.call('get', path).responseType('blob'));
+  }
+
   signIn(email: string, password = PASSWORD, rememberMe = true): Promise<Response> {
     return this.post('/auth/sign-in/email', { email, password, rememberMe });
   }
 
-  private async send(
-    method: 'get' | 'post' | 'put' | 'patch' | 'delete',
-    path: string,
-    body?: object,
-  ): Promise<Response> {
+  private send(method: Method, path: string, body?: object): Promise<Response> {
+    return this.receive(this.call(method, path).send(body));
+  }
+
+  private call(method: Method, path: string): Test {
     const call = request(this.app.getHttpServer())
       [method](`/api/v1${path}`)
       .set('Origin', testConfig.webOrigins[0]);
-    if (this.jar.size > 0) call.set('Cookie', this.cookie);
-    const response = await call.send(body);
+    return this.jar.size > 0 ? call.set('Cookie', this.cookie) : call;
+  }
+
+  private async receive(call: Test): Promise<Response> {
+    const response = await call;
     for (const line of (response.get('Set-Cookie') ?? []) as string[]) {
       const [, name, value] = /^([^=]+)=([^;]*)/.exec(line)!;
       if (/max-age=0/i.test(line)) this.jar.delete(name);

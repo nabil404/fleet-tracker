@@ -90,9 +90,12 @@ export class TelemetryStore {
         .select({ telemetryId: vehicleLatestPositions.telemetryId, vehicleName: vehicles.name })
         .from(vehicleLatestPositions)
         .innerJoin(vehicles, eq(vehicles.id, vehicleLatestPositions.vehicleId))
-        .where(eq(vehicleLatestPositions.vehicleId, row.vehicleId));
+        .where(
+          and(eq(vehicleLatestPositions.vehicleId, row.vehicleId), isNull(vehicles.removedAt)),
+        );
 
-      const isLatest = current.telemetryId === row.id;
+      // A late report can be for a vehicle that was removed. It must not return to the map.
+      const isLatest = current?.telemetryId === row.id;
       return { outcome, latest: isLatest ? toVehiclePosition(row, current.vehicleName) : null };
     });
   }
@@ -104,7 +107,7 @@ export class TelemetryStore {
         .from(vehicleLatestPositions)
         .innerJoin(telemetry, eq(telemetry.id, vehicleLatestPositions.telemetryId))
         .innerJoin(vehicles, eq(vehicles.id, vehicleLatestPositions.vehicleId))
-        .where(eq(vehicleLatestPositions.companyId, companyId)),
+        .where(and(eq(vehicleLatestPositions.companyId, companyId), isNull(vehicles.removedAt))),
     );
     return rows.flatMap(({ report, vehicleName }) =>
       hasLocation(report) ? [toVehiclePosition(report, vehicleName)] : [],

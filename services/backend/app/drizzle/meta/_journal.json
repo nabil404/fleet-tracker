@@ -50,6 +50,20 @@
       "when": 1798707731572,
       "tag": "0006_tracker_links",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798717459025,
+      "tag": "0007_fleet_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798717480310,
+      "tag": "0008_fleet_links",
+      "breakpoints": true
     }
   ]
 }

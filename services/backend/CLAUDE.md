@@ -6,7 +6,7 @@ NestJS API and worker, with their PostgreSQL server and Redis. Project-wide rule
 - `app/src/**/__test__/`: unit tests (`.spec.ts`), beside the code they test.
 - `app/test/integration/`: integration tests (`.int-spec.ts`), in the same folders as `src/`. Shared setup and test data are in `app/test/utils/`.
 - `app-db/`: the PostgreSQL image and its setup script.
-- `compose.yaml`: the `postgres` and `redis` containers, and `mailpit` in the `dev` profile.
+- `compose.yaml`: the `postgres` and `redis` containers, and `mailpit` and `storage` (RustFS) in the `dev` profile.
 
 ## Commands
 
@@ -20,7 +20,7 @@ pnpm dev:backend                    # also serves Bull Board, http://localhost:3
 pnpm --filter backend typecheck     # also covers test/
 pnpm --filter backend lint
 pnpm --filter backend test          # unit tests, no services needed
-pnpm --filter backend test:int      # needs PostgreSQL, Redis and .env
+pnpm --filter backend test:int      # needs PostgreSQL, Redis, storage and .env
 
 # One test file, or one test by name
 pnpm --filter backend exec vitest run src/modules/sources/adapters/__test__/traccar-payload.spec.ts
@@ -35,6 +35,9 @@ pnpm --filter backend build && pnpm --filter backend db:migrate
 
 # After changing Better Auth's plugins or fields: rewrite src/db/auth-schema.ts, then db:generate
 pnpm --filter backend db:auth-schema
+
+# Makes the bucket in STORAGE_BUCKET. Runs dist/, so build first
+pnpm --filter backend storage:create-bucket
 
 # Companies and people. These run dist/, so build first
 pnpm --filter backend company:create --slug acme --name "Acme" --email owner@example.com --owner-name "Ana"
@@ -65,7 +68,13 @@ The scripts and integration tests load the root `.env` through `src/load-env.ts`
 - **Routes:** `SessionGuard` covers every route, and `@AllowAnonymous()` opens one. A route with company data also needs `CompanyGuard`, and gets the company from `@CurrentCompany()`, never from the request.
 - **Worker and companies:** a report names a tracker, not a company. `TelemetryStore` finds the company with the `app_*` database functions, then uses `withCompany`. Joining `trackers` hides one that has moved to another company.
 - **Lists:** every list comes in pages, built with `src/common/pagination/`. `GET /trackers` also counts the trackers of each status, so the status is worked out in SQL (`tracker-status.ts`), not in TypeScript.
-- **Roles:** `@AllowRoles([...])` limits a route or controller. `CompanyGuard` checks it. Without it, every role gets in.
+- **Roles:** `@AllowRoles(MANAGERS)` limits a route or controller to owners and dispatchers. `CompanyGuard` checks it. Without it, every role gets in. `VehiclesController` and `DepotsController` are open to viewers, so each route there that changes something needs it. A viewer's answers leave out phone and tracker numbers.
+- **Fleet changes:** make every change to vehicles, drivers, trackers, depots and their links inside `changeFleet(db, companyId, ...)`. One company's changes then run one after another, so a check stays true until the end. The database constraints are only the last defence, and answer with a 500. `tracker-links.ts` and `driver-links.ts` hold the rules for who and what may be on a vehicle.
+- **Undo:** removing sets `removed_at` and ends the links at that same moment. Restoring finds them by that time, and leaves out those whose other side was removed or used since.
+- **Vehicle names:** `vehicles.name` is the ID on screen, such as TRK-1042. It never changes. Vehicles from before the fleet records have no plate, type, model or depot.
+- **Vehicle status:** worked out in SQL in `vehicle-status.ts`, for the same reason as the tracker's. The rules are in `docs/architecture/system-overview.md`.
+- **Dates:** compare a date with `src/db/expiry.ts`, which uses `BUSINESS_TIME_ZONE`. The database's own `current_date` changes at midnight UTC.
+- **Files:** `StorageService` is the only code that talks to the storage, through the S3 API. `FilesService.save` checks and converts an upload; `@TakesOneFile()` and `@FileBytes()` read it in a controller. Never delete a file yourself: stop referring to it, and the hourly `file-cleanup` job deletes it. A new column that refers to `files` needs a foreign key and a line in `isUnused`. Without the line, the foreign key makes the job fail.
 - **Tracker numbers:** `trackers.unique_id` works like a key, so never log it whole or show it to a viewer. Add a number to Traccar before anyone sees it: Traccar remembers a number it refused. To renew one, add a new device instead of renaming the old one, because an open connection keeps the old number.
 - **Sign-in:** `src/modules/auth/auth.config.ts` holds every rule. The hooks count a try before checking the password, so parallel guesses cannot pass the limit. Better Auth's sign-up, company creation and invitation pages are closed with `disabledPaths`; our own `/invitations` routes replace them.
 - **Sessions:** "Keep me signed in" lasts 30 days. Without it, `idleTimeout` is set and `POST /session/activity` moves the 30-minute expiry. Better Auth's own refresh stays off, because it would turn an idle session into a 30-day one.
@@ -83,4 +92,4 @@ The scripts and integration tests load the root `.env` through `src/load-env.ts`
 - Nest's body parser is off (`APP_OPTIONS` in `configure-app.ts`), because Better Auth reads the raw body. The auth module parses bodies for every other route.
 - `better-auth` and `@thallesp/nestjs-better-auth` have exact versions. Read the release notes and run the auth tests before you change them.
 - Better Auth turns off its origin and CSRF checks when it sees a test runner. `auth.config.ts` sets both explicitly; keep that.
-- Drizzle leaves the SRID out of generated geometry columns. Correct them to `geometry(Point, 4326)` by hand. It also does not know about the `btree_gist` extension and the constraints `tracker_assignments_no_overlap` (`0000_initial.sql`) and `tracker_assignments_one_per_vehicle` (`0006_tracker_links.sql`), which are written by hand. In code, `x` is longitude and `y` is latitude.
+- Drizzle leaves the SRID out of generated geometry columns. Correct them to `geometry(Point, 4326)` by hand. It also does not know about the `btree_gist` extension and the constraints `tracker_assignments_no_overlap` (`0000_initial.sql`), `tracker_assignments_one_per_vehicle` (`0006_tracker_links.sql`), `driver_assignments_one_per_shift` and `driver_assignments_one_per_driver` (`0008_fleet_links.sql`), which are written by hand. In code, `x` is longitude and `y` is latitude.

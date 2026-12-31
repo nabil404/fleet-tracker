@@ -13,11 +13,14 @@ import { unionAll } from 'drizzle-orm/pg-core';
 import { CodedException } from '@/common/errors/coded.exception';
 import { offsetOf, type PageRequest } from '@/common/pagination/pagination';
 import { CONFIG, type AppConfig } from '@/config/config';
+import { countWhere } from '@/db/count-where';
 import { DB, type Database } from '@/db/database';
-import { trackerAssignments, trackers, vehicles } from '@/db/schema';
+import { changeFleet, currentTime } from '@/db/fleet-change';
+import { phoneDigits, trackerAssignments, trackers, vehicles } from '@/db/schema';
 import { withCompany, type Transaction } from '@/db/with-company';
 import { TELEMETRY_SOURCE } from '../sources/constants/sources.tokens';
 import type { TelemetrySource } from '../sources/interfaces/telemetry-source.interface';
+import { currentTrackerLink, linkTracker, relinkTracker, unlinkTracker } from './tracker-links';
 import { trackerSetup } from './tracker-setup';
 import { trackerStatus } from './tracker-status';
 
@@ -52,7 +55,7 @@ export class TrackersService {
       const data = await selectTrackers(tx, and(found, tab)).limit(limit).offset(offsetOf(query));
       const [{ total, ...counts }] = await tx
         .select({
-          total: countWhere(tab ?? sql`true`),
+          total: countWhere(tab),
           all: count(),
           connected: countWhere(eq(trackerStatus, 'connected')),
           waiting: countWhere(eq(trackerStatus, 'waiting')),
@@ -61,7 +64,7 @@ export class TrackersService {
           notLinked: countWhere(isNull(vehicles.id)),
         })
         .from(trackers)
-        .leftJoin(trackerAssignments, currentAssignment)
+        .leftJoin(trackerAssignments, currentTrackerLink)
         .leftJoin(vehicles, eq(vehicles.id, trackerAssignments.vehicleId))
         .where(found);
       return { data: data.map(toTracker), pagination: { page, limit, total }, counts };
@@ -73,9 +76,12 @@ export class TrackersService {
   }
 
   async create(companyId: string, phoneNumber: string): Promise<Tracker> {
-    await this.change(companyId, (tx) => refuseTakenPhone(tx, companyId, phoneNumber));
+    const check = (tx: Transaction) => refuseTakenPhone(tx, companyId, phoneNumber);
+    // Checked before the gateway learns of the tracker, and again when it is saved.
+    await withCompany(this.db, companyId, check);
     const uniqueId = await this.registerNumber();
-    return this.change(companyId, async (tx) => {
+    return changeFleet(this.db, companyId, async (tx) => {
+      await check(tx);
       const [{ id }] = await tx
         .insert(trackers)
         .values({ companyId, uniqueId, phoneNumber, kind: 'phone' })
@@ -89,7 +95,7 @@ export class TrackersService {
     id: string,
     values: { phoneNumber?: string; faulty?: boolean },
   ): Promise<Tracker> {
-    return this.change(companyId, async (tx) => {
+    return changeFleet(this.db, companyId, async (tx) => {
       await lockTracker(tx, companyId, id);
       if (values.phoneNumber) await refuseTakenPhone(tx, companyId, values.phoneNumber, id);
       await updateTracker(tx, id, values);
@@ -99,13 +105,13 @@ export class TrackersService {
 
   /** Moves the tracker to a vehicle, or takes it off its vehicle. */
   link(companyId: string, id: string, vehicleId: string | null): Promise<Tracker> {
-    return this.change(companyId, async (tx) => {
+    return changeFleet(this.db, companyId, async (tx) => {
       await lockTracker(tx, companyId, id);
       const { vehicle } = await readTracker(tx, companyId, id);
       if ((vehicle?.id ?? null) !== vehicleId) {
         const at = await currentTime(tx);
-        await endAssignment(tx, id, at);
-        if (vehicleId) await startAssignment(tx, companyId, id, vehicleId, at);
+        await unlinkTracker(tx, { trackerId: id }, at);
+        if (vehicleId) await linkTracker(tx, companyId, id, vehicleId, at);
       }
       return readTracker(tx, companyId, id);
     });
@@ -113,9 +119,7 @@ export class TrackersService {
 
   /** Puts a spare tracker on the vehicle and marks this one faulty. Returns the spare. */
   replace(companyId: string, id: string, spareId: string): Promise<Tracker> {
-    return this.change(companyId, async (tx) => {
-      // Always in the same order, so that two replacements cannot wait for each other.
-      for (const each of [id, spareId].sort()) await lockTracker(tx, companyId, each);
+    return changeFleet(this.db, companyId, async (tx) => {
       const { vehicle } = await readTracker(tx, companyId, id);
       const spare = await readTracker(tx, companyId, spareId);
       if (!vehicle) throw new ConflictException('This tracker is on no vehicle');
@@ -123,9 +127,9 @@ export class TrackersService {
         throw new ConflictException('The other tracker is not free');
       }
       const at = await currentTime(tx);
-      await endAssignment(tx, id, at);
+      await unlinkTracker(tx, { trackerId: id }, at);
       await updateTracker(tx, id, { faulty: true });
-      await startAssignment(tx, companyId, spareId, vehicle.id, at);
+      await linkTracker(tx, companyId, spareId, vehicle.id, at);
       return readTracker(tx, companyId, spareId);
     });
   }
@@ -134,7 +138,7 @@ export class TrackersService {
   async renewNumber(companyId: string, id: string): Promise<Tracker> {
     await this.get(companyId, id);
     const uniqueId = await this.registerNumber();
-    return this.change(companyId, async (tx) => {
+    return changeFleet(this.db, companyId, async (tx) => {
       await lockTracker(tx, companyId, id);
       await updateTracker(tx, id, {
         uniqueId,
@@ -148,24 +152,24 @@ export class TrackersService {
   }
 
   async remove(companyId: string, id: string): Promise<void> {
-    await this.change(companyId, async (tx) => {
+    await changeFleet(this.db, companyId, async (tx) => {
       await lockTracker(tx, companyId, id);
       const removedAt = await currentTime(tx);
-      await endAssignment(tx, id, removedAt);
+      await unlinkTracker(tx, { trackerId: id }, removedAt);
       await updateTracker(tx, id, { removedAt });
     });
   }
 
   /** Undoes remove(). The tracker gets its vehicle back unless that has another one now. */
   restore(companyId: string, id: string): Promise<Tracker> {
-    return this.change(companyId, async (tx) => {
+    return changeFleet(this.db, companyId, async (tx) => {
       const { removedAt, phoneNumber } = await lockTracker(tx, companyId, id, {
         evenRemoved: true,
       });
       if (removedAt) {
         if (phoneNumber) await refuseTakenPhone(tx, companyId, phoneNumber, id);
         await updateTracker(tx, id, { removedAt: null });
-        await reopenAssignment(tx, id, removedAt);
+        await relinkTracker(tx, { trackerId: id }, removedAt);
       }
       return readTracker(tx, companyId, id);
     });
@@ -232,17 +236,6 @@ export class TrackersService {
     }
     return uniqueId;
   }
-
-  /** Two people can pass the checks at once. The database then refuses the second. */
-  private async change<T>(companyId: string, work: (tx: Transaction) => Promise<T>): Promise<T> {
-    try {
-      return await withCompany(this.db, companyId, work);
-    } catch (error) {
-      if (violates(error, 'trackers_company_phone')) throw phoneTaken();
-      if (violates(error, 'tracker_assignments_one_per_vehicle')) throw vehicleHasTracker();
-      throw error;
-    }
-  }
 }
 
 /** 16 random digits that do not start with 0. */
@@ -256,17 +249,8 @@ const inUse = (companyId: string, id?: string) =>
     id ? eq(trackers.id, id) : undefined,
   );
 
-const currentAssignment = and(
-  eq(trackerAssignments.trackerId, trackers.id),
-  eq(trackerAssignments.companyId, trackers.companyId),
-  isNull(trackerAssignments.endsAt),
-);
-
 const contains = (text: string) =>
   sql`strpos(lower(concat_ws(' ', ${trackers.uniqueId}, ${trackers.phoneNumber}, ${vehicles.name})), lower(${text})) > 0`;
-
-const countWhere = (condition: SQL) =>
-  sql<number>`count(*) filter (where ${condition})`.mapWith(Number);
 
 const selectTrackers = (tx: Transaction, where: SQL | undefined) =>
   tx
@@ -276,7 +260,7 @@ const selectTrackers = (tx: Transaction, where: SQL | undefined) =>
       vehicle: { id: vehicles.id, name: vehicles.name },
     })
     .from(trackers)
-    .leftJoin(trackerAssignments, currentAssignment)
+    .leftJoin(trackerAssignments, currentTrackerLink)
     .leftJoin(vehicles, eq(vehicles.id, trackerAssignments.vehicleId))
     .where(where)
     .orderBy(desc(trackers.createdAt), asc(trackers.id));
@@ -318,7 +302,7 @@ function toEvent(row: {
   return { type: 'vehicle', vehicle, from: at, until: row.until?.toISOString() ?? null };
 }
 
-/** Changes to one tracker wait for each other here. */
+/** Reports from the tracker wait until the change is done. */
 async function lockTracker(
   tx: Transaction,
   companyId: string,
@@ -337,52 +321,6 @@ async function lockTracker(
 const updateTracker = (tx: Transaction, id: string, values: Partial<TrackerRow>) =>
   tx.update(trackers).set(values).where(eq(trackers.id, id));
 
-/** Read after the lock, so it is later than every change made before. */
-async function currentTime(tx: Transaction): Promise<Date> {
-  const { rows } = await tx.execute<{ ms: number }>(
-    sql`select floor(extract(epoch from clock_timestamp()) * 1000)::float8 as ms`,
-  );
-  return new Date(rows[0].ms);
-}
-
-const endAssignment = (tx: Transaction, trackerId: string, endsAt: Date) =>
-  tx
-    .update(trackerAssignments)
-    .set({ endsAt })
-    .where(and(eq(trackerAssignments.trackerId, trackerId), isNull(trackerAssignments.endsAt)));
-
-async function startAssignment(
-  tx: Transaction,
-  companyId: string,
-  trackerId: string,
-  vehicleId: string,
-  startsAt: Date,
-): Promise<void> {
-  const known = await tx.$count(
-    vehicles,
-    and(eq(vehicles.companyId, companyId), eq(vehicles.id, vehicleId)),
-  );
-  if (!known) throw new NotFoundException('No such vehicle');
-  await tx.insert(trackerAssignments).values({ companyId, trackerId, vehicleId, startsAt });
-}
-
-/** Leaves the tracker without a vehicle when another tracker is on it by now. */
-async function reopenAssignment(tx: Transaction, trackerId: string, endedAt: Date): Promise<void> {
-  try {
-    // A savepoint, so that a refusal does not undo the rest.
-    await tx.transaction((inner) =>
-      inner
-        .update(trackerAssignments)
-        .set({ endsAt: null })
-        .where(
-          and(eq(trackerAssignments.trackerId, trackerId), eq(trackerAssignments.endsAt, endedAt)),
-        ),
-    );
-  } catch (error) {
-    if (!violates(error, 'tracker_assignments_one_per_vehicle')) throw error;
-  }
-}
-
 async function refuseTakenPhone(
   tx: Transaction,
   companyId: string,
@@ -396,8 +334,7 @@ async function refuseTakenPhone(
       and(
         inUse(companyId),
         ownId ? ne(trackers.id, ownId) : undefined,
-        // The same expression as the unique index.
-        sql`regexp_replace(${trackers.phoneNumber}, '[^0-9]', '', 'g') = ${phoneNumber.replace(/\D/g, '')}`,
+        eq(phoneDigits(trackers.phoneNumber), phoneDigits(phoneNumber)),
       ),
     );
   if (!other) return;
@@ -405,15 +342,7 @@ async function refuseTakenPhone(
   throw phoneTaken(vehicle?.name);
 }
 
-function violates(error: unknown, constraint: string): boolean {
-  const { cause } = error as { cause?: { constraint?: string } };
-  return cause?.constraint === constraint;
-}
-
 const noSuchTracker = () => new NotFoundException('No such tracker');
-
-const vehicleHasTracker = () =>
-  new CodedException(409, 'VEHICLE_HAS_TRACKER', 'Another tracker is on this vehicle');
 
 const phoneTaken = (vehicleName?: string) =>
   new CodedException(

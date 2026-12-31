@@ -1,25 +1,56 @@
 import { sql } from 'drizzle-orm';
-import { vehicles } from '@/db/schema';
+import { driverAssignments, files, vehicleMaintenance, vehiclePapers, vehicles } from '@/db/schema';
 import { withCompany } from '@/db/with-company';
 import { TelemetryStore } from '@/modules/telemetry/telemetry-store';
-import { COMPANY, COMPANY_B, executeAs, resetDb, seedVehicle, testDb } from '@test/utils/database';
+import {
+  COMPANY,
+  COMPANY_B,
+  executeAs,
+  resetDb,
+  seedDriver,
+  seedVehicle,
+  testDb,
+} from '@test/utils/database';
 import { trackerTelemetry } from '@test/utils/payload';
 
 const TABLES = [
+  'depots',
+  'driver_assignments',
+  'drivers',
+  'files',
   'telemetry',
   'tracker_assignments',
   'trackers',
   'vehicle_latest_positions',
+  'vehicle_maintenance',
+  'vehicle_papers',
   'vehicles',
 ];
 const db = testDb();
 let vehicleOfB: string;
+let driverOfB: string;
 
 beforeEach(async () => {
   await resetDb(db);
   const seeded = await seedVehicle(db, { uniqueId: 'phone-B', companyId: COMPANY_B });
   vehicleOfB = seeded.vehicleId;
   await new TelemetryStore(db).save(trackerTelemetry({}, 'phone-B'));
+  driverOfB = (await seedDriver(db, { companyId: COMPANY_B })).driverId;
+  await withCompany(db, COMPANY_B, async (tx) => {
+    const own = { companyId: COMPANY_B, vehicleId: vehicleOfB };
+    const startsAt = new Date();
+    const [file] = await tx
+      .insert(files)
+      .values({ companyId: COMPANY_B, contentType: 'image/webp', sizeBytes: 1 })
+      .returning();
+    await tx.insert(vehiclePapers).values({ ...own, kind: 'fitness', fileId: file.id });
+    await tx
+      .insert(vehicleMaintenance)
+      .values({ ...own, reason: 'Brakes', expectedBackOn: '2027-01-05', startedAt: startsAt });
+    await tx
+      .insert(driverAssignments)
+      .values({ ...own, driverId: driverOfB, shift: 'day', startsAt });
+  });
 });
 afterAll(() => db.$client.end());
 
@@ -67,6 +98,13 @@ it("refuses to link another company's vehicle", async () => {
   const link = sql`insert into tracker_assignments (company_id, tracker_id, vehicle_id, starts_at)
     values (${COMPANY}, ${trackerId}, ${vehicleOfB}, '2030-01-01')`;
   await expect(executeAs(db, COMPANY, link)).rejects.toMatchObject({ cause: { code: '23503' } });
+});
+
+it("refuses to put another company's driver on a vehicle", async () => {
+  const { vehicleId } = await seedVehicle(db, { uniqueId: 'phone-1' });
+  const assign = sql`insert into driver_assignments (company_id, vehicle_id, driver_id, shift, starts_at)
+    values (${COMPANY}, ${vehicleId}, ${driverOfB}, 'day', '2030-01-01')`;
+  await expect(executeAs(db, COMPANY, assign)).rejects.toMatchObject({ cause: { code: '23503' } });
 });
 
 it('does not leave the company set for the next query', async () => {

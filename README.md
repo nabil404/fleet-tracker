@@ -13,7 +13,7 @@ Editable source: [architecture.drawio](docs/architecture/architecture.drawio)
 | `services/gps-gateway/app` | Script that sends a test position |
 | `services/gps-gateway/app-db` | Image and setup script for the GPS gateway's PostgreSQL server |
 | `services/frontend/app` | React app with the live map and the trackers |
-| `packages/types` | Types the backend and frontend share, such as realtime messages and error bodies, and the password rules |
+| `packages/types` | Types the backend and frontend share, such as realtime messages, vehicles and error bodies, and the password rules |
 
 The backend and the GPS gateway each have a `compose.yaml`. The root `compose.yaml` includes both, so run every `docker compose` command from the root.
 
@@ -29,10 +29,22 @@ You need Docker, Node 22 and pnpm 11. To track a phone you also need ngrok, set 
    docker compose up -d --build --wait postgres redis && docker compose up -d --build gps-gateway
    ```
 
+   Start the local storage for photos and papers, which stands in for Cloudflare R2:
+
+   ```bash
+   docker compose --profile dev up -d --wait storage
+   ```
+
 3. Prepare the database:
 
    ```bash
    pnpm --filter backend build && pnpm --filter backend db:migrate && pnpm --filter backend db:seed
+   ```
+
+   Create the bucket named in `STORAGE_BUCKET`:
+
+   ```bash
+   pnpm --filter backend storage:create-bucket
    ```
 
 4. The GPS gateway runs Traccar, an open-source GPS tracking server. Open it at <http://localhost:8082> and register. The first account becomes the administrator.
@@ -116,9 +128,19 @@ pgAdmin reads this list only when its `pgadmin-data` volume is first created. If
 
 ## Browse the queues
 
-The API serves Bull Board, which shows the `telemetry` and `catchup` queues. While `pnpm dev` is running, open <http://localhost:3000/queues> and sign in with `BULL_BOARD_USERNAME` and `BULL_BOARD_PASSWORD` from `.env`. Only this Mac can connect.
+The API serves Bull Board, which shows the `telemetry`, `catchup` and `file-cleanup` queues. While `pnpm dev` is running, open <http://localhost:3000/queues> and sign in with `BULL_BOARD_USERNAME` and `BULL_BOARD_PASSWORD` from `.env`. Only this Mac can connect.
 
 The buttons change real jobs in Redis. Retrying a job is safe because each report is saved once. Deleting a waiting `telemetry` job can lose that position, unless catch-up recovers it from Traccar within 24 hours.
+
+## Store files in Cloudflare R2
+
+Any service with an S3 API works, because only the `STORAGE_*` settings in `.env` name one. For R2:
+
+1. Create a bucket and leave public access off.
+2. Create an R2 API token with **Object Read & Write**, for that bucket only.
+3. Set `STORAGE_ENDPOINT` to `https://<account id>.r2.cloudflarestorage.com`, `STORAGE_REGION` to `auto`, and the bucket and keys to yours.
+
+Files that are already in another storage do not move by themselves. Copy them under the same names.
 
 ## Browse the API
 
@@ -151,7 +173,7 @@ To use a different address, change `APP_URL` and `WEB_ORIGINS` in `.env` and `al
 pnpm test
 ```
 
-The integration tests need PostgreSQL and Redis running. They use the `tracker_test` database and delete everything in it.
+The integration tests need PostgreSQL, Redis and the `storage` container running. They use the `tracker_test` database and delete everything in it. Files go to the local `tracker-test` bucket, never to the storage in `.env`.
 
 ```bash
 pnpm test:int
@@ -160,6 +182,7 @@ pnpm test:int
 ## Limits for now
 
 - Inviting people and turning on two-step sign-in have an API and a script, but no screen.
+- Vehicles, drivers and depots have an API, but no screens.
 - A person in two companies always opens the one they joined first.
 - Anyone who knows an email address can lock that account for 15 minutes by typing wrong passwords. A password reset unlocks it.
 - The Terms and Privacy Policy named on the invitation page do not exist yet.

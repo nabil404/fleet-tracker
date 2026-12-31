@@ -1,6 +1,6 @@
 # 004: Roles and company separation
 
-Status: login, roles, company separation and tracker management are built. The rules for shipments, geofences, vehicle management and drivers are not, because those features do not exist yet.
+Status: login, roles, company separation and the management of trackers, vehicles, drivers and depots are built. Vehicles, drivers and depots have an API and no screens yet. The rules for shipments and geofences are not built, because those features do not exist yet.
 
 How the parts fit together is in the [system overview](../architecture/system-overview.md#login-and-companies). The reasons are in [ADR-003](../architecture/adrs/ADR-003-login-and-company-separation.md).
 
@@ -26,7 +26,7 @@ How the parts fit together is in the [system overview](../architecture/system-ov
 
 - Signing in opens the company the person joined first. There is no way to switch.
 - Every request and every live map connection checks that the person is still a member, so removing someone takes effect at once on REST and within a minute on the map.
-- Row-level security protects vehicles, trackers, assignments and positions, even when a query forgets the company.
+- Row-level security protects every table with company data, such as vehicles, drivers and positions, even when a query forgets the company.
 - When a tracker moves to another company, the new company cannot see the old history.
 - A cargo owner will need no login. A random tracking link will show one shipment and expire after delivery. This is not built.
 
@@ -34,7 +34,7 @@ How the parts fit together is in the [system overview](../architecture/system-ov
 
 "Decided" rules come from the development plan or were confirmed later. "Proposed" rules are still to confirm.
 
-A viewer cannot see trackers at all, because a tracker number works like a key: whoever has it can send positions.
+A viewer cannot see trackers at all, because a tracker number works like a key: whoever has it can send positions. A viewer cannot see drivers either, because their records are personal. On a vehicle, a viewer sees the driver's name and photo, without the phone number.
 
 | Action | Owner | Dispatcher | Viewer | Basis | Built |
 |---|---|---|---|---|---|
@@ -43,14 +43,19 @@ A viewer cannot see trackers at all, because a tracker number works like a key: 
 | See another company's data | No | No | No | Decided | Yes |
 | Create a shipment | Yes | Yes | No | Viewer decided, others proposed | No |
 | See and manage trackers, and link them to vehicles | Yes | Yes | No | Decided | API only |
-| Manage vehicles | Yes | Yes | No | Proposed | No |
+| See a vehicle's status, dates of its papers, maintenance and drivers' names | Yes | Yes | Yes | Decided | API only |
+| Open scans of papers, and see phone and tracker numbers | Yes | Yes | No | Decided | API only |
+| Manage vehicles, their papers, drivers and maintenance | Yes | Yes | No | Decided | API only |
+| See and manage drivers | Yes | Yes | No | Decided | API only |
+| See depots | Yes | Yes | Yes | Proposed | API only |
+| Add and rename depots | Yes | Yes | No | Proposed | API only |
 | Manage geofences | Yes | Yes | No | Proposed | No |
 
 ## Drivers
 
-The plan has no driver role, because it leaves the driver app for later. If drivers get access, decide these points first:
+A driver is a record of the company, not a person who can sign in. The plan has no driver role, because it leaves the driver app for later. If drivers get access, decide these points first:
 
-- Whether a driver is a user with a role, or a person linked to a vehicle.
+- How a driver's record is linked to a login.
 - Whether a driver sees only the assigned vehicle and shipment.
 - Whether a driver can see past trips.
 
@@ -61,6 +66,7 @@ Two companies, checked in `services/backend/app/test/integration/`:
 - `db/company-isolation.int-spec.ts`: company A cannot read, change or link company B's rows. It also fails when a new table has a `company_id` but no policy.
 - `modules/realtime/realtime-gateway.int-spec.ts`: the live map shows only the person's own company.
 - `modules/trackers/trackers.int-spec.ts`: a viewer is refused on every tracker route, and IDs from the other company are not found.
+- `modules/vehicles/`, `modules/drivers/` and `modules/depots/`: the same for each of their routes. A viewer's answers hold no phone or tracker number.
 - `modules/company/` and `modules/auth/`: invitations, sign-in, lockout, reset, idle sessions and two-step sign-in.
 
 Test each new route with an ID from the other company.

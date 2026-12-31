@@ -34,6 +34,27 @@ services:
     restart: unless-stopped
     ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
 
+  # Stands in for Cloudflare R2 in development and in the integration tests.
+  storage:
+    image: rustfs/rustfs:1.0.5
+    profiles: ["dev"]
+    restart: unless-stopped
+    ports: ["127.0.0.1:9000:9000"]
+    environment:
+      # Not secrets: only this Mac can connect. test/utils/config.ts has the same values.
+      RUSTFS_ACCESS_KEY: tracker-dev
+      RUSTFS_SECRET_KEY: tracker-dev-secret
+      # The same as R2.
+      RUSTFS_REGION: auto
+      RUSTFS_CONSOLE_ENABLE: "false"
+    volumes: ["storage-data:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
 volumes:
   postgres-data:
   redis-data:
+  storage-data:

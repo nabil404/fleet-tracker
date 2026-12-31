@@ -28,6 +28,25 @@ export type ErrorCode =
   | 'VEHICLE_HAS_TRACKER'
   /** The GPS gateway did not accept a new tracker number. Nothing was saved. */
   | 'GPS_GATEWAY_UNAVAILABLE'
+  /** Another vehicle in the company has this ID. */
+  | 'VEHICLE_NAME_TAKEN'
+  /** Has the other vehicle's `vehicleName` in `params`. */
+  | 'VEHICLE_PLATE_TAKEN'
+  /** Has the other driver's `driverName` in `params`. */
+  | 'DRIVER_PHONE_TAKEN'
+  | 'DEPOT_NAME_TAKEN'
+  /** The vehicle has another driver on this shift. Has `driverName` in `params`. */
+  | 'VEHICLE_HAS_DRIVER'
+  /** A driver has one vehicle and shift at a time. Has `vehicleName` in `params`. */
+  | 'DRIVER_HAS_VEHICLE'
+  /** The driver is on leave or absent. */
+  | 'DRIVER_AWAY'
+  | 'VEHICLE_IN_MAINTENANCE'
+  /** Has `maxBytes` in `params`. */
+  | 'FILE_TOO_LARGE'
+  | 'FILE_TYPE_NOT_ALLOWED'
+  /** The file storage did not answer. Nothing was saved. */
+  | 'STORAGE_UNAVAILABLE'
   | `HTTP_${number}`;
 
 export type FieldErrorCode =

@@ -9,6 +9,9 @@ import { SessionGuard } from './modules/auth/session.guard';
 import { CATCHUP_QUEUE } from './modules/catchup/catchup.processor';
 import { CompanyModule } from './modules/company/company.module';
 import { DatabaseModule } from './db/database.module';
+import { DepotsModule } from './modules/depots/depots.module';
+import { DriversModule } from './modules/drivers/drivers.module';
+import { FILE_CLEANUP_QUEUE } from './modules/files/file-cleanup.processor';
 import { RealtimeEvents } from './modules/realtime/realtime-events';
 import { RealtimeGateway } from './modules/realtime/realtime.gateway';
 import { TelemetryStore } from './modules/telemetry/telemetry-store';
@@ -29,9 +32,11 @@ import { SourcesModule } from './modules/sources/sources.module';
         connection: { url: config.redisUrl, enableOfflineQueue: false, maxRetriesPerRequest: 1 },
       }),
     }),
-    // Only for Bull Board. The worker fills and runs this queue.
-    BullModule.registerQueue({ name: CATCHUP_QUEUE }),
+    // Only for Bull Board. The worker fills and runs these queues.
+    BullModule.registerQueue({ name: CATCHUP_QUEUE }, { name: FILE_CLEANUP_QUEUE }),
     SourcesModule,
+    DepotsModule,
+    DriversModule,
     TrackersModule,
     VehiclesModule,
   ],

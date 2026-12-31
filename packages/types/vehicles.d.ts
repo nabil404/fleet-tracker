@@ -1,0 +1,100 @@
+import type { Depot } from './depots';
+import type { ExpiryStatus, Shift } from './drivers';
+import type { Page } from './pagination';
+import type { Vehicle } from './trackers';
+
+export type VehicleType = 'truck' | 'coveredVan';
+export type PaperKind = 'registration' | 'fitness' | 'insurance' | 'routePermit';
+
+/**
+ * `notConnected` has no tracker, or one that has not reported yet. `offline` has a tracker
+ * that stopped reporting or is faulty. `active` moves. `idle` stands with the engine on, or
+ * moved in the last 30 minutes when the tracker does not report the engine.
+ */
+export type VehicleStatus =
+  | 'inMaintenance'
+  | 'notConnected'
+  | 'offline'
+  | 'active'
+  | 'idle'
+  | 'parked';
+
+export type Paper = {
+  kind: PaperKind;
+  /** A date, such as 2027-05-31. */
+  expiresOn: string | null;
+  /** `missing` has no date. */
+  status: ExpiryStatus | 'missing';
+  /** Whether there is a scan or photo, at /vehicles/:id/papers/:kind/file. */
+  hasFile: boolean;
+};
+
+/** The driver on one shift. */
+export type VehicleDriver = {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+  /** Left out for a viewer. */
+  phoneNumber?: string;
+};
+
+/** The details are null only on a vehicle from before they existed. Times are ISO, in UTC. */
+export type FleetVehicle = Vehicle & {
+  plate: string | null;
+  type: VehicleType | null;
+  model: string | null;
+  capacityTonnes: number | null;
+  depot: Depot | null;
+  odometerKm: number | null;
+  nextServiceKm: number | null;
+  status: VehicleStatus;
+  /** Null when it has had none yet. */
+  lastPosition: { at: string; latitude: number; longitude: number; speedKmh: number } | null;
+  tracker: {
+    id: string;
+    /** The newest report, with or without a position. */
+    lastSignalAt: string | null;
+    /** Left out for a viewer, because it works like a key. */
+    number?: string;
+  } | null;
+  /** The current time in the workshop. Expected back on a date, such as 2027-05-31. */
+  maintenance: { reason: string; expectedBackOn: string; since: string } | null;
+  dayDriver: VehicleDriver | null;
+  nightDriver: VehicleDriver | null;
+  /** Always one of each kind, in the same order. */
+  papers: Paper[];
+};
+
+/** GET /api/v1/vehicles */
+export type VehicleList = Page<FleetVehicle> & {
+  /** For the tabs: how many vehicles match the search and filters, whichever tab is open. */
+  counts: Record<VehicleTab | 'all', number>;
+};
+
+/** `available` is idle or parked. `papersExpiring` includes papers that have expired. */
+export type VehicleTab = 'available' | 'active' | 'inMaintenance' | 'offline' | 'papersExpiring';
+
+/** GET /api/v1/vehicles/:id */
+export type VehicleDetails = FleetVehicle & {
+  lastMovedAt: string | null;
+  distanceTodayKm: number;
+};
+
+/** GET /api/v1/vehicles/:id/drivers has a Page of these. */
+export type DriverOfVehicle = {
+  driver: Omit<VehicleDriver, 'phoneNumber'>;
+  shift: Shift;
+  from: string;
+  /** Null while the driver has the vehicle. */
+  until: string | null;
+};
+
+/** GET /api/v1/vehicles/:id/maintenance has a Page of these. */
+export type Maintenance = {
+  id: string;
+  reason: string;
+  expectedBackOn: string;
+  from: string;
+  /** Null while the vehicle is in the workshop. */
+  until: string | null;
+};

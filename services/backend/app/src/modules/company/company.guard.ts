@@ -18,6 +18,10 @@ type CompanyRequest = Request & { session: UserSession; company?: ActiveCompany 
 /** Limits a route, or a controller, to some roles. CompanyGuard checks it. */
 export const AllowRoles = Reflector.createDecorator<CompanyRole[]>();
 
+/** Who may change the fleet, and see phone numbers and papers. */
+export const MANAGERS: CompanyRole[] = ['owner', 'dispatcher'];
+export const EVERY_ROLE: CompanyRole[] = [...MANAGERS, 'viewer'];
+
 /** Use on every route that reads or changes a company's data. Runs after SessionGuard. */
 @Injectable()
 export class CompanyGuard implements CanActivate {

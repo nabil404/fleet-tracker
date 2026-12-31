@@ -14,6 +14,10 @@ const valid = {
   GPS_GATEWAY_PUBLIC_URL: 'https://gps.example',
   BULL_BOARD_USERNAME: 'admin',
   BULL_BOARD_PASSWORD: 'short',
+  STORAGE_ENDPOINT: 'http://127.0.0.1:9000',
+  STORAGE_BUCKET: 'tracker',
+  STORAGE_ACCESS_KEY_ID: 'key',
+  STORAGE_SECRET_ACCESS_KEY: 'secret',
 };
 
 describe('loadConfig', () => {
@@ -57,5 +61,10 @@ describe('loadConfig', () => {
 
   it('uses port 3000 by default', () => {
     expect(loadConfig(valid).apiPort).toBe(3000);
+  });
+
+  it('refuses a time zone that does not exist', () => {
+    const load = () => loadConfig({ ...valid, BUSINESS_TIME_ZONE: 'Asia/Nowhere' });
+    expect(load).toThrow(/BUSINESS_TIME_ZONE/);
   });
 });

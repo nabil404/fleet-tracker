@@ -45,5 +45,5 @@ export type TrackerEvent =
   /** Only the latest renewal is kept. */
   | { type: 'numberRenewed'; at: string };
 
-/** GET /api/v1/vehicles has a Page of these. */
+/** Names a vehicle. `name` is its ID on screen, such as TRK-1042. FleetVehicle has the rest. */
 export type Vehicle = { id: string; name: string };

@@ -19,4 +19,13 @@ export const testConfig: AppConfig = {
   traccarToken: 'unused',
   gpsGatewayPublicUrl: 'https://gps.example',
   bullBoardLogin: { username: 'unused', password: 'unused' },
+  // The storage container in compose.yaml. Fixed here, so that tests never reach a real bucket.
+  storage: {
+    endpoint: 'http://127.0.0.1:9000',
+    region: 'auto',
+    bucket: 'tracker-test',
+    accessKeyId: 'tracker-dev',
+    secretAccessKey: 'tracker-dev-secret',
+  },
+  timeZone: 'Asia/Dhaka',
 };

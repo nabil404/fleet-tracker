@@ -1,6 +1,15 @@
+import { randomInt } from 'node:crypto';
 import { sql, type SQL } from 'drizzle-orm';
 import { createDatabase, type Database } from '@/db/database';
-import { organization, telemetry, trackerAssignments, trackers, vehicles } from '@/db/schema';
+import {
+  depots,
+  drivers,
+  organization,
+  telemetry,
+  trackerAssignments,
+  trackers,
+  vehicles,
+} from '@/db/schema';
 import { withCompany } from '@/db/with-company';
 
 export const COMPANY = 'test-company';
@@ -79,6 +88,31 @@ export const seedTracker = (
       .values({ companyId, uniqueId, kind: 'phone' })
       .returning();
     return id;
+  });
+
+/** Adds a driver, and a depot named after them. */
+export const seedDriver = (
+  db: Database,
+  { name = 'Karim Uddin', companyId = COMPANY }: { name?: string; companyId?: string } = {},
+): Promise<{ driverId: string; depotId: string }> =>
+  withCompany(db, companyId, async (tx) => {
+    const [depot] = await tx
+      .insert(depots)
+      .values({ companyId, name: `Depot of ${name}` })
+      .returning();
+    const [driver] = await tx
+      .insert(drivers)
+      .values({
+        companyId,
+        name,
+        phoneNumber: String(randomInt(1_000_000, 10_000_000)),
+        depotId: depot.id,
+        licenseType: 'heavy',
+        licenseNumber: 'DL-1',
+        licenseExpiresOn: '2030-01-01',
+      })
+      .returning();
+    return { driverId: driver.id, depotId: depot.id };
   });
 
 /** Gives a tracker to a new vehicle in another company, from a moment on. */

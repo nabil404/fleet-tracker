@@ -5,10 +5,13 @@
   "type": "module",
   "exports": {
     "./company": { "types": "./company.d.ts" },
+    "./depots": { "types": "./depots.d.ts" },
+    "./drivers": { "types": "./drivers.d.ts" },
     "./errors": { "types": "./errors.d.ts" },
     "./pagination": { "types": "./pagination.d.ts" },
     "./password": { "types": "./password.d.ts", "default": "./password.js" },
     "./realtime": { "types": "./realtime.d.ts" },
-    "./trackers": { "types": "./trackers.d.ts" }
+    "./trackers": { "types": "./trackers.d.ts" },
+    "./vehicles": { "types": "./vehicles.d.ts" }
   }
 }

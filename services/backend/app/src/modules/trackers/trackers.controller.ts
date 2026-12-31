@@ -18,11 +18,12 @@ import type { Tracker, TrackerEvent, TrackerList, TrackerSetup } from '@tracker/
 import { z } from 'zod';
 import { ApiErrorResponse } from '@/common/errors/api-error-response.decorator';
 import { parseInput } from '@/common/errors/parse-input';
+import { phoneNumberSchema } from '@/common/phone-number';
 import { flag, pageQuery, pageSchema, searchText } from '@/common/pagination/pagination';
 import { SESSION_SCHEME } from '@/openapi';
-import { AllowRoles, CompanyGuard, CurrentCompany } from '../company/company.guard';
+import { AllowRoles, CompanyGuard, CurrentCompany, MANAGERS } from '../company/company.guard';
 import type { ActiveCompany } from '../company/memberships';
-import { vehicleSchema } from '../vehicles/vehicles.controller';
+import { vehicleSchema } from '../vehicles/vehicle.schema';
 import { TRACKER_STATUSES } from './tracker-status';
 import { TrackersService } from './trackers.service';
 
@@ -97,16 +98,9 @@ const historySchema = pageSchema(
   ]),
 ).meta({ id: 'TrackerHistory' }) satisfies z.ZodType<Page<TrackerEvent>>;
 
-const phoneNumber = z
-  .string()
-  .trim()
-  .max(30)
-  .regex(/^\+?(?:[ ().-]*\d){3,20}$/)
-  .describe('3 to 20 digits. Spaces, dots, hyphens and brackets are allowed.');
-
-const newTrackerSchema = z.object({ phoneNumber }).meta({ id: 'NewTracker' });
+const newTrackerSchema = z.object({ phoneNumber: phoneNumberSchema }).meta({ id: 'NewTracker' });
 const changesSchema = z
-  .object({ phoneNumber: phoneNumber.optional(), faulty: z.boolean().optional() })
+  .object({ phoneNumber: phoneNumberSchema.optional(), faulty: z.boolean().optional() })
   .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
     error: 'Nothing to change',
   })
@@ -137,7 +131,7 @@ const Id = () => Param('id', ParseUUIDPipe);
 @Controller('trackers')
 @UseGuards(CompanyGuard)
 // A tracker number works like a key, so viewers must not read it either.
-@AllowRoles(['owner', 'dispatcher'])
+@AllowRoles(MANAGERS)
 // The schemas in @Body and @Query only document the input. parseInput() validates it.
 export class TrackersController {
   constructor(private readonly trackers: TrackersService) {}

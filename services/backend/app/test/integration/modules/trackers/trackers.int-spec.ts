@@ -351,7 +351,7 @@ describe('the vehicle of a tracker', () => {
     const second = await addVehicle('Truck 2');
     const first = await addVehicle('Truck 1');
     await addVehicle('Truck of B', COMPANY_B);
-    expect((await owner.get('/vehicles')).body).toEqual({
+    expect((await owner.get('/vehicles')).body).toMatchObject({
       data: [
         { id: first, name: 'Truck 1' },
         { id: second, name: 'Truck 2' },

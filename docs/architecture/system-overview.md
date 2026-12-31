@@ -3,7 +3,7 @@
 This page describes the system as built today. The diagram also shows parts that are not built yet:
 
 - **Planned for the demo**, tagged "Planned": simulated vehicles, shipments, alerts by email, and the customer tracking link.
-- **Later**, with a dashed outline: vehicle trackers, partner providers, the driver app and file storage.
+- **Later**, with a dashed outline: vehicle trackers, partner providers and the driver app.
 
 ![System architecture, including planned parts](architecture.drawio.png)
 
@@ -32,7 +32,7 @@ The worker also runs catch-up, which asks Traccar's API for reports the backend 
 | Process | Entry point | Work | When Redis is down |
 | --- | --- | --- | --- |
 | API | `src/main-api.ts` | `POST /api/v1/telemetry`, login and invitations, the `/realtime` WebSocket, and Bull Board at `/queues` | Fails fast, so Traccar retries |
-| Worker | `src/main-worker.ts` | The `telemetry` and `catchup` queues, and the catch-up timers | Waits for Redis to return |
+| Worker | `src/main-worker.ts` | The `telemetry`, `catchup` and `file-cleanup` queues, and their timers | Waits for Redis to return |
 
 ## Login and companies
 
@@ -53,6 +53,32 @@ A request passes three checks:
 | `POST /api/v1/invitations/:token/accept` | Joins the company, and creates the account if needed |
 
 The API sends mail through `SMTP_URL`. In development, Mailpit catches it.
+
+## Vehicles, drivers and files
+
+The routes are in the [OpenAPI description](../contracts/openapi.json). Who may use them is in [Roles and company separation](../specs/004-rbac-tenancy.md).
+
+- **Assignments:** a driver keeps a vehicle and shift, day or night, until someone changes it. The history comes from the same rows.
+- **Status:** worked out in SQL when it is read, from the maintenance, the tracker's last signal and the newest position. The first rule that fits wins:
+
+  | Status | When |
+  | --- | --- |
+  | `inMaintenance` | The vehicle is in the workshop |
+  | `notConnected` | It has no tracker, or the tracker has sent nothing yet |
+  | `offline` | The tracker has sent nothing for 15 minutes, or is marked as faulty |
+  | `active` | Its newest position is moving, and no older than 15 minutes |
+  | `idle` | The engine is on. If the tracker does not report the engine, the vehicle moved in the last 30 minutes |
+  | `parked` | Anything else |
+
+- **Expiry:** a paper or license is expiring from 30 days before its date. `BUSINESS_TIME_ZONE` decides when a day starts.
+- **Removing** a vehicle or driver keeps the row, frees who and what was on it, and can be undone.
+
+Photos and scans go through the API to a storage service with an S3 API. The reasons are in [ADR-004](adrs/ADR-004-s3-api-for-files.md).
+
+1. The API checks the content of the file, not its name. It draws images again as WebP, which removes the place a photo was taken. A PDF is allowed for papers only, and stays as it is.
+2. It adds a row to `files`, stores the file, then points the driver or paper to it.
+3. A download checks the session, company and role each time, then streams the file.
+4. Every hour the worker deletes files older than an hour that nothing points to.
 
 ## WebSocket
 
@@ -83,7 +109,13 @@ Two roles use the backend's server. `app_owner` owns the tables and runs migrati
 
 | Table | Contents |
 | --- | --- |
-| `vehicles` | A company's vehicles |
+| `vehicles` | A company's vehicles. `name` is the ID on screen, such as TRK-1042. A removed vehicle keeps its row, with `removed_at`. |
+| `vehicle_papers` | When each paper of a vehicle expires, and its scan |
+| `vehicle_maintenance` | Each time in the workshop. The vehicle is there now when `ended_at` is empty. |
+| `drivers` | People who drive, with their license and photo. A removed driver keeps the row, with `removed_at`. |
+| `driver_assignments` | Who drove which vehicle on which shift, and when. Neither a driver nor a vehicle's shift can have overlapping assignments. |
+| `depots` | Where vehicles and drivers belong |
+| `files` | The type and size of each stored file. The file itself is in the storage. |
 | `trackers` | Devices, each with the `unique_id` that Traccar knows, its `kind` (phone, vehicle tracker or simulator), its phone number and its last signal. A removed tracker keeps its row, with `removed_at`. |
 | `tracker_assignments` | Which vehicle a tracker was on, and when. Neither a tracker nor a vehicle can have overlapping assignments. |
 | `telemetry` | Every report, with its `source`. The location is empty when the device had no GPS fix. Unique by tracker, time, and whether it has a location. |
@@ -109,4 +141,5 @@ The definitions are in `services/backend/app/src/db/schema.ts` and `auth-schema.
 - [ADR-001: PostGIS without TimescaleDB](adrs/ADR-001-timescaledb-vs-postgis.md)
 - [ADR-002: One adapter for each position source](adrs/ADR-002-source-adapters.md)
 - [ADR-003: Better Auth and row-level security](adrs/ADR-003-login-and-company-separation.md)
+- [ADR-004: The S3 API for files](adrs/ADR-004-s3-api-for-files.md)
 - [OpenAPI description](../contracts/openapi.json), generated from the code

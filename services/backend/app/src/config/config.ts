@@ -24,6 +24,15 @@ const schema = z.object({
   // HTTP Basic ends the username at the first colon.
   BULL_BOARD_USERNAME: z.string().regex(/^[^:]+$/, 'must not be empty or contain a colon'),
   BULL_BOARD_PASSWORD: z.string().min(1),
+  // Any service with an S3 API, such as Cloudflare R2.
+  STORAGE_ENDPOINT: z.url(),
+  // R2 expects "auto". AWS needs the bucket's own region.
+  STORAGE_REGION: z.string().min(1).default('auto'),
+  STORAGE_BUCKET: z.string().min(1),
+  STORAGE_ACCESS_KEY_ID: z.string().min(1),
+  STORAGE_SECRET_ACCESS_KEY: z.string().min(1),
+  // Decides when a day starts, so when a paper or a license expires.
+  BUSINESS_TIME_ZONE: z.string().refine(isTimeZone, 'is not a time zone').default('Asia/Dhaka'),
 });
 
 export type AppConfig = ReturnType<typeof loadConfig>;
@@ -58,5 +67,22 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
       username: values.BULL_BOARD_USERNAME,
       password: values.BULL_BOARD_PASSWORD,
     },
+    storage: {
+      endpoint: values.STORAGE_ENDPOINT,
+      region: values.STORAGE_REGION,
+      bucket: values.STORAGE_BUCKET,
+      accessKeyId: values.STORAGE_ACCESS_KEY_ID,
+      secretAccessKey: values.STORAGE_SECRET_ACCESS_KEY,
+    },
+    timeZone: values.BUSINESS_TIME_ZONE,
   };
+}
+
+function isTimeZone(name: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
 }

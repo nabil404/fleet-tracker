@@ -22,12 +22,14 @@
     "company:create": "node --import ./dist/load-env.js dist/cli/company-create.js",
     "company:invite": "node --import ./dist/load-env.js dist/cli/company-invite.js",
     "two-step:enable": "node --import ./dist/load-env.js dist/cli/two-step-enable.js",
+    "storage:create-bucket": "node --import ./dist/load-env.js dist/cli/storage-create-bucket.js",
     "db:auth-schema": "pnpm dlx @better-auth/cli@1.4.21 generate --yes --config src/modules/auth/auth.cli.ts --output src/db/auth-schema.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --import ./dist/load-env.js dist/db/migrate.js",
     "db:seed": "node --import ./dist/load-env.js dist/db/seed.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1199.0",
     "@better-auth/drizzle-adapter": "1.7.32",
     "@bull-board/api": "^9.15.1",
     "@bull-board/express": "^9.15.1",
@@ -49,6 +51,7 @@
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
+    "sharp": "^0.35.6",
     "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
@@ -59,6 +62,7 @@
     "@swc/cli": "^0.8.2",
     "@swc/core": "^1.16.32",
     "@types/express": "^5.0.0",
+    "@types/multer": "^2.3.0",
     "@types/node": "^24.0.0",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
