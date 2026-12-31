@@ -1,6 +1,6 @@
 # 004: Roles and company separation
 
-Status: login, roles and company separation are built. The rules for shipments, geofences, vehicle management and drivers are not, because those features do not exist yet.
+Status: login, roles, company separation and tracker management are built. The rules for shipments, geofences, vehicle management and drivers are not, because those features do not exist yet.
 
 How the parts fit together is in the [system overview](../architecture/system-overview.md#login-and-companies). The reasons are in [ADR-003](../architecture/adrs/ADR-003-login-and-company-separation.md).
 
@@ -32,7 +32,9 @@ How the parts fit together is in the [system overview](../architecture/system-ov
 
 ## Access rules
 
-"Decided" rules come from the development plan. "Proposed" rules are still to confirm.
+"Decided" rules come from the development plan or were confirmed later. "Proposed" rules are still to confirm.
+
+A viewer cannot see trackers at all, because a tracker number works like a key: whoever has it can send positions.
 
 | Action | Owner | Dispatcher | Viewer | Basis | Built |
 |---|---|---|---|---|---|
@@ -40,7 +42,8 @@ How the parts fit together is in the [system overview](../architecture/system-ov
 | Invite users and change roles | Yes | No | No | Proposed | API only |
 | See another company's data | No | No | No | Decided | Yes |
 | Create a shipment | Yes | Yes | No | Viewer decided, others proposed | No |
-| Manage vehicles and tracker assignments | Yes | Yes | No | Proposed | No |
+| See and manage trackers, and link them to vehicles | Yes | Yes | No | Decided | API only |
+| Manage vehicles | Yes | Yes | No | Proposed | No |
 | Manage geofences | Yes | Yes | No | Proposed | No |
 
 ## Drivers
@@ -57,6 +60,7 @@ Two companies, checked in `services/backend/app/test/integration/`:
 
 - `db/company-isolation.int-spec.ts`: company A cannot read, change or link company B's rows. It also fails when a new table has a `company_id` but no policy.
 - `modules/realtime/realtime-gateway.int-spec.ts`: the live map shows only the person's own company.
+- `modules/trackers/trackers.int-spec.ts`: a viewer is refused on every tracker route, and IDs from the other company are not found.
 - `modules/company/` and `modules/auth/`: invitations, sign-in, lockout, reset, idle sessions and two-step sign-in.
 
-No REST route returns vehicles yet. When one does, test it with an ID from the other company.
+Test each new route with an ID from the other company.

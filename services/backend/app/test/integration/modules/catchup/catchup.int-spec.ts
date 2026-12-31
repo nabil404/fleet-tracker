@@ -26,6 +26,9 @@ const source: TelemetrySource = {
     if (found instanceof Error) throw found;
     return found;
   },
+  register: () => {
+    throw new Error('Catch-up does not register');
+  },
 };
 const catchup = new CatchupService(source, store, queue);
 

@@ -67,11 +67,27 @@ export class Browser {
     return this.send('post', path, body);
   }
 
+  put(path: string, body: object = {}): Promise<Response> {
+    return this.send('put', path, body);
+  }
+
+  patch(path: string, body: object = {}): Promise<Response> {
+    return this.send('patch', path, body);
+  }
+
+  delete(path: string): Promise<Response> {
+    return this.send('delete', path);
+  }
+
   signIn(email: string, password = PASSWORD, rememberMe = true): Promise<Response> {
     return this.post('/auth/sign-in/email', { email, password, rememberMe });
   }
 
-  private async send(method: 'get' | 'post', path: string, body?: object): Promise<Response> {
+  private async send(
+    method: 'get' | 'post' | 'put' | 'patch' | 'delete',
+    path: string,
+    body?: object,
+  ): Promise<Response> {
     const call = request(this.app.getHttpServer())
       [method](`/api/v1${path}`)
       .set('Origin', testConfig.webOrigins[0]);

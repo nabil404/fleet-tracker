@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { PublicVehicle } from '@tracker/types/realtime';
-import { and, eq, gte, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, eq, gte, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { DB, type Database } from '@/db/database';
-import { telemetry, vehicleLatestPositions, vehicles } from '@/db/schema';
+import { telemetry, trackers, vehicleLatestPositions, vehicles } from '@/db/schema';
 import { withCompany } from '@/db/with-company';
 import type { TrackerTelemetry } from '../sources/dto/tracker-telemetry.dto';
 
@@ -10,6 +10,9 @@ import type { TrackerTelemetry } from '../sources/dto/tracker-telemetry.dto';
 export type VehiclePosition = PublicVehicle & { companyId: string };
 
 export type SaveResult =
+  /** No tracker in use has this identifier. */
+  | { outcome: 'unregistered' }
+  /** The tracker was on no vehicle at the time. Only its last signal is kept. */
   | { outcome: 'unassigned' }
   | {
       outcome: 'saved' | 'duplicate';
@@ -28,8 +31,9 @@ export class TelemetryStore {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   async save(report: TrackerTelemetry): Promise<SaveResult> {
+    const registered = await this.recordSignal(report);
     const assignment = await this.assignmentAt(report.trackerUniqueId, report.recordedAt);
-    if (!assignment) return { outcome: 'unassigned' };
+    if (!assignment) return { outcome: registered ? 'unassigned' : 'unregistered' };
 
     return withCompany(this.db, assignment.companyId, async (tx) => {
       const { location } = report;
@@ -141,6 +145,36 @@ export class TelemetryStore {
       for (const row of rows) keys.add(reportKey(row));
     }
     return keys;
+  }
+
+  /** Keeps a tracker's newest report, even on no vehicle. False when it is not registered. */
+  private async recordSignal(report: TrackerTelemetry): Promise<boolean> {
+    const { trackerUniqueId, recordedAt, location, batteryPercent } = report;
+    const { rows } = await this.db.execute<{ companyId: string; trackerId: string }>(
+      sql`select company_id as "companyId", tracker_id as "trackerId"
+          from app_registered_tracker(${trackerUniqueId})`,
+    );
+    const tracker = rows.at(0);
+    if (!tracker) return false;
+    await withCompany(this.db, tracker.companyId, (tx) =>
+      tx
+        .update(trackers)
+        .set({
+          lastSignalAt: recordedAt,
+          lastLocation: location && { x: location.longitude, y: location.latitude },
+          lastBatteryPercent: batteryPercent,
+        })
+        .where(
+          and(
+            eq(trackers.companyId, tracker.companyId),
+            eq(trackers.id, tracker.trackerId),
+            // The number can be renewed meanwhile. The new one has not been heard from.
+            eq(trackers.uniqueId, trackerUniqueId),
+            or(isNull(trackers.lastSignalAt), lt(trackers.lastSignalAt, recordedAt)),
+          ),
+        ),
+    );
+    return true;
   }
 
   private async assignmentAt(trackerUniqueId: string, time: Date) {

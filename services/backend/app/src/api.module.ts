@@ -13,6 +13,8 @@ import { RealtimeEvents } from './modules/realtime/realtime-events';
 import { RealtimeGateway } from './modules/realtime/realtime.gateway';
 import { TelemetryStore } from './modules/telemetry/telemetry-store';
 import { TelemetryController } from './modules/sources/telemetry.controller';
+import { TrackersModule } from './modules/trackers/trackers.module';
+import { VehiclesModule } from './modules/vehicles/vehicles.module';
 import { SourcesModule } from './modules/sources/sources.module';
 
 @Module({
@@ -30,6 +32,8 @@ import { SourcesModule } from './modules/sources/sources.module';
     // Only for Bull Board. The worker fills and runs this queue.
     BullModule.registerQueue({ name: CATCHUP_QUEUE }),
     SourcesModule,
+    TrackersModule,
+    VehiclesModule,
   ],
   controllers: [TelemetryController, SessionController],
   providers: [

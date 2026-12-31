@@ -48,7 +48,9 @@ The API logs a warning, answers 202 and queues nothing when the report's time is
 
 Catch-up leaves out the same reports, without a warning.
 
-The worker logs a warning and finishes the job when the tracker is not registered, or had no assignment at the time of the report.
+The worker logs a warning and finishes the job when the tracker is not registered or was removed.
+
+When the tracker was on no vehicle at the time of the report, the worker keeps only the tracker's last signal: the time, the location and the battery level, in `trackers`. Nothing goes into `telemetry`. This is how the app sees the first signal of a new phone before it is on a vehicle.
 
 A job that fails for another reason, such as a lost database connection, gets 5 attempts in total. The wait starts at 1 second and doubles each time.
 
@@ -87,8 +89,16 @@ Catch-up asks Traccar's API for positions and queues the ones that are not saved
 
 Catch-up needs `TRACCAR_TOKEN`. It covers only trackers that are assigned at the time of the run. It asks for one hour at a time and gives up on a request after 10 seconds. If one tracker fails, it continues with the others.
 
+## Trackers
+
+- The API makes each tracker's number, which is its `unique_id`, and adds it to Traccar before anyone sees it. Traccar keeps refusing a number that a phone used before it was added.
+- A renewed number is a new device in Traccar. The old device stays there, but reports with its number are skipped from that moment.
+- The API works out a tracker's status when it is asked. `offline` means that the last report is more than 15 minutes old. A parked phone reports every 5 minutes.
+- A vehicle gets only the reports from after the tracker was linked to it. A parked vehicle can therefore take 5 minutes to appear on the map.
+
 ## Known limits
 
+- Reports that were missed under an old number are not recovered after a renewal, because catch-up asks for the new number.
 - Traccar searches its history by the last GPS time. Catch-up misses a report without a location when the last GPS fix is older than the time it looks back.
 - Battery level is saved but not shown on the map.
 - An outage longer than 24 hours leaves a gap in the history.

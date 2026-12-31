@@ -18,13 +18,13 @@ export class TelemetryProcessor extends WorkerHost {
 
   async process(job: Job<TelemetryJob>): Promise<void> {
     const saved = await this.store.save(fromTelemetryJob(job.data));
-    if (saved.outcome === 'unassigned') {
+    if (saved.outcome === 'unregistered') {
       const tracker = job.data.trackerUniqueId.slice(-4);
-      this.logger.warn(`Skipped a report from tracker …${tracker}: unassigned`);
+      this.logger.warn(`Skipped a report from tracker …${tracker}: not registered`);
       return;
     }
 
     // Includes duplicates: an earlier attempt may have saved without publishing.
-    if (saved.latest) await this.realtime.publish(saved.latest);
+    if (saved.outcome !== 'unassigned' && saved.latest) await this.realtime.publish(saved.latest);
   }
 }

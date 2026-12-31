@@ -55,7 +55,7 @@ export async function seedVehicle(
       .returning();
     const [tracker] = await tx
       .insert(trackers)
-      .values({ companyId, uniqueId: options.uniqueId, name: options.uniqueId, kind: 'phone' })
+      .values({ companyId, uniqueId: options.uniqueId, kind: 'phone' })
       .returning();
     await tx.insert(trackerAssignments).values({
       companyId,
@@ -67,6 +67,19 @@ export async function seedVehicle(
     return { vehicleId: vehicle.id, trackerId: tracker.id };
   });
 }
+
+/** Adds a tracker that is on no vehicle. */
+export const seedTracker = (
+  db: Database,
+  { uniqueId, companyId = COMPANY }: { uniqueId: string; companyId?: string },
+): Promise<string> =>
+  withCompany(db, companyId, async (tx) => {
+    const [{ id }] = await tx
+      .insert(trackers)
+      .values({ companyId, uniqueId, kind: 'phone' })
+      .returning();
+    return id;
+  });
 
 /** Gives a tracker to a new vehicle in another company, from a moment on. */
 export async function moveTracker(

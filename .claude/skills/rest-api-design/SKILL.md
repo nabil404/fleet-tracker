@@ -94,8 +94,8 @@ Detailed implementations in the `references/` directory:
 These facts override the generic guidance above and in `references/`.
 
 - **What exists:** `POST /api/v1/telemetry`, which only Traccar calls, Better Auth at
-  `/api/v1/auth`, `/me`, `/session/activity` and `/invitations/:token`. Routes for
-  vehicles and shipments are not built yet.
+  `/api/v1/auth`, `/me`, `/session/activity`, `/invitations/:token`, `/trackers` and
+  `GET /vehicles`. Routes for managing vehicles and for shipments are not built yet.
 - **Traccar calls `POST /api/v1/telemetry`.** The path is also in `FORWARD_URL` in
   `services/gps-gateway/compose.yaml`, so change the two together. Its status codes decide whether Traccar
   sends a report again; `docs/specs/001-gps-ingestion.md` has the rules.
@@ -116,9 +116,12 @@ These facts override the generic guidance above and in `references/`.
      `.meta({ id })`, and use `.describe()` where a name is not enough.
   3. Add `@ApiErrorResponse(status, description)` for each error the handler returns.
   4. Run `pnpm --filter backend openapi:generate` and review the diff.
+- **Lists:** every list comes in pages, with `?page=2&limit=20`. See the top of
+  [Response Formats](references/response-formats.md).
 - **Validation:** Zod, at the edge of the system. An invalid payload gets a 400,
   not a 422. `@Body({ schema })` alone only documents, because no global validation
-  pipe is set up, so the route must also parse the body.
+  pipe is set up, so the route must also
+  call `parseInput(schema, body)`, for `@Query` too.
 - **Errors:** every new route returns the `{ error: { code, message, params } }`
   envelope, with a `fields` map for validation failures. Read **Error Response** in
   [Response Formats](references/response-formats.md) before you write one.
@@ -126,7 +129,7 @@ These facts override the generic guidance above and in `references/`.
   `IngestSecretGuard`. Every other route needs a session, which the global
   `SessionGuard` checks. `@AllowAnonymous()` opens a route. The roles are in
   `docs/specs/004-rbac-tenancy.md`.
-- **Company data:** add `CompanyGuard`, take the company from `@CurrentCompany()`,
+- **Company data:** add `CompanyGuard`, limit roles with `@AllowRoles`, take the company from `@CurrentCompany()`,
   never from the request, and query inside `withCompany()`.
 - **Live positions** go over the `/realtime` WebSocket, not REST. Its messages are
   in `packages/types/realtime.d.ts`.

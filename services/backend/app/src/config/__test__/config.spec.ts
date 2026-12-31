@@ -11,6 +11,7 @@ const valid = {
   WEB_ORIGINS: 'http://localhost:5173',
   TRACCAR_URL: 'http://127.0.0.1:8082',
   TRACCAR_TOKEN: 'token',
+  GPS_GATEWAY_PUBLIC_URL: 'https://gps.example',
   BULL_BOARD_USERNAME: 'admin',
   BULL_BOARD_PASSWORD: 'short',
 };

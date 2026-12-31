@@ -37,7 +37,7 @@ You need Docker, Node 22 and pnpm 11. To track a phone you also need ngrok, set 
 
 4. The GPS gateway runs Traccar, an open-source GPS tracking server. Open it at <http://localhost:8082> and register. The first account becomes the administrator.
 5. In Traccar, add a device whose identifier is `PHONE_DEVICE_ID` from `.env`.
-6. In your Traccar account settings, create a token and save it as `TRACCAR_TOKEN` in `.env`. Without it, positions missed during an outage are not recovered.
+6. In your Traccar account settings, create a token and save it as `TRACCAR_TOKEN` in `.env`. Without it, new trackers cannot be added, and positions missed during an outage are not recovered.
 7. Start Mailpit, which catches all mail in development, and create your account. Use the value of `DEMO_COMPANY_ID` as the slug:
 
    ```bash
@@ -118,6 +118,8 @@ pnpm --filter backend openapi:generate
 2. In the Traccar Client app, set the server address to `https://tracker-track.nabil-shahid.xyz`, and the device identifier to `PHONE_DEVICE_ID`.
 3. Allow location "Always", turn off battery optimisation for the app, and start tracking.
 4. Keep the Mac awake with `caffeinate -dims`.
+
+`POST /api/v1/trackers` adds another phone, and Traccar needs no change by hand. The setup code of each phone contains the address in `GPS_GATEWAY_PUBLIC_URL`.
 
 ## Open the map from another device
 

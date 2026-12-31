@@ -14,4 +14,7 @@ export interface TelemetrySource {
 
   /** Reads stored reports, for catch-up. Leaves out malformed and refused ones. */
   history(trackerUniqueId: string, from: Date, to: Date): Promise<TrackerTelemetry[]>;
+
+  /** Makes the source accept reports from a new tracker. Fails when it does not. */
+  register(trackerUniqueId: string): Promise<void>;
 }

@@ -68,3 +68,6 @@ pnpm test:int
 - [x] The live map never shows another company's vehicle. `test/integration/modules/realtime/realtime-gateway.int-spec.ts`
 - [x] A live map connection closes when the session ends or the person leaves the company. `test/integration/modules/realtime/realtime-gateway.int-spec.ts`
 - [x] A position from an unknown tracker is skipped and the queue continues. `test/integration/modules/telemetry/telemetry-processor.int-spec.ts`
+- [x] A tracker on no vehicle keeps its last signal, and nothing is saved in the history. `test/integration/modules/telemetry/telemetry-store.int-spec.ts`
+- [x] A tracker's number is renewed while a report under the old one is being saved. The new number still waits for its first signal. `test/integration/modules/telemetry/telemetry-store.int-spec.ts`
+- [x] A removed tracker keeps sending. Its reports are skipped, and the past ones stay. `test/integration/modules/trackers/trackers.int-spec.ts`

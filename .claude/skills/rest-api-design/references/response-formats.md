@@ -1,7 +1,17 @@
 # Response Formats
 
-The success and pagination shapes are generic examples. This repo has no route that
-uses them yet.
+The shapes in the next two sections are generic examples. This repo returns one
+resource as the plain object, without `data` or `meta`. A list is always a page:
+
+```json
+{ "data": [], "pagination": { "page": 1, "limit": 20, "total": 0 } }
+```
+
+The type is `Page` in `@tracker/types/pagination`. Build the schemas with `pageQuery` and
+`pageSchema` from `src/common/pagination/pagination.ts`. `limit` is 20 by default and at
+most 100. Order by something unique last, such as the ID, or rows can repeat or go
+missing between pages. The browser holds only one page, so search, filters and counts
+belong in the query. See `GET /trackers`.
 
 ## Success Response
 

@@ -70,15 +70,30 @@ export const trackers = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     companyId: companyId(),
+    // Works like a key: whoever has it can send positions. Called the number in the app.
     uniqueId: text('unique_id').notNull().unique(),
-    name: text('name').notNull(),
+    numberRenewedAt: time('number_renewed_at'),
+    phoneNumber: text('phone_number'),
     kind: trackerKind('kind').notNull(),
+    faulty: boolean('faulty').notNull().default(false),
+    // The newest report under the current unique_id, with or without a vehicle.
+    lastSignalAt: time('last_signal_at'),
+    lastLocation: geometry('last_location', { type: 'point', mode: 'xy', srid: 4326 }),
+    lastBatteryPercent: doublePrecision('last_battery_percent'),
     createdAt: time('created_at').notNull().defaultNow(),
+    // Removing keeps the row, because telemetry refers to it.
+    removedAt: time('removed_at'),
   },
-  (table) => [companyOnly('trackers_company', table.companyId), ownerLookup('trackers_lookup')],
+  (table) => [
+    uniqueIndex('trackers_company_phone')
+      .on(table.companyId, sql`regexp_replace(${table.phoneNumber}, '[^0-9]', '', 'g')`)
+      .where(sql`${table.removedAt} is null`),
+    companyOnly('trackers_company', table.companyId),
+    ownerLookup('trackers_lookup'),
+  ],
 );
 
-// A constraint in the migrations stops one tracker having overlapping assignments.
+// Constraints in the migrations stop a tracker, and a vehicle, having overlapping assignments.
 export const trackerAssignments = pgTable(
   'tracker_assignments',
   {

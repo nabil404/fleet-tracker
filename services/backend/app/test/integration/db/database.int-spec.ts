@@ -56,6 +56,18 @@ it('refuses two assignments of one tracker that overlap', async () => {
   });
 });
 
+it('refuses two trackers on one vehicle at the same time', async () => {
+  const { vehicleId } = await seedVehicle(db, { uniqueId: 'phone-1' });
+  const { trackerId } = await seedVehicle(db, {
+    uniqueId: 'phone-2',
+    endsAt: new Date('2026-12-02'),
+  });
+  const second = { companyId: COMPANY, trackerId, vehicleId, startsAt: new Date('2026-12-20') };
+  await expect(
+    withCompany(db, COMPANY, (tx) => tx.insert(trackerAssignments).values(second)),
+  ).rejects.toMatchObject({ cause: { code: '23P01' } });
+});
+
 it('connects as a user that owns no tables', async () => {
   const owned = await db.execute(
     sql`select 1 from pg_tables where schemaname = 'public' and tableowner = current_user`,

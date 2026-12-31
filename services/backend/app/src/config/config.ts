@@ -19,6 +19,8 @@ const schema = z.object({
     .pipe(z.array(z.url())),
   TRACCAR_URL: z.url(),
   TRACCAR_TOKEN: z.string().min(1),
+  // Where phones send their positions. It goes into the setup code of each tracker.
+  GPS_GATEWAY_PUBLIC_URL: z.url(),
   // HTTP Basic ends the username at the first colon.
   BULL_BOARD_USERNAME: z.string().regex(/^[^:]+$/, 'must not be empty or contain a colon'),
   BULL_BOARD_PASSWORD: z.string().min(1),
@@ -51,6 +53,7 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
     mailFrom: values.MAIL_FROM,
     traccarUrl: values.TRACCAR_URL,
     traccarToken: values.TRACCAR_TOKEN,
+    gpsGatewayPublicUrl: values.GPS_GATEWAY_PUBLIC_URL,
     bullBoardLogin: {
       username: values.BULL_BOARD_USERNAME,
       password: values.BULL_BOARD_PASSWORD,

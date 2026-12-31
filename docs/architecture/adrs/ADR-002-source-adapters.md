@@ -36,7 +36,7 @@ Paths are relative to `services/backend/app/src/modules/sources`. The queue is i
 
 - After a conversion bug, affected positions must be fetched again. Traccar keeps the originals. Catch-up queues only positions that are not saved, from the last 24 hours.
 - An adapter refuses bad positions itself, because each source marks them differently.
-- `TelemetrySource` has two methods: `parse` for reports a source pushes, and `history` for catch-up. It is based on Traccar alone. A partner that only pushes, or must be polled, may change it.
+- `TelemetrySource` has three methods: `parse` for reports a source pushes, `history` for catch-up, and `register` to add a tracker. It is based on Traccar alone. A partner that only pushes, or must be polled, may change it.
 - The token binds one adapter. That is enough while Traccar is the only source.
 
 ## Before the first partner

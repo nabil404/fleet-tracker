@@ -54,17 +54,35 @@ export class TraccarAdapter implements TelemetrySource {
     return found;
   }
 
+  async register(uniqueId: string): Promise<void> {
+    await this.request('/api/devices', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uniqueId, name: `Tracker ${uniqueId.slice(-4)}` }),
+    });
+  }
+
   private async get<T>(path: string, query: Record<string, string>): Promise<T[]> {
+    const search = new URLSearchParams(query).toString();
+    const response = await this.request(`${path}?${search}`);
+    return (await response.json()) as T[];
+  }
+
+  private async request(
+    path: string,
+    init: { method?: string; headers?: Record<string, string>; body?: string } = {},
+  ): Promise<Response> {
     const url = new URL(path, this.config.traccarUrl);
-    url.search = new URLSearchParams(query).toString();
     const response = await fetch(url, {
+      ...init,
       headers: {
+        ...init.headers,
         Accept: 'application/json',
         Authorization: `Bearer ${this.config.traccarToken}`,
       },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!response.ok) throw new Error(`Traccar answered ${response.status} for ${path}`);
-    return (await response.json()) as T[];
+    if (!response.ok) throw new Error(`Traccar answered ${response.status} for ${url.pathname}`);
+    return response;
   }
 }

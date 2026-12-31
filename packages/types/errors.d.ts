@@ -16,10 +16,18 @@ export type ErrorCode =
   | 'AUTH_CODE_EXPIRED'
   /** The person belongs to no company, or was removed from it. */
   | 'NO_ACTIVE_COMPANY'
+  /** The person's role in the company does not allow this. */
+  | 'ROLE_NOT_ALLOWED'
   /** An invitation that is wrong, used, cancelled or out of date. */
   | 'INVITATION_NOT_VALID'
   /** The invited email has an account, so its owner must sign in to accept. */
   | 'INVITATION_SIGN_IN_REQUIRED'
+  /** Another tracker has this phone number. Has `vehicleName` in `params` when it is on one. */
+  | 'TRACKER_PHONE_TAKEN'
+  /** A vehicle has one tracker at a time. */
+  | 'VEHICLE_HAS_TRACKER'
+  /** The GPS gateway did not accept a new tracker number. Nothing was saved. */
+  | 'GPS_GATEWAY_UNAVAILABLE'
   | `HTTP_${number}`;
 
 export type FieldErrorCode =

@@ -59,7 +59,7 @@ function connect({ origin = testConfig.webOrigins[0], browser = ana } = {}) {
 async function save(clock: string, uniqueId: string) {
   const fixTime = `2026-12-28T${clock}.000+00:00`;
   const saved = await app.get(TelemetryStore).save(trackerTelemetry({ fixTime }, uniqueId));
-  if (saved.outcome === 'unassigned' || !saved.latest) throw new Error('not the newest');
+  if (!('latest' in saved) || !saved.latest) throw new Error('not the newest');
   return saved.latest;
 }
 

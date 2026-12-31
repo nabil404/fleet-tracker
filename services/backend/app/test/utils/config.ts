@@ -17,5 +17,6 @@ export const testConfig: AppConfig = {
   mailFrom: 'Fleet Tracker <test@example.com>',
   traccarUrl: 'http://127.0.0.1:1',
   traccarToken: 'unused',
+  gpsGatewayPublicUrl: 'https://gps.example',
   bullBoardLogin: { username: 'unused', password: 'unused' },
 };

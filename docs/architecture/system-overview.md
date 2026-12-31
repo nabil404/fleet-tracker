@@ -19,7 +19,7 @@ Phone -> GPS gateway (Traccar, :5055) -> POST /api/v1/telemetry (API) -> convert
 
 1. The GPS gateway, which runs Traccar, receives the phone's location, stores it in its own database and forwards it to the API.
 2. The API checks the shared secret and the payload, converts the report to `TrackerTelemetry` and queues it. If it cannot queue the report, it answers with an error so that Traccar sends it again.
-3. The worker finds the vehicle that had the tracker at the GPS time, and saves it.
+3. The worker notes the tracker's last signal, finds the vehicle that had the tracker at the GPS time, and saves the report. Without a vehicle, only the last signal is kept.
 4. If the position is the vehicle's newest, the worker publishes it to Redis.
 5. The API sends it to every connected browser of that company.
 
@@ -84,14 +84,14 @@ Two roles use the backend's server. `app_owner` owns the tables and runs migrati
 | Table | Contents |
 | --- | --- |
 | `vehicles` | A company's vehicles |
-| `trackers` | Devices, each with the `unique_id` that Traccar knows and its `kind`: phone, vehicle tracker or simulator |
-| `tracker_assignments` | Which vehicle a tracker was on, and when. One tracker cannot have overlapping assignments. |
+| `trackers` | Devices, each with the `unique_id` that Traccar knows, its `kind` (phone, vehicle tracker or simulator), its phone number and its last signal. A removed tracker keeps its row, with `removed_at`. |
+| `tracker_assignments` | Which vehicle a tracker was on, and when. Neither a tracker nor a vehicle can have overlapping assignments. |
 | `telemetry` | Every report, with its `source`. The location is empty when the device had no GPS fix. Unique by tracker, time, and whether it has a location. |
 | `vehicle_latest_positions` | One row for each vehicle, pointing to its newest position |
 
 Each of these tables has a `company_id` and a row-level security policy that compares it with the company `withCompany()` set. With no company set, they return nothing. The policies are forced, so they apply to `app_owner` too.
 
-The worker starts from a tracker, not a company. Three database functions, `app_tracker_assignment`, `app_active_tracker_ids` and `app_tracker_companies`, answer only which company and vehicle a tracker belongs to.
+The worker starts from a tracker, not a company. Four database functions, `app_registered_tracker`, `app_tracker_assignment`, `app_active_tracker_ids` and `app_tracker_companies`, answer only which company and vehicle a tracker belongs to.
 
 The login tables have no policy, because they are read before the company is known:
 

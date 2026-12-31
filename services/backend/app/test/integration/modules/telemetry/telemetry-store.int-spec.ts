@@ -1,5 +1,5 @@
-import { sql } from 'drizzle-orm';
-import { telemetry } from '@/db/schema';
+import { sql, type SQL } from 'drizzle-orm';
+import { telemetry, trackers } from '@/db/schema';
 import { withCompany } from '@/db/with-company';
 import { TelemetryStore, reportKey } from '@/modules/telemetry/telemetry-store';
 import type { TrackerTelemetry } from '@/modules/sources/dto/tracker-telemetry.dto';
@@ -10,6 +10,7 @@ import {
   executeAs,
   moveTracker,
   resetDb,
+  seedTracker,
   seedVehicle,
   testDb,
 } from '@test/utils/database';
@@ -101,7 +102,7 @@ describe('save', () => {
   });
 
   it('skips a tracker that is not registered', async () => {
-    expect(await store.save(at('10:00:00'))).toEqual({ outcome: 'unassigned' });
+    expect(await store.save(at('10:00:00'))).toEqual({ outcome: 'unregistered' });
     expect(await countReports()).toBe(0);
   });
 
@@ -171,6 +172,69 @@ describe('save', () => {
       sql`select ST_X(location) as x, ST_Y(location) as y from telemetry`,
     );
     expect(result.rows).toEqual([{ x: 90.4125, y: 23.8103 }]);
+  });
+});
+
+describe('the last signal of a tracker', () => {
+  const signalOf = async (trackerId: string) => {
+    const [row] = await withCompany(db, COMPANY, (tx) =>
+      tx
+        .select({
+          at: trackers.lastSignalAt,
+          location: trackers.lastLocation,
+          batteryPercent: trackers.lastBatteryPercent,
+        })
+        .from(trackers)
+        .where(sql`${trackers.id} = ${trackerId}`),
+    );
+    return row;
+  };
+  const set = (trackerId: string, change: SQL) =>
+    executeAs(db, COMPANY, sql`update trackers set ${change} where id = ${trackerId}`);
+  const none = { at: null, location: null, batteryPercent: null };
+
+  it('is kept for a tracker without a vehicle', async () => {
+    const trackerId = await seedTracker(db, { uniqueId: 'phone-1' });
+    expect(await store.save(at('10:00:00'))).toEqual({ outcome: 'unassigned' });
+    expect(await signalOf(trackerId)).toEqual({
+      at: time('10:00:00'),
+      location: { x: 90.4125, y: 23.8103 },
+      batteryPercent: 70,
+    });
+    expect(await countReports()).toBe(0);
+  });
+
+  it('is the newest report, even without a location', async () => {
+    const { trackerId } = await seedVehicle(db, { uniqueId: 'phone-1' });
+    await store.save(at('10:00:00'));
+    await store.save(withoutFix('10:05:00'));
+    await store.save(at('09:00:00'));
+    expect(await signalOf(trackerId)).toMatchObject({ at: time('10:05:00'), location: null });
+  });
+
+  it('ignores a removed tracker', async () => {
+    const trackerId = await seedTracker(db, { uniqueId: 'phone-1' });
+    await set(trackerId, sql`removed_at = now()`);
+    expect(await store.save(at('10:00:00'))).toEqual({ outcome: 'unregistered' });
+    expect(await signalOf(trackerId)).toEqual(none);
+  });
+
+  // The save finds the tracker first, then waits for the renewal that holds the row.
+  it('ignores a report under a number that was renewed meanwhile', async () => {
+    const trackerId = await seedTracker(db, { uniqueId: 'phone-1' });
+    let saving: Promise<unknown> | undefined;
+    await withCompany(db, COMPANY, async (tx) => {
+      await tx.execute(sql`update trackers set unique_id = 'phone-2' where id = ${trackerId}`);
+      saving = store.save(at('10:00:00'));
+      await vi.waitFor(async () => {
+        const { rows } = await db.execute(
+          sql`select 1 from pg_locks where not granted and locktype = 'transactionid'`,
+        );
+        expect(rows).toHaveLength(1);
+      });
+    });
+    await saving;
+    expect(await signalOf(trackerId)).toEqual(none);
   });
 });
 

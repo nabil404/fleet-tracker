@@ -16,7 +16,7 @@ It covers the whole project. Each service has its own `CLAUDE.md` with its comma
 | `services/backend/` | NestJS API and worker, PostgreSQL and Redis. See [CLAUDE.md](services/backend/CLAUDE.md) |
 | `services/frontend/` | React and MapLibre live map. See [CLAUDE.md](services/frontend/CLAUDE.md) |
 | `services/gps-gateway/` | GPS gateway (Traccar), which receives positions, and its PostgreSQL server. See [CLAUDE.md](services/gps-gateway/CLAUDE.md) |
-| `packages/types/` | Types the backend and frontend share. `@tracker/types/realtime` has the WebSocket messages, `@tracker/types/errors` the REST error body, `@tracker/types/company` the roles and invitations, and `@tracker/types/password` the password rules |
+| `packages/types/` | Types the backend and frontend share. `@tracker/types/realtime` has the WebSocket messages, `@tracker/types/errors` the REST error body, `@tracker/types/company` the roles and invitations, `@tracker/types/trackers` the trackers and vehicles, `@tracker/types/pagination` the shape of every list, and `@tracker/types/password` the password rules |
 | `docs/` | Architecture, decision records, contracts and specs |
 | `compose.yaml` | Includes the backend and GPS gateway `compose.yaml` files and adds pgAdmin |
 | `.env` | All settings, with a section for each service |
@@ -27,7 +27,7 @@ How a position reaches the map:
 
 ```sh
 Phone -> GPS gateway (Traccar in Docker, :5055) -> POST /api/v1/telemetry (API) -> convert -> BullMQ "telemetry" queue
-  -> worker: find the vehicle, save once -> Redis pub/sub realtime:<companyId>
+  -> worker: note the last signal, find the vehicle, save once -> Redis pub/sub realtime:<companyId>
   -> WebSocket /realtime (API) -> React + MapLibre map
 ```
 

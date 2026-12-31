@@ -113,6 +113,27 @@ describe('TraccarAdapter', () => {
     expect(await new TraccarAdapter(config).history('phone-1', hoursBefore(1), to)).toEqual([]);
   });
 
+  it('adds a device', async () => {
+    const requests = fakeTraccar();
+    await new TraccarAdapter(config).register('1234567890123456');
+    expect(requests).toHaveLength(1);
+    const [{ url, init }] = requests;
+    expect([init.method, url.href]).toEqual(['POST', 'http://traccar.test/api/devices']);
+    expect(JSON.parse(init.body as string)).toEqual({
+      uniqueId: '1234567890123456',
+      name: 'Tracker 3456',
+    });
+    expect(Object.fromEntries(new Headers(init.headers))).toMatchObject({
+      authorization: 'Bearer secret-token',
+      'content-type': 'application/json',
+    });
+  });
+
+  it('fails when Traccar does not add the device', async () => {
+    vi.stubGlobal('fetch', async () => new Response('no', { status: 400 }));
+    await expect(new TraccarAdapter(config).register('1234567890123456')).rejects.toThrow(/400/);
+  });
+
   it('reports an error status', async () => {
     vi.stubGlobal('fetch', async () => new Response('no', { status: 401 }));
     await expect(new TraccarAdapter(config).history('phone-1', hoursBefore(1), to)).rejects.toThrow(

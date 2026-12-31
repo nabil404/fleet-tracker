@@ -18,7 +18,7 @@ try {
   await withCompany(db, companyId, async (tx) => {
     await tx
       .insert(trackers)
-      .values({ companyId, uniqueId, name: 'My phone', kind: 'phone' })
+      .values({ companyId, uniqueId, kind: 'phone' })
       .onConflictDoNothing({ target: trackers.uniqueId });
     const [tracker] = await tx.select().from(trackers).where(eq(trackers.uniqueId, uniqueId));
 
