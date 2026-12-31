@@ -96,7 +96,23 @@ pgAdmin is for development and only starts when you ask for it:
 docker compose --profile dev up -d pgadmin
 ```
 
-Open <http://localhost:5050> and sign in as `admin@example.com` with `PGADMIN_PASSWORD` from `.env`. Both servers are already listed. When you connect, enter `APP_OWNER_PASSWORD` for Backend or `TRACCAR_DB_PASSWORD` for GPS gateway.
+Open <http://localhost:5050> and sign in as `admin@example.com` with `PGADMIN_PASSWORD` from `.env`. The servers are already listed. When you connect, enter the password from `.env`:
+
+| Server | Password | What you see |
+| --- | --- | --- |
+| Backend | `APP_OWNER_PASSWORD` | One company. Tables with company data look empty until you choose it |
+| Backend (all companies) | `POSTGRES_PASSWORD` | Every company |
+| GPS gateway | `TRACCAR_DB_PASSWORD` | Traccar's own data |
+
+To choose a company in **Backend**, run this first in the same Query Tool tab, with the company's ID:
+
+```sql
+SELECT set_config('app.current_company', 'demo-company', false);
+```
+
+**Backend (all companies)** signs in as `postgres`, which can change or delete anything. Use it only to look. Never put that login in `DATABASE_URL`, because the app would stop keeping companies apart.
+
+pgAdmin reads this list only when its `pgadmin-data` volume is first created. If a server is missing from yours, add it with **Register > Server**. For **Backend (all companies)**, the host is `postgres`, the port `5432`, the maintenance database `tracker` and the username `postgres`.
 
 ## Browse the queues
 

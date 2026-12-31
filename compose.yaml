@@ -42,6 +42,15 @@ configs:
             "MaintenanceDB": "traccar",
             "Username": "traccar",
             "SSLMode": "prefer"
+          },
+          "3": {
+            "Name": "Backend (all companies)",
+            "Group": "Tracker",
+            "Host": "postgres",
+            "Port": 5432,
+            "MaintenanceDB": "tracker",
+            "Username": "postgres",
+            "SSLMode": "prefer"
           }
         }
       }
