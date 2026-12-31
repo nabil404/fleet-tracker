@@ -1,0 +1,16 @@
+.truck-body {
+  fill: var(--primary);
+  stroke: var(--map-ground);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.truck-windscreen {
+  fill: var(--primary-foreground);
+}
+.truck-ribs {
+  fill: none;
+  stroke: color-mix(in srgb, var(--primary) 80%, black);
+  stroke-width: 2;
+  stroke-linecap: round;
+}

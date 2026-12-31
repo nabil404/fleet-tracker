@@ -29,6 +29,7 @@ app/src/
 │   ├── api.ts           # REST calls. Throws ApiError
 │   ├── api-error.ts     # ApiError, with the error's code and params
 │   ├── toast.ts         # messages at the bottom of the screen
+│   ├── truck.ts         # the truck on the live map and the sign-in pages, with truck.css
 │   └── form.ts, format.ts, theme.ts
 ├── index.css            # Tailwind entry and design variables
 ├── router.ts            # createRouter and the QueryClient

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { TRUCK } from '@/lib/truck';
 import type { Stop } from '../lib/stops';
 
 export type RoutePanelProps = {
@@ -12,8 +13,9 @@ type Tone = 'accent' | 'success' | 'warning' | 'danger';
 type Point = readonly [number, number];
 type Segment = readonly [number, number, number, number];
 
-const tones: Record<Tone, { fill: string; ink: string; glyph: string }> = {
-  accent: { fill: 'var(--primary)', ink: 'var(--link)', glyph: 'M-4 2 L0 -4 L4 2' },
+/** Without a glyph, the marker is the truck from the live map. */
+const tones: Record<Tone, { fill: string; ink: string; glyph?: string }> = {
+  accent: { fill: 'var(--primary)', ink: 'var(--link)' },
   success: { fill: 'var(--success)', ink: 'var(--success-ink)', glyph: 'M-6 0 L-2 4 L6 -4' },
   warning: { fill: 'var(--warning)', ink: 'var(--warning-ink)', glyph: 'M-3 -5 V5 M3 -5 V5' },
   danger: { fill: 'var(--danger)', ink: 'var(--destructive)', glyph: 'M0 -6 V1 M0 6 V6.1' },
@@ -70,6 +72,14 @@ function routeTo(distance: number): Point[] {
   return [...WAY.slice(0, next), [px + (x - px) * part, py + (y - py) * part]];
 }
 
+/** The direction of travel at a distance, in degrees from north. */
+function headingAt(distance: number): number {
+  const next = LEGS.findIndex((leg) => leg > distance);
+  const end = next === -1 ? WAY.length - 1 : next;
+  const [[px, py], [x, y]] = [turn(WAY[end - 1]), turn(WAY[end])];
+  return Math.round((Math.atan2(x - px, py - y) * 180) / Math.PI);
+}
+
 /** How far along the route each stop is. */
 function distances(count: number): number[] {
   const middle = [LEGS[2] + 46, LEGS[6] + 90].slice(0, count - 2);
@@ -77,6 +87,16 @@ function distances(count: number): number[] {
 }
 
 const halo = { stroke: 'var(--map-ground)', strokeLinejoin: 'round', paintOrder: 'stroke' } as const;
+
+function Truck({ transform }: { transform: string }) {
+  return (
+    <g transform={transform}>
+      <path className="truck-body" d={TRUCK.body} />
+      <path className="truck-windscreen" d={TRUCK.windscreen} />
+      <path className="truck-ribs" d={TRUCK.ribs} />
+    </g>
+  );
+}
 
 export function RoutePanel({ stops, at, tone = 'accent', note: given }: RoutePanelProps) {
   const { t } = useTranslation('auth');
@@ -90,6 +110,7 @@ export function RoutePanel({ stops, at, tone = 'accent', note: given }: RoutePan
     return {
       now,
       past,
+      truck: now && !current.glyph,
       fill: now ? current.fill : past ? 'var(--primary)' : 'var(--map-ground)',
       stroke: now || past ? 'var(--map-ground)' : 'var(--input)',
       note: now ? note : past ? t('route.done') : i === at + 1 ? t('route.next') : '',
@@ -148,19 +169,25 @@ export function RoutePanel({ stops, at, tone = 'accent', note: given }: RoutePan
                   className="motion-safe:animate-pulse-stop"
                 />
               )}
-              <circle
-                r={stop.now ? 15 : stop.past ? 11 : 8}
-                fill={stop.fill}
-                stroke={stop.stroke}
-                strokeWidth="4"
-              />
-              {(stop.now || stop.past) && (
-                <path
-                  d={stop.now ? current.glyph : PAST_GLYPH}
-                  stroke="var(--primary-foreground)"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                />
+              {stop.truck ? (
+                <Truck transform={`rotate(${headingAt(marks[i])})`} />
+              ) : (
+                <>
+                  <circle
+                    r={stop.now ? 15 : stop.past ? 11 : 8}
+                    fill={stop.fill}
+                    stroke={stop.stroke}
+                    strokeWidth="4"
+                  />
+                  {(stop.now || stop.past) && (
+                    <path
+                      d={stop.now ? current.glyph : PAST_GLYPH}
+                      stroke="var(--primary-foreground)"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                  )}
+                </>
               )}
               <text
                 {...place}
@@ -211,12 +238,16 @@ export function RoutePanel({ stops, at, tone = 'accent', note: given }: RoutePan
           } as const;
           return (
             <g key={name} transform={`translate(${stripX(i)} 50)`}>
-              <circle
-                r={stop.now ? 10 : 7}
-                fill={stop.fill}
-                stroke={stop.stroke}
-                strokeWidth="3"
-              />
+              {stop.truck ? (
+                <Truck transform="rotate(90) scale(0.7)" />
+              ) : (
+                <circle
+                  r={stop.now ? 10 : 7}
+                  fill={stop.fill}
+                  stroke={stop.stroke}
+                  strokeWidth="3"
+                />
+              )}
               {stop.now && (
                 <>
                   <text {...place} y="36" className="row-title" fill="var(--foreground)">
