@@ -11,7 +11,7 @@ import { expiresSoon, expiryStatus } from '@/db/expiry';
 import { changeFleet, currentTime } from '@/db/fleet-change';
 import { depots, driverAssignments, drivers, phoneDigits, vehicles } from '@/db/schema';
 import { withCompany, type Transaction } from '@/db/with-company';
-import { requireDepot } from '../depots/depots.service';
+import { refuseRemovedDepot, requireDepot } from '../depots/depots.service';
 import { FilesService } from '../files/files.service';
 import { reassignDrivers, setDayVehicleOfDriver, unassignDrivers } from './driver-links';
 import type { DriverChanges, DriverQuery, NewDriver } from './driver.schema';
@@ -114,11 +114,12 @@ export class DriversService {
   /** Undoes remove(). The driver gets their vehicle back unless it has another driver now. */
   restore(companyId: string, id: string): Promise<Driver> {
     return changeFleet(this.db, companyId, async (tx) => {
-      const { removedAt, phoneNumber } = await requireDriver(tx, companyId, id, {
+      const { removedAt, phoneNumber, depotId } = await requireDriver(tx, companyId, id, {
         evenRemoved: true,
       });
       if (removedAt) {
         await refuseTakenPhone(tx, companyId, phoneNumber, id);
+        await refuseRemovedDepot(tx, companyId, depotId);
         await updateDriver(tx, id, { removedAt: null });
         await reassignDrivers(tx, { driverId: id }, removedAt);
       }

@@ -8,7 +8,7 @@ import { changeFleet } from '@/db/fleet-change';
 import { setDayVehicleOfDriver } from '@/modules/drivers/driver-links';
 import { testConfig } from '@test/utils/config';
 import { COMPANY, COMPANY_B, resetDb, testDb } from '@test/utils/database';
-import { Fleet, inDays, jpeg, UNKNOWN_ID } from '@test/utils/fleet';
+import { depotBody, Fleet, inDays, jpeg, UNKNOWN_ID } from '@test/utils/fleet';
 import { addPerson, Browser } from '@test/utils/people';
 import { startApi } from '@test/utils/start-api';
 
@@ -128,7 +128,7 @@ describe('the list', () => {
   });
 
   it('searches name, phone and vehicle, and filters by depot', async () => {
-    const { body: port } = await owner.post('/depots', { name: 'Port' });
+    const { body: port } = await owner.post('/depots', depotBody({ name: 'Port' }));
     const { id: vehicleId } = await fleet.addVehicle({ name: 'VAN-2003' });
     await fleet.addDriver({ name: 'Karim', phoneNumber: '555-0112', dayVehicleId: vehicleId });
     await fleet.addDriver({ name: 'Rahim', phoneNumber: '555-0999', depotId: port.id });

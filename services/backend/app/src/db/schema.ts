@@ -92,11 +92,17 @@ export const depots = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     companyId: companyId(),
     name: text('name').notNull(),
+    address: text('address').notNull(),
+    location: geometry('location', { type: 'point', mode: 'xy', srid: 4326 }).notNull(),
     createdAt: time('created_at').notNull().defaultNow(),
+    // Removing keeps the row, because removed vehicles and drivers refer to it.
+    removedAt: time('removed_at'),
   },
   (table) => [
     unique('depots_company_id_id').on(table.companyId, table.id),
-    uniqueIndex('depots_company_name').on(table.companyId, sql`lower(${table.name})`),
+    uniqueIndex('depots_company_name')
+      .on(table.companyId, sql`lower(${table.name})`)
+      .where(sql`${table.removedAt} is null`),
     companyOnly('depots_company', table.companyId),
   ],
 );

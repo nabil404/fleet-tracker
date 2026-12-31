@@ -64,6 +64,13 @@
       "when": 1798717480310,
       "tag": "0008_fleet_links",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798719679620,
+      "tag": "0009_depot_details",
+      "breakpoints": true
     }
   ]
 }

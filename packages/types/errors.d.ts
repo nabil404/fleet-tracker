@@ -35,6 +35,10 @@ export type ErrorCode =
   /** Has the other driver's `driverName` in `params`. */
   | 'DRIVER_PHONE_TAKEN'
   | 'DEPOT_NAME_TAKEN'
+  /** Vehicles or drivers belong to it. Has `vehicleCount` and `driverCount` in `params`. */
+  | 'DEPOT_IN_USE'
+  /** The depot of a removed vehicle or driver was removed too. Has `depotName` in `params`. */
+  | 'DEPOT_REMOVED'
   /** The vehicle has another driver on this shift. Has `driverName` in `params`. */
   | 'VEHICLE_HAS_DRIVER'
   /** A driver has one vehicle and shift at a time. Has `vehicleName` in `params`. */

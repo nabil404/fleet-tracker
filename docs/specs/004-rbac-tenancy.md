@@ -47,8 +47,8 @@ A viewer cannot see trackers at all, because a tracker number works like a key: 
 | Open scans of papers, and see phone and tracker numbers | Yes | Yes | No | Decided | API only |
 | Manage vehicles, their papers, drivers and maintenance | Yes | Yes | No | Decided | API only |
 | See and manage drivers | Yes | Yes | No | Decided | API only |
-| See depots | Yes | Yes | Yes | Proposed | API only |
-| Add and rename depots | Yes | Yes | No | Proposed | API only |
+| See depots, and how many vehicles and drivers each has | Yes | Yes | Yes | Proposed | API only |
+| Add, change, remove and restore depots | Yes | Yes | No | Proposed | API only |
 | Manage geofences | Yes | Yes | No | Proposed | No |
 
 ## Drivers

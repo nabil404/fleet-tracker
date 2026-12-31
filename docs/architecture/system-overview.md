@@ -72,6 +72,7 @@ The routes are in the [OpenAPI description](../contracts/openapi.json). Who may 
 
 - **Expiry:** a paper or license is expiring from 30 days before its date. `BUSINESS_TIME_ZONE` decides when a day starts.
 - **Removing** a vehicle or driver keeps the row, frees who and what was on it, and can be undone.
+- **Removing a depot** is refused while vehicles or drivers belong to it, and can be undone. A removed vehicle or driver cannot be restored while its depot is removed.
 
 Photos and scans go through the API to a storage service with an S3 API. The reasons are in [ADR-004](adrs/ADR-004-s3-api-for-files.md).
 
@@ -114,7 +115,7 @@ Two roles use the backend's server. `app_owner` owns the tables and runs migrati
 | `vehicle_maintenance` | Each time in the workshop. The vehicle is there now when `ended_at` is empty. |
 | `drivers` | People who drive, with their license and photo. A removed driver keeps the row, with `removed_at`. |
 | `driver_assignments` | Who drove which vehicle on which shift, and when. Neither a driver nor a vehicle's shift can have overlapping assignments. |
-| `depots` | Where vehicles and drivers belong |
+| `depots` | Where vehicles and drivers belong, with an address and a location. A removed depot keeps its row, with `removed_at`. |
 | `files` | The type and size of each stored file. The file itself is in the storage. |
 | `trackers` | Devices, each with the `unique_id` that Traccar knows, its `kind` (phone, vehicle tracker or simulator), its phone number and its last signal. A removed tracker keeps its row, with `removed_at`. |
 | `tracker_assignments` | Which vehicle a tracker was on, and when. Neither a tracker nor a vehicle can have overlapping assignments. |

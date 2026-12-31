@@ -49,6 +49,8 @@ export const errorResponseSchema = z
             'VEHICLE_PLATE_TAKEN',
             'DRIVER_PHONE_TAKEN',
             'DEPOT_NAME_TAKEN',
+            'DEPOT_IN_USE',
+            'DEPOT_REMOVED',
             'VEHICLE_HAS_DRIVER',
             'DRIVER_HAS_VEHICLE',
             'DRIVER_AWAY',

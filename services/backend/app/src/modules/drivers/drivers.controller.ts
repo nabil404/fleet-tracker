@@ -137,7 +137,7 @@ export class DriversController {
   })
   @ApiResponse({ status: 200, description: 'In use again.', standardSchema: driverSchema })
   @ApiErrorResponse(404, NOT_FOUND)
-  @ApiErrorResponse(409, `The code is ${PHONE_TAKEN}.`)
+  @ApiErrorResponse(409, `The code is ${PHONE_TAKEN}, or DEPOT_REMOVED, with depotName.`)
   restore(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<Driver> {
     return this.drivers.restore(company.id, id);
   }

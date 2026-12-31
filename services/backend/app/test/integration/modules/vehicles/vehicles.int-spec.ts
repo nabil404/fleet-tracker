@@ -12,7 +12,7 @@ import {
   seedVehicle,
   testDb,
 } from '@test/utils/database';
-import { Fleet, inDays, jpeg, UNKNOWN_ID } from '@test/utils/fleet';
+import { depotBody, Fleet, inDays, jpeg, UNKNOWN_ID } from '@test/utils/fleet';
 import { trackerTelemetry } from '@test/utils/payload';
 import { addPerson, Browser } from '@test/utils/people';
 import { startApi } from '@test/utils/start-api';
@@ -378,7 +378,7 @@ describe('the list', () => {
   it('searches ID, plate and drivers, and filters by type, depot and tracker', async () => {
     const { id: dayDriverId } = await fleet.addDriver({ name: 'Karim' });
     const { id: nightDriverId } = await fleet.addDriver({ name: 'Biplob' });
-    const { body: port } = await owner.post('/depots', { name: 'Port' });
+    const { body: port } = await owner.post('/depots', depotBody({ name: 'Port' }));
     await fleet.addVehicle({ name: 'TRK-1', plate: 'TA 11', dayDriverId, nightDriverId });
     await fleet.addVehicle({ name: 'VAN-2', plate: 'NA 17', type: 'coveredVan', depotId: port.id });
     await tracked('Tracked');

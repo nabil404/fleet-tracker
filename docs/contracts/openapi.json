@@ -292,6 +292,17 @@
               "minimum": 1,
               "maximum": 100
             }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Part of the name or the address.",
+            "schema": {
+              "description": "Part of the name or the address.",
+              "type": "string",
+              "maxLength": 100
+            }
           }
         ],
         "responses": {
@@ -354,7 +365,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DepotName"
+                "$ref": "#/components/schemas/NewDepot"
               }
             }
           }
@@ -365,7 +376,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Depot"
+                  "$ref": "#/components/schemas/DepotDetails"
                 }
               }
             }
@@ -423,9 +434,73 @@
       }
     },
     "/api/v1/depots/{id}": {
+      "get": {
+        "operationId": "getDepot",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The depot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no session. The code is AUTH_UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The code is ROLE_NOT_ALLOWED for a change by a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The company has no such depot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "One depot",
+        "tags": [
+          "Depots"
+        ]
+      },
       "patch": {
         "description": "Its vehicles and drivers show the new name.",
-        "operationId": "renameDepot",
+        "operationId": "updateDepot",
         "parameters": [
           {
             "name": "id",
@@ -441,18 +516,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DepotName"
+                "$ref": "#/components/schemas/DepotChanges"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Renamed.",
+            "description": "Changed.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Depot"
+                  "$ref": "#/components/schemas/DepotDetails"
                 }
               }
             }
@@ -513,7 +588,151 @@
             "session": []
           }
         ],
-        "summary": "Rename a depot",
+        "summary": "Change the name, address or location",
+        "tags": [
+          "Depots"
+        ]
+      },
+      "delete": {
+        "description": "Move its vehicles and drivers to another depot first.",
+        "operationId": "removeDepot",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed. It can be restored."
+          },
+          "401": {
+            "description": "There is no session. The code is AUTH_UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The code is ROLE_NOT_ALLOWED for a change by a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The company has no such depot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Vehicles or drivers belong to it. The code is DEPOT_IN_USE, with vehicleCount and driverCount in params.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Remove a depot",
+        "tags": [
+          "Depots"
+        ]
+      }
+    },
+    "/api/v1/depots/{id}/restore": {
+      "post": {
+        "operationId": "restoreDepot",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "In use again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DepotDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no session. The code is AUTH_UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The code is ROLE_NOT_ALLOWED for a change by a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The company has no such depot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another depot has this name. The code is DEPOT_NAME_TAKEN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Undo removing a depot",
         "tags": [
           "Depots"
         ]
@@ -1000,7 +1219,7 @@
             }
           },
           "409": {
-            "description": "The code is DRIVER_PHONE_TAKEN, with driverName in params.",
+            "description": "The code is DRIVER_PHONE_TAKEN, with driverName in params, or DEPOT_REMOVED, with depotName.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2903,7 +3122,7 @@
             }
           },
           "409": {
-            "description": "The code is VEHICLE_NAME_TAKEN or VEHICLE_PLATE_TAKEN, with vehicleName in params.",
+            "description": "The code is VEHICLE_NAME_TAKEN, VEHICLE_PLATE_TAKEN, with vehicleName in params, or DEPOT_REMOVED, with depotName.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3801,6 +4020,8 @@
                       "VEHICLE_PLATE_TAKEN",
                       "DRIVER_PHONE_TAKEN",
                       "DEPOT_NAME_TAKEN",
+                      "DEPOT_IN_USE",
+                      "DEPOT_REMOVED",
                       "VEHICLE_HAS_DRIVER",
                       "DRIVER_HAS_VEHICLE",
                       "DRIVER_AWAY",
@@ -4024,7 +4245,7 @@
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Depot"
+              "$ref": "#/components/schemas/DepotDetails"
             }
           },
           "pagination": {
@@ -4037,7 +4258,7 @@
         ],
         "additionalProperties": false
       },
-      "Depot": {
+      "DepotDetails": {
         "type": "object",
         "properties": {
           "id": {
@@ -4047,11 +4268,46 @@
           },
           "name": {
             "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "latitude": {
+                "type": "number"
+              },
+              "longitude": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "latitude",
+              "longitude"
+            ],
+            "additionalProperties": false
+          },
+          "vehicleCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many vehicles belong to it now."
+          },
+          "driverCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many drivers belong to it now."
           }
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "address",
+          "location",
+          "vehicleCount",
+          "driverCount"
         ],
         "additionalProperties": false
       },
@@ -4082,18 +4338,78 @@
         ],
         "additionalProperties": false
       },
-      "DepotName": {
+      "NewDepot": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
             "minLength": 1,
             "maxLength": 100
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            },
+            "required": [
+              "latitude",
+              "longitude"
+            ]
           }
         },
         "required": [
-          "name"
+          "name",
+          "address",
+          "location"
         ]
+      },
+      "DepotChanges": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            },
+            "required": [
+              "latitude",
+              "longitude"
+            ]
+          }
+        }
       },
       "DriverList": {
         "type": "object",
@@ -4271,6 +4587,24 @@
           "photoUrl",
           "duty",
           "assignment"
+        ],
+        "additionalProperties": false
+      },
+      "Depot": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
         "additionalProperties": false
       },

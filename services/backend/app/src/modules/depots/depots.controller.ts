@@ -1,7 +1,9 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -10,28 +12,26 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
-import type { Depot } from '@tracker/types/depots';
+import type { DepotDetails } from '@tracker/types/depots';
 import type { Page } from '@tracker/types/pagination';
-import { z } from 'zod';
 import { ApiErrorResponse } from '@/common/errors/api-error-response.decorator';
 import { parseInput } from '@/common/errors/parse-input';
-import { pageQuery, pageSchema } from '@/common/pagination/pagination';
 import { SESSION_SCHEME } from '@/openapi';
 import { AllowRoles, CompanyGuard, CurrentCompany, MANAGERS } from '../company/company.guard';
 import type { ActiveCompany } from '../company/memberships';
-import { depotSchema } from './depot.schema';
+import {
+  depotChangesSchema,
+  depotDetailsSchema,
+  depotListSchema,
+  depotQuerySchema,
+  newDepotSchema,
+} from './depot.schema';
 import { DepotsService } from './depots.service';
 
-const depotListSchema = pageSchema(depotSchema).meta({ id: 'DepotList' }) satisfies z.ZodType<
-  Page<Depot>
->;
-const depotQuerySchema = z.object(pageQuery);
-const depotNameSchema = z
-  .object({ name: z.string().trim().min(1).max(100) })
-  .meta({ id: 'DepotName' });
-
 const INVALID = 'The body is invalid. The code is VALIDATION_FAILED.';
+const NOT_FOUND = 'The company has no such depot.';
 const NAME_TAKEN = 'Another depot has this name. The code is DEPOT_NAME_TAKEN.';
+const Id = () => Param('id', ParseUUIDPipe);
 
 @ApiTags('Depots')
 @ApiSecurity(SESSION_SCHEME)
@@ -53,39 +53,76 @@ export class DepotsController {
   list(
     @CurrentCompany() company: ActiveCompany,
     @Query({ schema: depotQuerySchema }) query: unknown,
-  ): Promise<Page<Depot>> {
+  ): Promise<Page<DepotDetails>> {
     return this.depots.list(company.id, parseInput(depotQuerySchema, query));
   }
 
   @Post()
   @AllowRoles(MANAGERS)
   @ApiOperation({ operationId: 'createDepot', summary: 'Add a depot' })
-  @ApiResponse({ status: 201, description: 'Added.', standardSchema: depotSchema })
+  @ApiResponse({ status: 201, description: 'Added.', standardSchema: depotDetailsSchema })
   @ApiErrorResponse(400, INVALID)
   @ApiErrorResponse(409, NAME_TAKEN)
   create(
     @CurrentCompany() company: ActiveCompany,
-    @Body({ schema: depotNameSchema }) body: unknown,
-  ): Promise<Depot> {
-    return this.depots.create(company.id, parseInput(depotNameSchema, body).name);
+    @Body({ schema: newDepotSchema }) body: unknown,
+  ): Promise<DepotDetails> {
+    return this.depots.create(company.id, parseInput(newDepotSchema, body));
+  }
+
+  @Get(':id')
+  @ApiOperation({ operationId: 'getDepot', summary: 'One depot' })
+  @ApiResponse({ status: 200, description: 'The depot.', standardSchema: depotDetailsSchema })
+  @ApiErrorResponse(404, NOT_FOUND)
+  get(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<DepotDetails> {
+    return this.depots.get(company.id, id);
   }
 
   @Patch(':id')
   @AllowRoles(MANAGERS)
   @ApiOperation({
-    operationId: 'renameDepot',
-    summary: 'Rename a depot',
+    operationId: 'updateDepot',
+    summary: 'Change the name, address or location',
     description: 'Its vehicles and drivers show the new name.',
   })
-  @ApiResponse({ status: 200, description: 'Renamed.', standardSchema: depotSchema })
+  @ApiResponse({ status: 200, description: 'Changed.', standardSchema: depotDetailsSchema })
   @ApiErrorResponse(400, INVALID)
-  @ApiErrorResponse(404, 'The company has no such depot.')
+  @ApiErrorResponse(404, NOT_FOUND)
   @ApiErrorResponse(409, NAME_TAKEN)
-  rename(
+  update(
     @CurrentCompany() company: ActiveCompany,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body({ schema: depotNameSchema }) body: unknown,
-  ): Promise<Depot> {
-    return this.depots.rename(company.id, id, parseInput(depotNameSchema, body).name);
+    @Id() id: string,
+    @Body({ schema: depotChangesSchema }) body: unknown,
+  ): Promise<DepotDetails> {
+    return this.depots.update(company.id, id, parseInput(depotChangesSchema, body));
+  }
+
+  @Delete(':id')
+  @AllowRoles(MANAGERS)
+  @HttpCode(204)
+  @ApiOperation({
+    operationId: 'removeDepot',
+    summary: 'Remove a depot',
+    description: 'Move its vehicles and drivers to another depot first.',
+  })
+  @ApiResponse({ status: 204, description: 'Removed. It can be restored.' })
+  @ApiErrorResponse(404, NOT_FOUND)
+  @ApiErrorResponse(
+    409,
+    'Vehicles or drivers belong to it. The code is DEPOT_IN_USE, with vehicleCount and driverCount in params.',
+  )
+  remove(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<void> {
+    return this.depots.remove(company.id, id);
+  }
+
+  @Post(':id/restore')
+  @AllowRoles(MANAGERS)
+  @HttpCode(200)
+  @ApiOperation({ operationId: 'restoreDepot', summary: 'Undo removing a depot' })
+  @ApiResponse({ status: 200, description: 'In use again.', standardSchema: depotDetailsSchema })
+  @ApiErrorResponse(404, NOT_FOUND)
+  @ApiErrorResponse(409, NAME_TAKEN)
+  restore(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<DepotDetails> {
+    return this.depots.restore(company.id, id);
   }
 }

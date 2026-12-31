@@ -18,6 +18,13 @@ export const inDays = (days: number) =>
     new Date(Date.now() + days * 86_400_000),
   );
 
+export const depotBody = (changes: object = {}) => ({
+  name: 'North',
+  address: '12 Dock Road, Dhaka',
+  location: { latitude: 23.7512, longitude: 90.4301 },
+  ...changes,
+});
+
 /** Adds records through the API, as a signed-in person. */
 export class Fleet {
   constructor(
@@ -26,7 +33,7 @@ export class Fleet {
   ) {}
 
   static async of(browser: Browser): Promise<Fleet> {
-    return new Fleet(browser, (await created<Depot>(browser, '/depots', { name: 'North' })).id);
+    return new Fleet(browser, (await created<Depot>(browser, '/depots', depotBody())).id);
   }
 
   driverBody(changes: object = {}) {

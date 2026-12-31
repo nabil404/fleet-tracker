@@ -49,7 +49,7 @@ import {
   vehicles,
 } from '@/db/schema';
 import { withCompany, type Transaction } from '@/db/with-company';
-import { requireDepot } from '../depots/depots.service';
+import { refuseRemovedDepot, requireDepot } from '../depots/depots.service';
 import {
   inMaintenance,
   reassignDrivers,
@@ -256,12 +256,13 @@ export class VehiclesService {
   restore(reader: Reader, id: string): Promise<VehicleDetails> {
     const { companyId } = reader;
     return changeFleet(this.db, companyId, async (tx) => {
-      const { removedAt, name, plate } = await requireVehicle(tx, companyId, id, {
+      const { removedAt, name, plate, depotId } = await requireVehicle(tx, companyId, id, {
         evenRemoved: true,
       });
       if (removedAt) {
         await refuseTakenName(tx, companyId, name);
         if (plate) await refuseTakenPlate(tx, companyId, plate);
+        if (depotId) await refuseRemovedDepot(tx, companyId, depotId);
         await updateVehicle(tx, id, { removedAt: null });
         await reassignDrivers(tx, { vehicleId: id }, removedAt);
         await relinkTracker(tx, { vehicleId: id }, removedAt);

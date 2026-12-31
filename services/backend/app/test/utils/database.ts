@@ -98,7 +98,12 @@ export const seedDriver = (
   withCompany(db, companyId, async (tx) => {
     const [depot] = await tx
       .insert(depots)
-      .values({ companyId, name: `Depot of ${name}` })
+      .values({
+        companyId,
+        name: `Depot of ${name}`,
+        address: '12 Dock Road, Dhaka',
+        location: { x: 90.4301, y: 23.7512 },
+      })
       .returning();
     const [driver] = await tx
       .insert(drivers)

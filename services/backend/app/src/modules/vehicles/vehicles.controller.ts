@@ -176,7 +176,10 @@ export class VehiclesController {
   })
   @ApiResponse({ status: 200, description: 'In use again.', standardSchema: vehicleDetailsSchema })
   @ApiErrorResponse(404, NOT_FOUND)
-  @ApiErrorResponse(409, `The code is VEHICLE_NAME_TAKEN or ${PLATE_TAKEN}.`)
+  @ApiErrorResponse(
+    409,
+    `The code is VEHICLE_NAME_TAKEN, ${PLATE_TAKEN}, or DEPOT_REMOVED, with depotName.`,
+  )
   restore(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<VehicleDetails> {
     return this.vehicles.restore(readerOf(company), id);
   }
