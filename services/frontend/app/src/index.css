@@ -2,7 +2,7 @@
 
 /*
  * The Fleet Tracker colours, under the names that shadcn/ui components use. They follow
- * the system's light or dark setting. --brand to --map-road have no shadcn/ui name.
+ * the system's light or dark setting. --brand to --map-building have no shadcn/ui name.
  */
 :root {
   color-scheme: light dark;
@@ -34,6 +34,9 @@
   --danger: #c2372e;
   --map-ground: #eeeeef;
   --map-road: #cfcfd3;
+  --map-water: #d3dce3;
+  --map-park: #e2e9e0;
+  --map-building: #e5e5e7;
 
   --radius: 8px;
   --control-height: 44px;
@@ -60,6 +63,9 @@
     --danger: #cc4c44;
     --map-ground: #1b1b1b;
     --map-road: #3a3a3a;
+    --map-water: #10181e;
+    --map-park: #1a211b;
+    --map-building: #232323;
   }
 }
 
@@ -177,9 +183,4 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
-}
-
-/* The map and its popups stay light in both themes. */
-.maplibregl-popup {
-  color: #161616;
 }

@@ -21,7 +21,7 @@ The backend and the GPS gateway each have a `compose.yaml`. The root `compose.ya
 
 You need Docker, Node 22 and pnpm 11. To track a phone you also need ngrok, set up with your account token.
 
-1. Copy `.env.example` to `.env` and replace every `change-me`. The file has a section for each service. The frontend needs no settings; `services/frontend/app/.env.example` shows how to change the map style.
+1. Copy `.env.example` to `.env` and replace every `change-me`. The file has a section for each service. The frontend needs no settings; `services/frontend/app/.env.example` shows how to change the map tiles.
 2. Install and start the services:
 
    ```bash
