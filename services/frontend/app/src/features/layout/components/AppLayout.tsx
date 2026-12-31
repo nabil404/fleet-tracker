@@ -8,7 +8,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { meQuery, useActivity } from '@/features/auth';
 import { LiveFleetProvider } from '@/features/fleet';
 import { tabAt } from '../tabs';
-import { PageHeader } from './PageHeader';
+import { PageHeader, PhoneHeader } from './PageHeader';
 import { SideMenu } from './SideMenu';
 
 const route = getRouteApi('/_app');
@@ -43,7 +43,7 @@ export function AppLayout() {
           )}
         >
           <SideMenu id={menuId} open={menuOpen} />
-          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto wide:gap-3 wide:p-4">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <PageHeader
               title={title}
               live={tab?.live}
@@ -52,13 +52,17 @@ export function AppLayout() {
               menuOpen={menuOpen}
               onToggleMenu={() => setMenuOpen(!menuOpen)}
             />
-            {!tab?.ownToolbar && (
-              <div className="min-h-17 shrink-0 border-b bg-card wide:min-h-13 wide:rounded-xl wide:border" />
-            )}
-            <div className={cn('flex flex-1 flex-col', !tab?.ownToolbar && 'p-4 wide:p-0')}>
-              <Outlet />
-            </div>
-          </main>
+            {/* A list's toolbar sets --toolbar-height, so nothing scrolls to a place behind it. */}
+            <main className="flex min-h-0 flex-1 scroll-pt-(--toolbar-height) flex-col overflow-y-auto wide:gap-3 wide:px-4 wide:pb-4">
+              <PhoneHeader title={title} live={tab?.live} me={me} />
+              {!tab?.ownToolbar && (
+                <div className="min-h-17 shrink-0 border-b bg-card wide:min-h-13 wide:rounded-xl wide:border" />
+              )}
+              <div className={cn('flex flex-1 flex-col', !tab?.ownToolbar && 'p-4 wide:p-0')}>
+                <Outlet />
+              </div>
+            </main>
+          </div>
         </div>
       </TooltipProvider>
       <Toaster closeLabel={t('common:closeMessage')} />

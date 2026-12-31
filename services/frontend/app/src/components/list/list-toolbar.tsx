@@ -7,7 +7,23 @@ import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { MAX_SEARCH } from '@/lib/search-text';
 
-/** The search, the filters and the add button above a list. */
+/**
+ * Tells <main> how much of it the toolbar covers. The height is not fixed: the filters can wrap,
+ * and on a phone they open below the search.
+ */
+function shareHeight(toolbar: HTMLDivElement) {
+  const main = toolbar.closest('main');
+  const observer = new ResizeObserver(() =>
+    main?.style.setProperty('--toolbar-height', `${toolbar.offsetHeight}px`),
+  );
+  observer.observe(toolbar);
+  return () => {
+    observer.disconnect();
+    main?.style.removeProperty('--toolbar-height');
+  };
+}
+
+/** The search, the filters and the add button above a list. They stay in view. */
 export function ListToolbar({
   label,
   placeholder = label,
@@ -30,8 +46,9 @@ export function ListToolbar({
   const filtersId = useId();
   return (
     <div
+      ref={shareHeight}
       className={cn(
-        'flex min-h-17 items-center gap-3 border-b bg-card px-4 py-3 wide:min-h-13 wide:rounded-xl wide:border wide:p-2',
+        'sticky top-0 z-10 flex min-h-17 items-center gap-3 border-b bg-card px-4 py-3 wide:min-h-13 wide:rounded-xl wide:border wide:p-2 wide:bar-corners',
         filters && 'flex-wrap',
       )}
     >

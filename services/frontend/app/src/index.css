@@ -160,6 +160,11 @@
   }
 }
 
+/* Hides what scrolls behind the round corners (radius-xl) of a bar that stays in view. */
+@utility bar-corners {
+  box-shadow: 0 0 0 5px var(--background);
+}
+
 /* Type styles. Not text-*, which Tailwind could take for a colour. */
 @utility page-title {
   font-size: 32px;

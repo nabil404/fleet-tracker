@@ -37,8 +37,7 @@ export function FormBar({
           </li>
         </ol>
       </nav>
-      {/* -top-4 is the padding of <main>, where the page would show above the bar. */}
-      <div className="sticky top-0 z-10 flex min-h-17 items-center gap-3 border-b bg-card px-4 py-3 wide:-top-4 wide:min-h-13 wide:rounded-xl wide:border wide:p-2">
+      <div className="sticky top-0 z-10 flex min-h-17 items-center gap-3 border-b bg-card px-4 py-3 wide:min-h-13 wide:rounded-xl wide:border wide:p-2 wide:bar-corners">
         <Button variant="ghost" size="icon" asChild>
           <Link to={to} search={true} aria-label={t('form.backTo', { list })}>
             <ArrowLeftIcon aria-hidden className="size-5.5" strokeWidth={1.75} />

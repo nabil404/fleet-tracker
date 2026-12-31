@@ -130,7 +130,7 @@ function DepotPanel({
     <aside
       ref={panel}
       aria-label={t('location')}
-      className="min-w-0 scroll-mb-3 overflow-hidden rounded-xl border bg-card beside:sticky beside:top-0"
+      className="min-w-0 scroll-mb-3 overflow-hidden rounded-xl border bg-card beside:sticky beside:top-[calc(var(--toolbar-height)+12px)]"
     >
       <DepotMap label={t('map')} pins={pins} chosen={chosen} onOpen={onOpen} />
       {depot && (

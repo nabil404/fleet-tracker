@@ -22,7 +22,7 @@ export function FormNote({ errors }: { errors: object }) {
   return (
     <p
       role="alert"
-      className="body sticky top-20 z-10 mx-3 mt-3 rounded-xl border border-destructive bg-card px-4 py-3 text-destructive wide:top-12 wide:m-0 wide:px-5"
+      className="body sticky top-20 z-10 mx-3 mt-3 rounded-xl border border-destructive bg-card px-4 py-3 text-destructive wide:top-16 wide:m-0 wide:px-5"
     >
       {t('form.fix', { count })}
     </p>

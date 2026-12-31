@@ -7,6 +7,14 @@ import { problemText } from '@/lib/fleet-problems';
 import { lastPage } from '@/lib/last-page';
 import { Pager, type Things } from './pager';
 
+/** Whether the top of a list is above <main>, or behind the toolbar there. */
+function startsOutOfView(list: HTMLElement): boolean {
+  const main = list.closest('main');
+  if (!main) return false;
+  const covered = parseFloat(getComputedStyle(main).scrollPaddingTop) || 0;
+  return list.getBoundingClientRect().top < main.getBoundingClientRect().top + covered;
+}
+
 /** One page of a list, with what stands in for it while there is nothing to show. */
 export function ListPanel<T>({
   title,
@@ -80,7 +88,7 @@ export function ListPanel<T>({
           onPick={(to) => {
             onPage(to > 1 ? to : undefined);
             // On a phone the list is long, and the pager is at its end.
-            if (panel.current && panel.current.getBoundingClientRect().top < 0) {
+            if (panel.current && startsOutOfView(panel.current)) {
               panel.current.scrollIntoView({ block: 'start' });
             }
           }}

@@ -29,7 +29,7 @@ export function ListWithDetails({
       {details && (
         <div
           ref={box}
-          className="order-first scroll-mt-3 beside:sticky beside:top-0 beside:order-none"
+          className="order-first scroll-mt-3 beside:sticky beside:top-[calc(var(--toolbar-height)+12px)] beside:order-none"
         >
           {details}
         </div>

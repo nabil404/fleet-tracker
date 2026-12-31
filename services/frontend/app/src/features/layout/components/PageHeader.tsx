@@ -16,6 +16,9 @@ import { PhoneMenu } from './SideMenu';
 const boxClass =
   'flex h-14 items-center gap-3 rounded-md bg-card px-4 whitespace-nowrap';
 
+type HeaderProps = { title: string; live?: boolean; me: Me };
+
+/** Above <main>, so it stays in view while the page scrolls. */
 export function PageHeader({
   title,
   live = false,
@@ -23,10 +26,7 @@ export function PageHeader({
   menuId,
   menuOpen,
   onToggleMenu,
-}: {
-  title: string;
-  live?: boolean;
-  me: Me;
+}: HeaderProps & {
   menuId: string;
   menuOpen: boolean;
   onToggleMenu: () => void;
@@ -35,8 +35,8 @@ export function PageHeader({
   const toggleLabel = t(menuOpen ? 'menu.collapse' : 'menu.expand');
   const ToggleIcon = menuOpen ? PanelLeftCloseIcon : PanelLeftOpenIcon;
   return (
-    <header className="@container shrink-0 bg-card wide:bg-transparent">
-      <div className="hidden min-h-14 flex-wrap items-center gap-x-4 gap-y-3 wide:flex">
+    <header className="@container hidden shrink-0 px-4 pt-4 pb-3 wide:block">
+      <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-3">
         <Hint label={toggleLabel}>
           <Button
             variant="secondary"
@@ -68,22 +68,28 @@ export function PageHeader({
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-3 px-4 pt-2 wide:hidden">
-        <div className="flex items-center gap-3">
-          <PhoneMenu />
-          <div className="min-w-0 flex-1">
-            <Logo />
-          </div>
-          <Initials name={me.user.name} />
-          <span className="sr-only">{me.user.name}</span>
+    </header>
+  );
+}
+
+/** Inside <main>, so it scrolls away and leaves a small screen to the page. */
+export function PhoneHeader({ title, live = false, me }: HeaderProps) {
+  return (
+    <header className="flex shrink-0 flex-col gap-3 bg-card px-4 pt-2 wide:hidden">
+      <div className="flex items-center gap-3">
+        <PhoneMenu />
+        <div className="min-w-0 flex-1">
+          <Logo />
         </div>
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="section-title">{title}</h1>
-            <ClockLine />
-          </div>
-          {live && <LiveStatus className="bg-secondary" />}
+        <Initials name={me.user.name} />
+        <span className="sr-only">{me.user.name}</span>
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="section-title">{title}</h1>
+          <ClockLine />
         </div>
+        {live && <LiveStatus className="bg-secondary" />}
       </div>
     </header>
   );
