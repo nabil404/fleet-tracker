@@ -1,17 +1,25 @@
 import type { PublicVehicle } from '@tracker/types/realtime';
 import type { Marker } from 'maplibre-gl';
 
-// The current stop on the route map (RoutePanel.tsx in features/auth), with its chevron
-// turned to the heading.
+// A truck from above, facing north. The body is the cab, the mirrors and the cargo box. Draw
+// all three clockwise, or they cut holes in each other where they overlap.
 const MARKER = `
-  <svg aria-hidden="true" viewBox="-15 -15 30 30">
+  <svg aria-hidden="true" viewBox="-22 -22 44 44">
     <circle class="vehicle-glow" r="26" />
-    <circle class="vehicle-dot" r="15" />
-    <path class="vehicle-heading" d="M-4 2 L0 -4 L4 2" />
+    <g class="vehicle-truck">
+      <path class="vehicle-body" d="
+        M-8.5 -5 V-15 Q-8.5 -20 -4 -20 H4 Q8.5 -20 8.5 -15 V-5 Z
+        M-10.2 -14 H10.2 a1.3 1.3 0 0 1 1.3 1.3 v1.9 a1.3 1.3 0 0 1 -1.3 1.3
+        H-10.2 a1.3 1.3 0 0 1 -1.3 -1.3 v-1.9 a1.3 1.3 0 0 1 1.3 -1.3 Z
+        M-8.5 -7 H8.5 a2.5 2.5 0 0 1 2.5 2.5 V17.5 a2.5 2.5 0 0 1 -2.5 2.5
+        H-8.5 a2.5 2.5 0 0 1 -2.5 -2.5 V-4.5 a2.5 2.5 0 0 1 2.5 -2.5 Z" />
+      <path class="vehicle-windscreen" d="M-6.8 -9.5 L-5.8 -15 Q0 -17.6 5.8 -15 L6.8 -9.5 Z" />
+      <path class="vehicle-ribs" d="M-9.3 -6 H9.3 M-5.5 2.5 H5.5 M-5.5 8 H5.5 M-5.5 13.5 H5.5" />
+    </g>
     <text class="vehicle-name row-title" x="32" y="5"></text>
   </svg>`;
 
-/** The direction to show, in degrees from north. Null when the vehicle is stopped or sent none. */
+/** The direction of travel, in degrees from north. Null when the vehicle is stopped or sent none. */
 export function headingOf({
   speedKmh,
   course,
@@ -36,8 +44,8 @@ export function updateVehicleElement(element: HTMLElement, vehicle: PublicVehicl
   const heading = headingOf(vehicle);
   element.setAttribute('aria-label', vehicle.vehicleName);
   element.classList.toggle('is-moving', isMoving(vehicle.speedKmh));
-  element.classList.toggle('has-heading', heading !== null);
-  element.style.setProperty('--heading', `${heading ?? 0}deg`);
+  // Without a new heading, the truck keeps facing the way it last went.
+  if (heading !== null) element.style.setProperty('--heading', `${heading}deg`);
   element.querySelector('.vehicle-name')!.textContent = vehicle.vehicleName;
 }
 

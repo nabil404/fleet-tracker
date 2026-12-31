@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
+import type { PublicVehicle } from '@tracker/types/realtime';
 import type { Marker, Popup } from 'maplibre-gl';
 import { expect, it } from 'vitest';
-import { createVehicleElement, headingOf, openPopupOnHover } from '../vehicle-marker';
+import {
+  createVehicleElement,
+  headingOf,
+  openPopupOnHover,
+  updateVehicleElement,
+} from '../vehicle-marker';
 
 it('shows the direction of a moving vehicle, north included', () => {
   expect(headingOf({ speedKmh: 40, course: 270 })).toBe(270);
@@ -14,6 +20,17 @@ it('shows no direction when the device sent none', () => {
 
 it('shows no direction for a vehicle whose speed reads 0 km/h', () => {
   expect(headingOf({ speedKmh: 0.4, course: 90 })).toBeNull();
+});
+
+it('keeps the truck facing its last direction when the vehicle stops', () => {
+  const element = createVehicleElement();
+  const update = (speedKmh: number, course: number | null) =>
+    updateVehicleElement(element, { vehicleName: 'Truck 1', speedKmh, course } as PublicVehicle);
+  update(40, 270);
+  update(0, 0);
+  expect(element.style.getPropertyValue('--heading')).toBe('270deg');
+  update(40, 90);
+  expect(element.style.getPropertyValue('--heading')).toBe('90deg');
 });
 
 /** A marker on a map. Like MapLibre, the map toggles the popup when a click reaches it. */
