@@ -1,0 +1,11 @@
+{
+  "map": "Live map",
+  "empty": "No positions yet. Start tracking on the phone.",
+  "speed": "{{speed}} km/h",
+  "updated": "Updated {{time}}",
+  "ignition": {
+    "on": "Ignition: On",
+    "off": "Ignition: Off",
+    "unknown": "Ignition: Not available"
+  }
+}

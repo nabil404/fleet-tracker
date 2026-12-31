@@ -1,0 +1,8 @@
+{
+  "appName": "Fleet Tracker",
+  "roles": {
+    "owner": "Owner",
+    "dispatcher": "Dispatcher",
+    "viewer": "Viewer"
+  }
+}

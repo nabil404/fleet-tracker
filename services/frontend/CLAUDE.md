@@ -1,16 +1,55 @@
 # Frontend
 
-React and MapLibre live map, built with Vite. The code is in `app/`:
+React and MapLibre live map, built with Vite. The code is in `app/`.
 
-- `app/src/router.tsx`: every route, and which ones need a session.
-- `app/src/auth/`: the sign-in, password and invitation screens, in `pages/`.
-- `app/src/layout/`: the side menu and page header around every tab. `tabs.ts` lists the tabs.
-- `app/src/dashboard/`: the Dashboard tab, which shows the map.
-- `app/src/realtime/`: the map and the realtime connection.
-- `app/src/components/ui/`: shadcn/ui components, restyled to the design. Add one with `pnpm dlx shadcn@latest add <name>` from `app/`.
-- `app/src/lib/api.ts`: REST calls. It throws `ApiError` with the error's `code` and `params`.
+## Folder structure
 
-Unit tests go in a `__test__/` folder beside the code they test. Project-wide rules and commands are in the root `CLAUDE.md`.
+Keep to this structure when you add or move code.
+
+```
+app/src/
+├── components/
+│   ├── ui/              # shadcn/ui components, restyled to the design. No data fetching, no app state
+│   └── logo.tsx         # shared by features, and not from shadcn
+├── features/            # one folder for each domain
+│   ├── auth/            # sign-in, password and invitation screens
+│   ├── fleet/           # Dashboard tab with the map, and the realtime connection
+│   └── layout/          # side menu and page header around every tab. tabs.ts lists the tabs
+├── routes/              # one file for each address
+│   ├── __root.tsx
+│   ├── (auth)/          # pages outside the app
+│   ├── _app/            # tabs, which need a session. route.tsx checks it
+│   └── routeTree.gen.ts # generated
+├── i18n/                # index.ts, resources.ts
+│   ├── locales/en/      # text on screen: one file for each feature, and common.json for what they share
+│   └── status-keys.ts   # text for codes, such as roles
+├── types/               # i18next.d.ts, which makes translation keys typed
+├── lib/                 # code that belongs to no feature
+│   ├── api.ts           # REST calls. Throws ApiError
+│   ├── api-error.ts     # ApiError, with the error's code and params
+│   └── form.ts, format.ts, theme.ts
+├── index.css            # Tailwind entry and design variables
+├── router.ts            # createRouter and the QueryClient
+└── main.tsx             # providers
+```
+
+A feature owns everything about its domain:
+
+```
+features/<name>/
+├── pages/               # what a route shows
+├── components/          # parts of pages
+├── hooks/
+├── lib/                 # code without React
+├── queries.ts           # query options, and query and mutation hooks
+└── index.ts             # what other code may import
+```
+
+Leave out what a feature does not need. `fleet` has no `queries.ts`, because its data comes over the WebSocket. `layout` is small, so it has only `components/`, `tabs.ts` and `index.ts`.
+
+The folder names `(auth)` and `_app` are not part of an address. Add a shadcn/ui component with `pnpm dlx shadcn@latest add <name>` from `app/`.
+
+Component files in `features/` have PascalCase names. Every other file is kebab-case. Unit tests go in a `__test__/` folder beside the code they test. Project-wide rules and commands are in the root `CLAUDE.md`.
 
 ## Commands
 
@@ -23,21 +62,27 @@ pnpm --filter frontend lint
 pnpm --filter frontend test
 
 # One test file
-pnpm --filter frontend exec vitest run src/realtime/__test__/vehicle-state.spec.ts
+pnpm --filter frontend exec vitest run src/features/fleet/lib/__test__/vehicle-state.spec.ts
 ```
 
 ## Gotchas
 
+- Import a feature only through its `index.ts`, as `@/features/<name>`. Lint refuses any path below that. Inside a feature, use relative imports.
+- `features/fleet/index.ts` loads `DashboardPage` lazily. Never export `RealtimeMap` there: MapLibre would then load with every page, sign-in included.
+- Never edit `routes/routeTree.gen.ts`. The dev server, the build and the tests write it. Commit it with the route it belongs to.
+- Put text in `i18n/locales/en/`, never in a component. A wrong key fails the build. Use `Trans` for text with a link or a styled part inside, and pass a person's data to it as a component, as `CheckEmailPage.tsx` does.
+- Create `lib/toast.ts` when the first toast is needed, and `lib/utils.ts` for the first shared helper. `cn` comes from the `cn` package.
 - Open the map at exactly <http://localhost:5173>. The API refuses origins not in `WEB_ORIGINS`.
 - Vite passes `/realtime` to the API on port 3000 (or `API_PORT`), so the browser never needs to reach the API directly.
 - Vite also passes `/api/v1`. Never widen it to `/api`. `/api/docs` has no login, and the Cloudflare tunnel would make it public.
 - To serve the map from another address, change `APP_URL` and `WEB_ORIGINS` in the root `.env` and `allowedHosts` in `app/vite.config.ts`.
-- Choose the text for an error from its `code` in `app/src/auth/problems.ts`. Never show the API's `message`. The origin check and the rate limit have no code of ours and arrive as `HTTP_<status>`.
-- Never put an email address in a URL. The screens pass it on through `tab-memory.ts`.
+- Choose the text for an error from its `code` in `features/auth/lib/problems.ts`, which returns a key under `problems` in `auth.json`. Never show the API's `message`. The origin check and the rate limit have no code of ours and arrive as `HTTP_<status>`.
+- Never put an email address in a URL. The screens pass it on through `features/auth/lib/tab-memory.ts`.
 - Pass a `redirect` from the address bar through `safeRedirect`. In `validateSearch`, set a refused value to `undefined`: the router puts back the raw value for a key you leave out.
-- Pages for people who are signed out have `beforeLoad: guestsOnly` in `router.tsx`. Add new ones to the list in `src/__test__/router.spec.ts`.
-- Tabs are children of `appRoute` in `router.tsx`, which checks the session. To build one, replace its `emptyTab` there with a route of its own. A new tab also needs an entry in `layout/tabs.ts`. Set `live` there only when the tab shows live data.
-- `AppLayout` holds the one realtime connection, which stays open when the tab changes. In a tab, read vehicles with `useLiveFleet`, never `useRealtimeVehicles`.
+- A route's id includes its folder, its address does not: `getRouteApi('/(auth)/sign-in')`, but `<Link to="/sign-in">`.
+- Pages for people who are signed out have `beforeLoad: guestsOnly` in their route file. Add new ones to the list in `src/__test__/router.spec.ts`.
+- Tabs are the files in `routes/_app/`. Their parent, `routes/_app/route.tsx`, checks the session. To build a tab, replace `EmptyTab` in its route file with a component from a feature. A new tab also needs an entry in `features/layout/tabs.ts`. Set `live` there only when the tab shows live data.
+- `AppLayout` puts the one realtime connection, `LiveFleetProvider`, around every tab, so it stays open when the tab changes. In a tab, read vehicles with `useLiveFleet`, never `useRealtimeVehicles`.
 - Colours, sizes and type are variables in `app/src/index.css`, under shadcn's names. Use those, not raw colours or `dark:`. `text-link` is a whole link style with an underline on hover. For its colour alone, use `text-(--link)`.
 - `cn` does not know the type styles in `index.css`, such as `caption` and `body`, so it keeps a `text-sm` or `leading-*` beside them, and that one wins. Do not put both on an element unless you want that.
 - `app/src/lib/theme.ts` sets `data-theme` on `<html>`. It follows the system until the person picks the other theme, which stays in `localStorage`. Never use `prefers-color-scheme` in styles. The script in `index.html` repeats the rule for the first paint, so change both together.

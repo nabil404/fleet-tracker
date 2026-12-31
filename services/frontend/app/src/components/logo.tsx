@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 export function LogoMark() {
   return (
     <svg
@@ -21,10 +23,11 @@ export function LogoMark() {
 }
 
 export function Logo() {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center gap-3">
       <LogoMark />
-      <span className="panel-title">Fleet Tracker</span>
+      <span className="panel-title">{t('appName')}</span>
     </div>
   );
 }

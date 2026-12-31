@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { remember } from '../auth/tab-memory';
+import { remember } from '@/features/auth';
 import { createAppRouter } from '../router';
 
 type Visitor = 'signed out' | 'in a company' | 'in no company' | 'unknown';

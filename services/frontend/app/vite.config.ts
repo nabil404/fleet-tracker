@@ -1,13 +1,25 @@
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
+import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 const API_PORT = process.env.API_PORT ?? '3000'
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    // Must come before react().
+    tanstackRouter({
+      target: 'react',
+      generatedRouteTree: './src/routes/routeTree.gen.ts',
+      routeFileIgnorePattern: 'routeTree\\.gen',
+      semicolons: true,
+    }),
+    react(),
+    tailwindcss(),
+  ],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  test: { setupFiles: './src/i18n/index.ts' },
   // MapLibre starts its worker as a module.
   worker: { format: 'es' },
   server: {

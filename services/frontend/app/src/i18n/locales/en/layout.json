@@ -1,0 +1,32 @@
+{
+  "tabs": {
+    "dashboard": "Dashboard",
+    "inbox": "Inbox",
+    "messages": "Messages",
+    "transit": "Transit",
+    "fleetHealth": "Fleet Health",
+    "reports": "Reports",
+    "aiAssistant": "AI Assistant",
+    "help": "Help",
+    "settings": "Settings"
+  },
+  "emptyTab": "This page is not built yet.",
+  "menu": {
+    "main": "Main",
+    "title": "Menu",
+    "expand": "Expand menu",
+    "collapse": "Collapse menu",
+    "open": "Open menu",
+    "close": "Close menu",
+    "lightMode": "Light Mode",
+    "darkMode": "Dark Mode",
+    "logOut": "Log Out"
+  },
+  "connection": {
+    "connecting": "Connecting…",
+    "live": "Live",
+    "reconnecting": "Reconnecting…",
+    "refused": "Not Connected"
+  },
+  "fleetStatus": "Fleet Status"
+}

@@ -1,0 +1,21 @@
+import { QueryClient } from '@tanstack/react-query';
+import { createRouter } from '@tanstack/react-router';
+import { FailedPage } from '@/features/auth';
+import { routeTree } from './routes/routeTree.gen';
+
+export const queryClient = new QueryClient();
+
+export const createAppRouter = (queryClient: QueryClient) =>
+  createRouter({
+    routeTree,
+    context: { queryClient },
+    // TanStack Query holds the data, so a visit must always run the loader.
+    defaultStaleTime: 0,
+    defaultErrorComponent: FailedPage,
+  });
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: ReturnType<typeof createAppRouter>;
+  }
+}
