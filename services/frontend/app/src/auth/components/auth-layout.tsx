@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Logo } from './logo';
+import { Logo } from '@/components/logo';
 import { RoutePanel, type RoutePanelProps } from './route-panel';
 
 /** A form beside a map that shows how far along the person is. */

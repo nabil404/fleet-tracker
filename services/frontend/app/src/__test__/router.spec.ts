@@ -57,8 +57,31 @@ const guestPages = [
   '/password-updated',
 ];
 
-it.each(guestPages)('sends a signed-in person from %s to the map', async (path) => {
+it.each(guestPages)('sends a signed-in person from %s to the dashboard', async (path) => {
   expect(await open(path, 'in a company')).toBe('/');
+});
+
+const tabs = [
+  '/inbox',
+  '/messages',
+  '/transit',
+  '/fleet-health',
+  '/reports',
+  '/ai-assistant',
+  '/help',
+  '/settings',
+];
+
+it.each(tabs)('opens %s only for a person in a company', async (path) => {
+  expect(await open(path, 'in a company')).toBe(path);
+  expect(await open(path, 'in no company')).toBe('/no-company');
+  sessionStorage.clear();
+  expect(await open(path, 'signed out')).toBe(`/sign-in?redirect=${encodeURIComponent(path)}`);
+});
+
+it('opens the dashboard after sign-in without a redirect', async () => {
+  sessionStorage.clear();
+  expect(await open('/', 'signed out')).toBe('/sign-in');
 });
 
 it.each(guestPages)('shows %s to a person who is signed out', async (path) => {

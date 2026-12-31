@@ -4,7 +4,9 @@ React and MapLibre live map, built with Vite. The code is in `app/`:
 
 - `app/src/router.tsx`: every route, and which ones need a session.
 - `app/src/auth/`: the sign-in, password and invitation screens, in `pages/`.
-- `app/src/map/` and `app/src/realtime/`: the map page, the map, and its realtime connection.
+- `app/src/layout/`: the side menu and page header around every tab. `tabs.ts` lists the tabs.
+- `app/src/dashboard/`: the Dashboard tab, which shows the map.
+- `app/src/realtime/`: the map and the realtime connection.
 - `app/src/components/ui/`: shadcn/ui components, restyled to the design. Add one with `pnpm dlx shadcn@latest add <name>` from `app/`.
 - `app/src/lib/api.ts`: REST calls. It throws `ApiError` with the error's `code` and `params`.
 
@@ -34,7 +36,9 @@ pnpm --filter frontend exec vitest run src/realtime/__test__/vehicle-state.spec.
 - Never put an email address in a URL. The screens pass it on through `tab-memory.ts`.
 - Pass a `redirect` from the address bar through `safeRedirect`. In `validateSearch`, set a refused value to `undefined`: the router puts back the raw value for a key you leave out.
 - Pages for people who are signed out have `beforeLoad: guestsOnly` in `router.tsx`. Add new ones to the list in `src/__test__/router.spec.ts`.
-- Colours, sizes and type are variables in `app/src/index.css`, under shadcn's names. Use those, not raw colours or `dark:`.
+- Tabs are children of `appRoute` in `router.tsx`, which checks the session. To build one, replace its `emptyTab` there with a route of its own. A new tab also needs an entry in `layout/tabs.ts`. Set `live` there only when the tab shows live data.
+- `AppLayout` holds the one realtime connection, which stays open when the tab changes. In a tab, read vehicles with `useLiveFleet`, never `useRealtimeVehicles`.
+- Colours, sizes and type are variables in `app/src/index.css`, under shadcn's names. Use those, not raw colours or `dark:`. `text-link` is a whole link style with an underline on hover. For its colour alone, use `text-(--link)`.
 - `app/src/lib/theme.ts` sets `data-theme` on `<html>`. It follows the system until the person picks the other theme, which stays in `localStorage`. Never use `prefers-color-scheme` in styles. The script in `index.html` repeats the rule for the first paint, so change both together.
 - The map follows them too. `map-style.ts` reads the variables for the base map, and `map.css` styles the markers, popups and controls. To change the tile provider, set `VITE_MAP_TILES_URL` to a TileJSON address with OpenMapTiles-schema tiles.
 - MapLibre reports a bad style only in the browser console, and the map is then blank with its markers. After a change to `map-style.ts`, open the map in both themes.

@@ -42,6 +42,8 @@
 
   --radius: 8px;
   --control-height: 44px;
+  --menu-closed: 96px;
+  --menu-open: 240px;
 }
 
 :root[data-theme='dark'] {
@@ -146,6 +148,11 @@
   line-height: 40px;
   letter-spacing: 0.02em;
 }
+@utility section-title {
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 32px;
+}
 @utility panel-title {
   font-size: 20px;
   font-weight: 500;
@@ -165,6 +172,12 @@
 @utility body {
   font-size: 15px;
   line-height: 22px;
+  letter-spacing: 0.01em;
+}
+@utility ui-label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
   letter-spacing: 0.01em;
 }
 @utility caption {

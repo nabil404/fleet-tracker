@@ -21,6 +21,8 @@ import { SignInPage } from './auth/pages/sign-in';
 import { TwoStepPage } from './auth/pages/two-step';
 import { safeRedirect } from './auth/redirect';
 import { recall, remember } from './auth/tab-memory';
+import { AppLayout } from './layout/app-layout';
+import { EmptyTab } from './layout/empty-tab';
 import { ApiError } from './lib/api';
 
 const LOCK_MIN = 15;
@@ -37,7 +39,7 @@ const withRedirect = (search: Record<string, unknown>): { redirect?: string } =>
 });
 
 /**
- * Sends a signed-in person on to the map, or to where they were going. If the API does
+ * Sends a signed-in person on to the dashboard, or to where they were going. If the API does
  * not answer, the page opens, and its form explains the problem.
  */
 async function guestsOnly({
@@ -51,9 +53,10 @@ async function guestsOnly({
   if (session) throw redirect({ href: search.redirect ?? '/' });
 }
 
-const mapRoute = createRoute({
+/** Everything for a signed-in person. It has no address of its own, only its tabs do. */
+const appRoute = createRoute({
   getParentRoute: () => root,
-  path: '/',
+  id: 'app',
   loader: async ({ context, location }) => {
     try {
       const me = await context.queryClient.ensureQueryData(meQuery);
@@ -66,13 +69,22 @@ const mapRoute = createRoute({
       const timedOut = recall('account') && recall('idleTimeout');
       throw redirect({
         to: timedOut ? '/session-timed-out' : '/sign-in',
-        // The map is where people go anyway.
+        // The dashboard is where people go anyway.
         search: location.href === '/' ? {} : { redirect: location.href },
       });
     }
   },
-  component: lazyRouteComponent(() => import('./map/map-page'), 'MapPage'),
+  component: AppLayout,
 });
+
+const dashboardRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/',
+  component: lazyRouteComponent(() => import('./dashboard/dashboard-page'), 'DashboardPage'),
+});
+
+const emptyTab = <const Path extends string>(path: Path) =>
+  createRoute({ getParentRoute: () => appRoute, path, component: EmptyTab });
 
 const signInRoute = createRoute({
   getParentRoute: () => root,
@@ -191,7 +203,17 @@ const noCompanyRoute = createRoute({
 });
 
 const routeTree = root.addChildren([
-  mapRoute,
+  appRoute.addChildren([
+    dashboardRoute,
+    emptyTab('/inbox'),
+    emptyTab('/messages'),
+    emptyTab('/transit'),
+    emptyTab('/fleet-health'),
+    emptyTab('/reports'),
+    emptyTab('/ai-assistant'),
+    emptyTab('/help'),
+    emptyTab('/settings'),
+  ]),
   signInRoute,
   twoStepRoute,
   sessionTimedOutRoute,

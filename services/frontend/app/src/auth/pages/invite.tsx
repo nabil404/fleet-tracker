@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { ApiError } from '@/lib/api';
+import { roleNames } from '@/lib/people';
 import { acceptInvitation } from '../auth-api';
 import { AuthLayout } from '../components/auth-layout';
 import { CheckField, PasswordField, TextField } from '../components/fields';
@@ -26,11 +27,6 @@ const schema = z.object({
 });
 type NewPerson = z.infer<typeof schema>;
 
-const roleNames: Record<CompanyRole, string> = {
-  owner: 'Owner',
-  dispatcher: 'Dispatcher',
-  viewer: 'Viewer',
-};
 const route = getRouteApi('/invite/$token');
 
 export function InvitePage() {

@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { initials } from '@/lib/people';
 import { AuthLayout } from '../components/auth-layout';
 import { PasswordField } from '../components/fields';
 import { ProblemMessage, SuccessMessage } from '../components/message';
@@ -80,10 +81,4 @@ export function SessionTimedOutPage() {
       </form>
     </AuthLayout>
   );
-}
-
-function initials(name: string): string {
-  const words = name.split(/\s+/).filter(Boolean);
-  const [first = '', last = ''] = [words[0], words.length > 1 ? words.at(-1) : ''];
-  return [first, last].map((word) => Array.from(word)[0] ?? '').join('').toUpperCase();
 }
