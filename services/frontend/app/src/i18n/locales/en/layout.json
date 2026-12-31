@@ -14,6 +14,12 @@
     "help": "Help",
     "settings": "Settings"
   },
+  "groups": {
+    "operations": "Operations",
+    "fleet": "Fleet",
+    "communication": "Communication",
+    "insights": "Insights"
+  },
   "emptyTab": "This page is not built yet.",
   "menu": {
     "main": "Main",

@@ -123,6 +123,31 @@ it('shows the names in the menu after Expand menu', async () => {
   expect(screen.getByRole('button', { name: 'Collapse menu' })).toBeTruthy();
 });
 
+it('groups the tabs in the menu, and names the groups once it is open', async () => {
+  await open('/reports');
+  const menu = screen.getByRole('navigation', { name: 'Main' });
+  const groups = () =>
+    within(menu)
+      .getAllByRole('group')
+      .map((group) => [
+        group.getAttribute('aria-label'),
+        within(group)
+          .getAllByRole('link')
+          .map((link) => link.getAttribute('href')),
+      ]);
+  const expected = [
+    ['Operations', ['/transit']],
+    ['Fleet', ['/vehicles', '/drivers', '/trackers', '/depots', '/fleet-health']],
+    ['Communication', ['/inbox', '/messages']],
+    ['Insights', ['/reports', '/ai-assistant']],
+  ];
+  expect(groups()).toEqual(expected);
+  expect(within(menu).queryByText('Communication')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Expand menu' }));
+  expect(groups()).toEqual(expected);
+  expect(within(menu).getByText('Communication')).toBeTruthy();
+});
+
 it('closes the phone menu once a tab is picked', async () => {
   await open('/reports');
   fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));

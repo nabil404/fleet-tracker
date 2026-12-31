@@ -27,42 +27,66 @@ type TabOptions = {
   ownToolbar?: boolean;
 };
 
-/** `label` is a key in layout.json. */
-export const mainTabs = [
-  { to: '/', label: 'tabs.dashboard', icon: HouseIcon, live: true },
-  { to: '/vehicles', label: 'tabs.vehicles', icon: TruckIcon, ownToolbar: true },
+type TabList = readonly (TabOptions & { to: string; label: string })[];
+
+/** The menu's groups, top to bottom. Each `label` is a key in layout.json. */
+export const tabGroups = [
   {
-    to: '/drivers',
-    label: 'tabs.drivers',
-    icon: SteeringWheelIcon,
-    roles: managers,
-    ownToolbar: true,
+    label: null,
+    tabs: [{ to: '/', label: 'tabs.dashboard', icon: HouseIcon, live: true }],
   },
   {
-    to: '/trackers',
-    label: 'tabs.trackers',
-    icon: SatelliteDishIcon,
-    roles: managers,
-    ownToolbar: true,
+    label: 'groups.operations',
+    tabs: [{ to: '/transit', label: 'tabs.transit', icon: BusFrontIcon }],
   },
-  { to: '/depots', label: 'tabs.depots', icon: WarehouseIcon, ownToolbar: true },
-  { to: '/inbox', label: 'tabs.inbox', icon: MailOpenIcon },
-  { to: '/messages', label: 'tabs.messages', icon: MessageSquareTextIcon },
-  { to: '/transit', label: 'tabs.transit', icon: BusFrontIcon },
-  { to: '/fleet-health', label: 'tabs.fleetHealth', icon: ActivityIcon },
-  { to: '/reports', label: 'tabs.reports', icon: ChartPieIcon },
-  { to: '/ai-assistant', label: 'tabs.aiAssistant', icon: SparklesIcon },
-] as const satisfies readonly (TabOptions & { to: string; label: string })[];
+  {
+    label: 'groups.fleet',
+    tabs: [
+      { to: '/vehicles', label: 'tabs.vehicles', icon: TruckIcon, ownToolbar: true },
+      {
+        to: '/drivers',
+        label: 'tabs.drivers',
+        icon: SteeringWheelIcon,
+        roles: managers,
+        ownToolbar: true,
+      },
+      {
+        to: '/trackers',
+        label: 'tabs.trackers',
+        icon: SatelliteDishIcon,
+        roles: managers,
+        ownToolbar: true,
+      },
+      { to: '/depots', label: 'tabs.depots', icon: WarehouseIcon, ownToolbar: true },
+      { to: '/fleet-health', label: 'tabs.fleetHealth', icon: ActivityIcon },
+    ],
+  },
+  {
+    label: 'groups.communication',
+    tabs: [
+      { to: '/inbox', label: 'tabs.inbox', icon: MailOpenIcon },
+      { to: '/messages', label: 'tabs.messages', icon: MessageSquareTextIcon },
+    ],
+  },
+  {
+    label: 'groups.insights',
+    tabs: [
+      { to: '/reports', label: 'tabs.reports', icon: ChartPieIcon },
+      { to: '/ai-assistant', label: 'tabs.aiAssistant', icon: SparklesIcon },
+    ],
+  },
+] as const satisfies readonly { label: string | null; tabs: TabList }[];
 
 export const endTabs = [
   { to: '/help', label: 'tabs.help', icon: CircleQuestionMarkIcon },
   { to: '/settings', label: 'tabs.settings', icon: SettingsIcon },
-] as const satisfies readonly (TabOptions & { to: string; label: string })[];
+] as const satisfies TabList;
 
-export type Tab = TabOptions & Pick<(typeof mainTabs | typeof endTabs)[number], 'to' | 'label'>;
+type AnyTab = (typeof tabGroups)[number]['tabs'][number] | (typeof endTabs)[number];
+export type Tab = TabOptions & Pick<AnyTab, 'to' | 'label'>;
+
+const allTabs: readonly Tab[] = [...tabGroups.flatMap<Tab>(({ tabs }) => tabs), ...endTabs];
 
 /** The tab at a route's `fullPath`, which can be a page below the tab. */
 export const tabAt = (path = ''): Tab | undefined =>
-  [...mainTabs, ...endTabs].find(
-    ({ to }) => to === path || (to !== '/' && path.startsWith(`${to}/`)),
-  );
+  allTabs.find(({ to }) => to === path || (to !== '/' && path.startsWith(`${to}/`)));

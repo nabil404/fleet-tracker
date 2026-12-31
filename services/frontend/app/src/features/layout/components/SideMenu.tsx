@@ -6,6 +6,7 @@ import { LogOutIcon, MenuIcon, MoonIcon, SunIcon, XIcon, type LucideIcon } from 
 import { useTranslation } from 'react-i18next';
 import { Logo, LogoMark } from '@/components/logo';
 import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 import {
   Sheet,
   SheetClose,
@@ -15,7 +16,7 @@ import {
 } from '@/components/ui/sheet';
 import { useSignOut } from '@/features/auth';
 import { toggleTheme, useTheme } from '@/lib/theme';
-import { endTabs, mainTabs, type Tab } from '../tabs';
+import { endTabs, tabGroups, type Tab } from '../tabs';
 import { Hint } from './Hint';
 
 const route = getRouteApi('/_app');
@@ -35,8 +36,8 @@ const itemClass = cva(
     variants: {
       look: {
         icons: 'size-10 justify-center self-center before:-left-[11.5px]',
-        // Keeps the icons where they are when the menu opens.
-        labels: 'h-10 gap-3 px-[7.5px] before:-left-3',
+        // The icons do not move sideways when the menu opens.
+        labels: 'h-9 gap-3 px-[7.5px] before:-left-3',
         drawer: 'h-11 gap-3 px-3 before:-left-3',
       },
     },
@@ -85,6 +86,20 @@ function ItemHint({
   );
 }
 
+/** Sets a group apart from the one above it: by name, or with a line when only icons show. */
+function GroupHeading({ look, label }: { look: Look; label: string }) {
+  if (look === 'icons') return <Separator className="my-2 bg-divider" />;
+  return (
+    <p
+      // The group itself has the name.
+      aria-hidden
+      className="caption my-3 flex items-center gap-3 whitespace-nowrap text-muted-foreground before:h-px before:flex-1 before:bg-divider after:h-px after:flex-1 after:bg-divider"
+    >
+      {label}
+    </p>
+  );
+}
+
 function MenuItems({ look, onPick }: { look: Look; onPick?: () => void }) {
   const { t } = useTranslation('layout');
   const { role } = route.useLoaderData();
@@ -105,8 +120,19 @@ function MenuItems({ look, onPick }: { look: Look; onPick?: () => void }) {
   );
   return (
     <>
-      <div className="flex flex-col gap-2">{mainTabs.filter(mayOpen).map(link)}</div>
-      <div className="mt-auto flex flex-col gap-2 pt-4">
+      <div>
+        {tabGroups.map(({ label, tabs }) => (
+          <div
+            key={label}
+            role={label ? 'group' : undefined}
+            aria-label={label ? t(label) : undefined}
+          >
+            {label && <GroupHeading look={look} label={t(label)} />}
+            <div className="flex flex-col gap-1">{tabs.filter(mayOpen).map(link)}</div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-auto flex flex-col gap-1 pt-2">
         {endTabs.filter(mayOpen).map(link)}
         <ItemHint look={look} label={themeLabel}>
           <button
