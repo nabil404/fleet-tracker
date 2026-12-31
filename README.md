@@ -35,6 +35,8 @@ You need Docker, Node 22 and pnpm 11. To track a phone you also need ngrok, set 
    docker compose --profile dev up -d --wait storage
    ```
 
+   To browse the files, open <http://localhost:9001> and sign in with `STORAGE_ACCESS_KEY_ID` as the account and `STORAGE_SECRET_ACCESS_KEY` as the key. The values are in `.env.example`.
+
 3. Prepare the database:
 
    ```bash

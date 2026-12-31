@@ -42,7 +42,7 @@ Run these, and every `docker compose` command, from the repository root. First-t
 docker compose up -d --wait postgres redis && docker compose up -d gps-gateway
 docker compose --profile dev up -d pgadmin   # optional database browser, http://localhost:5050
 docker compose --profile dev up -d mailpit   # catches mail in development, http://localhost:8025
-docker compose --profile dev up -d storage   # photos and papers, in place of Cloudflare R2
+docker compose --profile dev up -d storage   # photos and papers, in place of Cloudflare R2. Console: http://localhost:9001
 
 # Development, with hot reload
 pnpm dev                            # API, worker and frontend
