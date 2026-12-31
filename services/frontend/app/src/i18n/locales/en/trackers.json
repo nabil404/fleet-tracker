@@ -1,0 +1,220 @@
+{
+  "title": "Trackers",
+  "add": "Add Tracker",
+  "edit": "Edit Tracker",
+  "editTitle": "Edit {{number}}",
+  "searchLabel": "Search tracker number, phone number or vehicle",
+  "searchPlaceholder": "Search number or vehicle",
+  "show": "Show",
+  "tabs": {
+    "all": "All",
+    "connected": "Connected",
+    "waiting": "Waiting",
+    "offline": "Offline",
+    "faulty": "Faulty",
+    "notLinked": "Not Linked"
+  },
+  "columns": {
+    "tracker": "Tracker",
+    "phone": "Phone",
+    "vehicle": "Vehicle",
+    "status": "Status",
+    "lastSignal": "Last Signal"
+  },
+  "status": {
+    "connected": "Connected",
+    "waiting": "Waiting for Signal",
+    "offline": "Offline",
+    "faulty": "Faulty"
+  },
+  "open": "Open tracker {{number}}",
+  "never": "Never",
+  "noPhone": "No phone number",
+  "notLinked": "Not Linked",
+  "loading": "Loading…",
+  "noMatch": "No trackers match.",
+  "clearFilters": "Clear Filters",
+  "empty": "No trackers yet. Add your first one to see a vehicle on the map.",
+  "tryAgain": "Try Again",
+  "pages": {
+    "label": "Pages",
+    "range": "{{from}}–{{to}} of {{total}}",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "details": {
+    "label": "Tracker details",
+    "tabs": "Details",
+    "close": "Close details",
+    "phone": "Phone {{phone}}",
+    "overview": "Overview",
+    "history": "History",
+    "linkedVehicle": "Linked vehicle",
+    "continueSetup": "Continue Setup",
+    "lastSignal": "Last signal",
+    "phoneFact": "Phone",
+    "replace": "Replace Tracker",
+    "newTrackerFor": "New tracker for {{vehicle}}",
+    "chooseTracker": "Choose Tracker",
+    "confirmReplace": "Replace",
+    "markFaulty": "Mark as Faulty",
+    "markWorking": "Mark as Working"
+  },
+  "history": {
+    "since": "Since {{from}}",
+    "until": "{{from}} to {{until}}",
+    "newNumber": "New number",
+    "made": "Made {{at}}",
+    "empty": "No vehicle yet",
+    "more": "Show More"
+  },
+  "picker": {
+    "search": "Search",
+    "none": "Nothing found.",
+    "more": "Type to find more."
+  },
+  "form": {
+    "breadcrumb": "Breadcrumb",
+    "back": "Back",
+    "backToList": "Back to Trackers",
+    "cancel": "Cancel",
+    "next": "Next",
+    "finish": "Finish",
+    "save": "Save",
+    "device": "Device",
+    "deviceHint": "More trackers are coming soon",
+    "devices": {
+      "traccar": "Traccar Client (phone app)",
+      "fmb920": "Teltonika FMB920 (Coming Soon)",
+      "wired": "Other wired trackers (Coming Soon)",
+      "plug": "Plug-in trackers (Coming Soon)"
+    },
+    "phone": "Phone",
+    "phoneIntro": "The phone works as the tracker",
+    "phoneNumber": "Phone number",
+    "phoneHint": "The phone that stays in the vehicle",
+    "number": "Tracker number",
+    "numberHint": "Works like a key. Do not share it"
+  },
+  "steps": {
+    "label": "Steps",
+    "phone": { "title": "Phone", "text": "Phone number" },
+    "app": { "title": "Setup", "text": "Install and set up the app" },
+    "signal": { "title": "First Signal", "text": "Wait for the location" },
+    "vehicle": { "title": "Vehicle", "text": "Link to a vehicle" }
+  },
+  "guide": {
+    "title": "Set Up Traccar Client",
+    "intro": "Free app for Android and iPhone",
+    "phone": {
+      "title": "Choose the phone",
+      "text": "Use a phone with mobile data that stays in the vehicle, and keep it on a charger. If the phone leaves, the location leaves with it."
+    },
+    "install": {
+      "title": "Install Traccar Client",
+      "text": "Get it from Google Play or the App Store. Allow precise location, all the time. On Android, allow physical activity too."
+    },
+    "scan": {
+      "title": "Scan this code with the app",
+      "text": "In Traccar Client, tap Change settings, then the scan icon at the top. It fills in the server, tracker number and report times."
+    },
+    "track": {
+      "title": "Turn on Continuous tracking",
+      "text": "Android: turn off battery optimization for the app, or the phone may put it to sleep. iPhone: do not swipe the app away, because that stops it."
+    },
+    "code": "Setup code for this tracker",
+    "codeWarning": "This code is only for this phone. Do not share it.",
+    "byHand": "Enter by Hand",
+    "hideValues": "Hide Values",
+    "values": {
+      "number": "Device identifier",
+      "serverUrl": "Server URL",
+      "accuracy": "Location accuracy",
+      "interval": "Interval (seconds)",
+      "heartbeat": "Stationary heartbeat (seconds)"
+    },
+    "highest": "Highest",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyValue": "Copy {{name}}",
+    "copyFailed": "Could not copy. Select the text and copy it instead."
+  },
+  "signal": {
+    "waitingTitle": "Waiting for the First Signal",
+    "waitingText": "Keep the phone near a window or outside. This can take a few minutes.",
+    "receivedTitle": "Signal Received",
+    "receivedText": "Tracker {{number}} is connected.",
+    "checkAgain": "Check Again",
+    "finishLater": "Finish Later",
+    "location": "Location",
+    "noLocation": "No GPS position yet",
+    "received": "Received",
+    "battery": "Phone battery",
+    "batteryPercent": "{{percent}}%",
+    "noBattery": "Not available",
+    "tipsTitle": "No Signal Yet?",
+    "tips": {
+      "tracking": "Check that Continuous tracking is on",
+      "code": "Scan the code again, or check the server URL, including https",
+      "permission": "Check that location is allowed all the time",
+      "status": "In the app, tap Send location, then Show status to see any error"
+    }
+  },
+  "vehicle": {
+    "title": "Vehicle",
+    "intro": "Only vehicles without a tracker are listed",
+    "label": "Vehicle",
+    "later": "Link Later"
+  },
+  "security": {
+    "title": "Security",
+    "text": "If someone else has seen the tracker number, or the phone is lost, make a new one. Then scan the new code with the app.",
+    "renew": "Make New Number",
+    "remove": "Remove Tracker"
+  },
+  "discard": {
+    "title": "Discard changes?",
+    "new": "This new tracker has not been added yet.",
+    "edit": "Your changes to {{number}} have not been saved.",
+    "yes": "Discard",
+    "no": "Keep Editing"
+  },
+  "renew": {
+    "title": "Make a new number?",
+    "text": "The old number stops working now. The phone will not report until you scan the new code. Past trips are kept.",
+    "textLinked": "The old number stops working now. {{vehicle}} will not show its location until you scan the new code. Past trips are kept."
+  },
+  "remove": {
+    "title": "Remove this tracker?",
+    "text": "Past trips are kept.",
+    "textLinked": "{{vehicle}} will stop showing its location. Past trips are kept."
+  },
+  "done": {
+    "linked": "Tracker linked to {{vehicle}}",
+    "unlinked": "Tracker unlinked",
+    "faulty": "Tracker marked faulty",
+    "working": "Tracker back in use",
+    "replaced": "Tracker replaced in {{vehicle}}",
+    "connected": "Tracker {{number}} connected",
+    "waiting": "Tracker {{number}} saved, waiting for signal",
+    "saved": "Tracker {{number}} saved",
+    "renewed": "New number made",
+    "removed": "Tracker {{number}} removed",
+    "restored": "Tracker {{number}} is back",
+    "restoredUnlinked": "Tracker {{number}} is back, but {{vehicle}} has another tracker now"
+  },
+  "problems": {
+    "phoneMissing": "Enter the phone number",
+    "phoneInvalid": "Enter a phone number with 3 to 20 digits",
+    "phoneTaken": "Already in your list",
+    "phoneTakenByVehicle": "Already used in {{vehicle}}",
+    "vehicleTaken": "Another tracker is on this vehicle now. Choose another vehicle.",
+    "gateway": "The GPS server did not answer, so there is no new number. Try again in a few minutes.",
+    "gone": "It is no longer in your list. Someone may have removed it.",
+    "changed": "Someone changed this tracker or the other one just now. Check them and try again.",
+    "notAllowed": "Your role does not allow this. Ask an owner of your company.",
+    "tooMany": "Too many tries. Wait a minute, then try again.",
+    "noConnection": "No connection to Fleet Tracker. Check your internet and try again.",
+    "unknown": "Something went wrong. Try again."
+  }
+}

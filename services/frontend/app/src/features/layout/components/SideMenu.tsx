@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react';
-import { Link } from '@tanstack/react-router';
+import { getRouteApi, Link } from '@tanstack/react-router';
 import { cva } from 'class-variance-authority';
 import { cn } from 'cn';
 import { LogOutIcon, MenuIcon, MoonIcon, SunIcon, XIcon, type LucideIcon } from 'lucide-react';
@@ -15,8 +15,10 @@ import {
 } from '@/components/ui/sheet';
 import { useSignOut } from '@/features/auth';
 import { toggleTheme, useTheme } from '@/lib/theme';
-import { endTabs, mainTabs } from '../tabs';
+import { endTabs, mainTabs, type Tab } from '../tabs';
 import { Hint } from './Hint';
+
+const route = getRouteApi('/_app');
 
 /** `icons` and `labels` are the side menu closed and open. `drawer` is the phone's menu. */
 type Look = 'icons' | 'labels' | 'drawer';
@@ -85,15 +87,17 @@ function ItemHint({
 
 function MenuItems({ look, onPick }: { look: Look; onPick?: () => void }) {
   const { t } = useTranslation('layout');
+  const { role } = route.useLoaderData();
   const signOut = useSignOut();
   const dark = useTheme() === 'dark';
   const themeLabel = t(dark ? 'menu.lightMode' : 'menu.darkMode');
-  const link = ({ to, label, icon }: (typeof mainTabs | typeof endTabs)[number]) => (
+  const mayOpen = ({ roles }: Tab) => !roles || roles.includes(role);
+  const link = ({ to, label, icon }: Tab) => (
     <ItemHint key={to} look={look} label={t(label)}>
       <Link
         to={to}
         // Every address starts with the dashboard's.
-        activeOptions={{ exact: true, includeSearch: false }}
+        activeOptions={{ exact: to === '/', includeSearch: false }}
         onClick={onPick}
         {...itemProps(look, t(label), icon)}
       />
@@ -101,9 +105,9 @@ function MenuItems({ look, onPick }: { look: Look; onPick?: () => void }) {
   );
   return (
     <>
-      <div className="flex flex-col gap-2">{mainTabs.map(link)}</div>
+      <div className="flex flex-col gap-2">{mainTabs.filter(mayOpen).map(link)}</div>
       <div className="mt-auto flex flex-col gap-2 pt-4">
-        {endTabs.map(link)}
+        {endTabs.filter(mayOpen).map(link)}
         <ItemHint look={look} label={themeLabel}>
           <button
             type="button"

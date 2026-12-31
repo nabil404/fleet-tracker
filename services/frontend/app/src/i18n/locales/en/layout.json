@@ -1,6 +1,7 @@
 {
   "tabs": {
     "dashboard": "Dashboard",
+    "trackers": "Trackers",
     "inbox": "Inbox",
     "messages": "Messages",
     "transit": "Transit",

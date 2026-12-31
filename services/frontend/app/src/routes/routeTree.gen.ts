@@ -27,8 +27,13 @@ import { Route as AppInboxRouteImport } from './_app/inbox';
 import { Route as AppMessagesRouteImport } from './_app/messages';
 import { Route as AppReportsRouteImport } from './_app/reports';
 import { Route as AppSettingsRouteImport } from './_app/settings';
+import { Route as AppTrackersRouteRouteImport } from './_app/trackers/route';
 import { Route as AppTransitRouteImport } from './_app/transit';
 import { Route as authInviteTokenRouteImport } from './(auth)/invite.$token';
+import { Route as AppTrackersIndexRouteImport } from './_app/trackers/index';
+import { Route as AppTrackersNewRouteImport } from './_app/trackers/new';
+import { Route as AppTrackersTrackerIdEditRouteImport } from './_app/trackers/$trackerId.edit';
+import { Route as AppTrackersTrackerIdSetupRouteImport } from './_app/trackers/$trackerId.setup';
 
 const AppRouteRoute = AppRouteRouteImport.update({
   id: '/_app',
@@ -119,6 +124,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRouteRoute,
 } as any);
+const AppTrackersRouteRoute = AppTrackersRouteRouteImport.update({
+  id: '/trackers',
+  path: '/trackers',
+  getParentRoute: () => AppRouteRoute,
+} as any);
 const AppTransitRoute = AppTransitRouteImport.update({
   id: '/transit',
   path: '/transit',
@@ -129,9 +139,32 @@ const authInviteTokenRoute = authInviteTokenRouteImport.update({
   path: '/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any);
+const AppTrackersIndexRoute = AppTrackersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppTrackersRouteRoute,
+} as any);
+const AppTrackersNewRoute = AppTrackersNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppTrackersRouteRoute,
+} as any);
+const AppTrackersTrackerIdEditRoute =
+  AppTrackersTrackerIdEditRouteImport.update({
+    id: '/$trackerId/edit',
+    path: '/$trackerId/edit',
+    getParentRoute: () => AppTrackersRouteRoute,
+  } as any);
+const AppTrackersTrackerIdSetupRoute =
+  AppTrackersTrackerIdSetupRouteImport.update({
+    id: '/$trackerId/setup',
+    path: '/$trackerId/setup',
+    getParentRoute: () => AppTrackersRouteRoute,
+  } as any);
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute;
+  '/trackers': typeof AppTrackersRouteRouteWithChildren;
   '/account-locked': typeof authAccountLockedRoute;
   '/check-email': typeof authCheckEmailRoute;
   '/forgot-password': typeof authForgotPasswordRoute;
@@ -150,6 +183,10 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRoute;
   '/transit': typeof AppTransitRoute;
   '/invite/$token': typeof authInviteTokenRoute;
+  '/trackers/new': typeof AppTrackersNewRoute;
+  '/trackers/': typeof AppTrackersIndexRoute;
+  '/trackers/$trackerId/edit': typeof AppTrackersTrackerIdEditRoute;
+  '/trackers/$trackerId/setup': typeof AppTrackersTrackerIdSetupRoute;
 }
 export interface FileRoutesByTo {
   '/account-locked': typeof authAccountLockedRoute;
@@ -171,10 +208,15 @@ export interface FileRoutesByTo {
   '/transit': typeof AppTransitRoute;
   '/': typeof AppIndexRoute;
   '/invite/$token': typeof authInviteTokenRoute;
+  '/trackers/new': typeof AppTrackersNewRoute;
+  '/trackers': typeof AppTrackersIndexRoute;
+  '/trackers/$trackerId/edit': typeof AppTrackersTrackerIdEditRoute;
+  '/trackers/$trackerId/setup': typeof AppTrackersTrackerIdSetupRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   '/_app': typeof AppRouteRouteWithChildren;
+  '/_app/trackers': typeof AppTrackersRouteRouteWithChildren;
   '/(auth)/account-locked': typeof authAccountLockedRoute;
   '/(auth)/check-email': typeof authCheckEmailRoute;
   '/(auth)/forgot-password': typeof authForgotPasswordRoute;
@@ -194,11 +236,16 @@ export interface FileRoutesById {
   '/_app/transit': typeof AppTransitRoute;
   '/_app/': typeof AppIndexRoute;
   '/(auth)/invite/$token': typeof authInviteTokenRoute;
+  '/_app/trackers/new': typeof AppTrackersNewRoute;
+  '/_app/trackers/': typeof AppTrackersIndexRoute;
+  '/_app/trackers/$trackerId/edit': typeof AppTrackersTrackerIdEditRoute;
+  '/_app/trackers/$trackerId/setup': typeof AppTrackersTrackerIdSetupRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
     | '/'
+    | '/trackers'
     | '/account-locked'
     | '/check-email'
     | '/forgot-password'
@@ -216,7 +263,11 @@ export interface FileRouteTypes {
     | '/reports'
     | '/settings'
     | '/transit'
-    | '/invite/$token';
+    | '/invite/$token'
+    | '/trackers/new'
+    | '/trackers/'
+    | '/trackers/$trackerId/edit'
+    | '/trackers/$trackerId/setup';
   fileRoutesByTo: FileRoutesByTo;
   to:
     | '/account-locked'
@@ -237,10 +288,15 @@ export interface FileRouteTypes {
     | '/settings'
     | '/transit'
     | '/'
-    | '/invite/$token';
+    | '/invite/$token'
+    | '/trackers/new'
+    | '/trackers'
+    | '/trackers/$trackerId/edit'
+    | '/trackers/$trackerId/setup';
   id:
     | '__root__'
     | '/_app'
+    | '/_app/trackers'
     | '/(auth)/account-locked'
     | '/(auth)/check-email'
     | '/(auth)/forgot-password'
@@ -259,7 +315,11 @@ export interface FileRouteTypes {
     | '/_app/settings'
     | '/_app/transit'
     | '/_app/'
-    | '/(auth)/invite/$token';
+    | '/(auth)/invite/$token'
+    | '/_app/trackers/new'
+    | '/_app/trackers/'
+    | '/_app/trackers/$trackerId/edit'
+    | '/_app/trackers/$trackerId/setup';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -404,6 +464,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport;
       parentRoute: typeof AppRouteRoute;
     };
+    '/_app/trackers': {
+      id: '/_app/trackers';
+      path: '/trackers';
+      fullPath: '/trackers';
+      preLoaderRoute: typeof AppTrackersRouteRouteImport;
+      parentRoute: typeof AppRouteRoute;
+    };
     '/_app/transit': {
       id: '/_app/transit';
       path: '/transit';
@@ -418,10 +485,56 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authInviteTokenRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    '/_app/trackers/': {
+      id: '/_app/trackers/';
+      path: '/';
+      fullPath: '/trackers/';
+      preLoaderRoute: typeof AppTrackersIndexRouteImport;
+      parentRoute: typeof AppTrackersRouteRoute;
+    };
+    '/_app/trackers/new': {
+      id: '/_app/trackers/new';
+      path: '/new';
+      fullPath: '/trackers/new';
+      preLoaderRoute: typeof AppTrackersNewRouteImport;
+      parentRoute: typeof AppTrackersRouteRoute;
+    };
+    '/_app/trackers/$trackerId/edit': {
+      id: '/_app/trackers/$trackerId/edit';
+      path: '/$trackerId/edit';
+      fullPath: '/trackers/$trackerId/edit';
+      preLoaderRoute: typeof AppTrackersTrackerIdEditRouteImport;
+      parentRoute: typeof AppTrackersRouteRoute;
+    };
+    '/_app/trackers/$trackerId/setup': {
+      id: '/_app/trackers/$trackerId/setup';
+      path: '/$trackerId/setup';
+      fullPath: '/trackers/$trackerId/setup';
+      preLoaderRoute: typeof AppTrackersTrackerIdSetupRouteImport;
+      parentRoute: typeof AppTrackersRouteRoute;
+    };
   }
 }
 
+interface AppTrackersRouteRouteChildren {
+  AppTrackersNewRoute: typeof AppTrackersNewRoute;
+  AppTrackersIndexRoute: typeof AppTrackersIndexRoute;
+  AppTrackersTrackerIdEditRoute: typeof AppTrackersTrackerIdEditRoute;
+  AppTrackersTrackerIdSetupRoute: typeof AppTrackersTrackerIdSetupRoute;
+}
+
+const AppTrackersRouteRouteChildren: AppTrackersRouteRouteChildren = {
+  AppTrackersNewRoute: AppTrackersNewRoute,
+  AppTrackersIndexRoute: AppTrackersIndexRoute,
+  AppTrackersTrackerIdEditRoute: AppTrackersTrackerIdEditRoute,
+  AppTrackersTrackerIdSetupRoute: AppTrackersTrackerIdSetupRoute,
+};
+
+const AppTrackersRouteRouteWithChildren =
+  AppTrackersRouteRoute._addFileChildren(AppTrackersRouteRouteChildren);
+
 interface AppRouteRouteChildren {
+  AppTrackersRouteRoute: typeof AppTrackersRouteRouteWithChildren;
   AppAiAssistantRoute: typeof AppAiAssistantRoute;
   AppFleetHealthRoute: typeof AppFleetHealthRoute;
   AppHelpRoute: typeof AppHelpRoute;
@@ -434,6 +547,7 @@ interface AppRouteRouteChildren {
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppTrackersRouteRoute: AppTrackersRouteRouteWithChildren,
   AppAiAssistantRoute: AppAiAssistantRoute,
   AppFleetHealthRoute: AppFleetHealthRoute,
   AppHelpRoute: AppHelpRoute,

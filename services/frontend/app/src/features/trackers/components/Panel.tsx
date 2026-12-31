@@ -1,0 +1,49 @@
+import type { ComponentProps, ReactNode } from 'react';
+import { cn } from 'cn';
+
+export function Panel({ className, ...props }: ComponentProps<'section'>) {
+  return <section className={cn('min-w-0 rounded-xl border bg-card', className)} {...props} />;
+}
+
+export function PanelHead({ title, note }: { title: string; note?: string }) {
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 p-4 wide:px-5 wide:py-3">
+      <h3 className="panel-title">{title}</h3>
+      {note && <span className="caption text-muted-foreground">{note}</span>}
+    </div>
+  );
+}
+
+/** Stands in for a list with nothing in it. */
+export function EmptyPanel({ text, children }: { text: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-3 border-t border-divider px-5 py-8 text-center">
+      <p className="body text-muted-foreground">{text}</p>
+      {children}
+    </div>
+  );
+}
+
+const lineClass =
+  'flex items-center justify-between gap-3 border-t border-divider px-5 py-3 first:border-t-0';
+
+export function Facts({ facts }: { facts: { name: string; value: string; bad?: boolean }[] }) {
+  return (
+    <dl className="body border-t border-divider">
+      {facts.map(({ name, value, bad }) => (
+        <div key={name} className={lineClass}>
+          <dt className="text-muted-foreground">{name}</dt>
+          <dd className={cn('min-w-0 text-right', bad && 'text-destructive')}>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function Lines({ children }: { children: ReactNode }) {
+  return <ul className="body border-t border-divider">{children}</ul>;
+}
+
+export function Line({ children }: { children: ReactNode }) {
+  return <li className={lineClass}>{children}</li>;
+}

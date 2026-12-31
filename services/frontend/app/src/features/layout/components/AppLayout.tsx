@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getRouteApi, Outlet, useChildMatches, useRouter } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { useTranslation } from 'react-i18next';
+import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { meQuery, useActivity } from '@/features/auth';
 import { LiveFleetProvider } from '@/features/fleet';
@@ -14,7 +15,7 @@ const route = getRouteApi('/_app');
 
 /** The side menu and page header around every tab, for as long as the session lasts. */
 export function AppLayout() {
-  const { t } = useTranslation('layout');
+  const { t } = useTranslation(['layout', 'common']);
   const me = route.useLoaderData();
   const tab = useChildMatches({ select: (matches) => tabAt(matches.at(-1)?.fullPath) });
   const title = tab ? t(tab.label) : '';
@@ -51,14 +52,16 @@ export function AppLayout() {
               menuOpen={menuOpen}
               onToggleMenu={() => setMenuOpen(!menuOpen)}
             />
-            {/* The toolbar. No tab has tools yet. */}
-            <div className="min-h-17 shrink-0 border-b bg-card wide:min-h-13 wide:rounded-xl wide:border" />
-            <div className="flex flex-1 flex-col p-4 wide:p-0">
+            {!tab?.ownToolbar && (
+              <div className="min-h-17 shrink-0 border-b bg-card wide:min-h-13 wide:rounded-xl wide:border" />
+            )}
+            <div className={cn('flex flex-1 flex-col', !tab?.ownToolbar && 'p-4 wide:p-0')}>
               <Outlet />
             </div>
           </main>
         </div>
       </TooltipProvider>
+      <Toaster closeLabel={t('common:closeMessage')} />
     </LiveFleetProvider>
   );
 }

@@ -14,7 +14,7 @@ It covers the whole project. Each service has its own `CLAUDE.md` with its comma
 | Path | Contents |
 | --- | --- |
 | `services/backend/` | NestJS API and worker, PostgreSQL and Redis. See [CLAUDE.md](services/backend/CLAUDE.md) |
-| `services/frontend/` | React and MapLibre live map. See [CLAUDE.md](services/frontend/CLAUDE.md) |
+| `services/frontend/` | React app: the MapLibre live map and the trackers. See [CLAUDE.md](services/frontend/CLAUDE.md) |
 | `services/gps-gateway/` | GPS gateway (Traccar), which receives positions, and its PostgreSQL server. See [CLAUDE.md](services/gps-gateway/CLAUDE.md) |
 | `packages/types/` | Types the backend and frontend share. `@tracker/types/realtime` has the WebSocket messages, `@tracker/types/errors` the REST error body, `@tracker/types/company` the roles and invitations, `@tracker/types/trackers` the trackers and vehicles, `@tracker/types/pagination` the shape of every list, and `@tracker/types/password` the password rules |
 | `docs/` | Architecture, decision records, contracts and specs |
@@ -46,7 +46,7 @@ docker compose --profile dev up -d mailpit   # catches mail in development, http
 # Development, with hot reload
 pnpm dev                            # API, worker and frontend
 pnpm dev:backend                    # only the API and worker. Bull Board: http://localhost:3000/queues
-pnpm dev:frontend                   # only the live map, http://localhost:5173
+pnpm dev:frontend                   # only the web app, http://localhost:5173
 
 # Checks for the whole workspace
 pnpm build

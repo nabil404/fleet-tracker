@@ -4,5 +4,16 @@
     "owner": "Owner",
     "dispatcher": "Dispatcher",
     "viewer": "Viewer"
-  }
+  },
+  "ago": {
+    "now": "Just now",
+    "minutes_one": "{{count}} min ago",
+    "minutes_other": "{{count}} min ago",
+    "hours_one": "{{count}} hour ago",
+    "hours_other": "{{count}} hours ago",
+    "days_one": "{{count}} day ago",
+    "days_other": "{{count}} days ago"
+  },
+  "undo": "Undo",
+  "closeMessage": "Close message"
 }

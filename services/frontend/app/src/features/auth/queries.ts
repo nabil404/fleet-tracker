@@ -87,7 +87,8 @@ export function useSignOut(redirect?: string) {
     mutationFn: () => api<unknown>('/auth/sign-out', { body: {} }),
     onSuccess: async () => {
       forget('account', 'idleTimeout');
-      await navigate({ to: '/sign-in', search: { redirect } });
+      // The session is over, so a form with unsaved changes must not keep the person here.
+      await navigate({ to: '/sign-in', search: { redirect }, ignoreBlocker: true });
       queryClient.clear();
     },
   });

@@ -9,7 +9,7 @@ export { ResetPasswordPage } from './pages/ResetPasswordPage';
 export { SessionTimedOutPage } from './pages/SessionTimedOutPage';
 export { SignInPage } from './pages/SignInPage';
 export { TwoStepPage } from './pages/TwoStepPage';
-export { guestsOnly, withRedirect } from './lib/guards';
+export { guestsOnly, managers, managersOnly, withRedirect } from './lib/guards';
 export { getInvitation, getSession, meQuery, useSignOut } from './queries';
 export { recall, remember } from './lib/tab-memory';
 export { useActivity } from './hooks/use-activity';

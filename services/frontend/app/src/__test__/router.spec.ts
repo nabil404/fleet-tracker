@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { remember } from '@/features/auth';
 import { createAppRouter } from '../router';
 
-type Visitor = 'signed out' | 'in a company' | 'in no company' | 'unknown';
+type Visitor = 'signed out' | 'in a company' | 'a viewer' | 'in no company' | 'unknown';
 
 const ana = { name: 'Ana', email: 'ana@example.com' };
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
@@ -19,7 +19,7 @@ function serve(visitor: Visitor) {
     }
     if (visitor === 'signed out') return failed(401, 'AUTH_UNAUTHENTICATED');
     if (visitor === 'in no company') return failed(403, 'NO_ACTIVE_COMPANY');
-    return json(200, { user: ana, company: { id: 'a', name: 'A' }, role: 'owner' });
+    return json(200, { user: ana, company: { id: 'a', name: 'A' }, role: visitor === 'a viewer' ? 'viewer' : 'owner' });
   });
 }
 
@@ -62,6 +62,7 @@ it.each(guestPages)('sends a signed-in person from %s to the dashboard', async (
 });
 
 const tabs = [
+  '/trackers',
   '/inbox',
   '/messages',
   '/transit',
@@ -78,6 +79,13 @@ it.each(tabs)('opens %s only for a person in a company', async (path) => {
   sessionStorage.clear();
   expect(await open(path, 'signed out')).toBe(`/sign-in?redirect=${encodeURIComponent(path)}`);
 });
+
+it.each(['/trackers', '/trackers/new', `/trackers/${crypto.randomUUID()}/edit`])(
+  'sends a viewer from %s to the dashboard',
+  async (path) => {
+    expect(await open(path, 'a viewer')).toBe('/');
+  },
+);
 
 it('opens the dashboard after sign-in without a redirect', async () => {
   sessionStorage.clear();

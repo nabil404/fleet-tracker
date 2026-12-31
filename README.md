@@ -12,7 +12,7 @@ Editable source: [architecture.drawio](docs/architecture/architecture.drawio)
 | `services/backend/app-db` | Image and setup script for the backend's PostgreSQL server |
 | `services/gps-gateway/app` | Script that sends a test position |
 | `services/gps-gateway/app-db` | Image and setup script for the GPS gateway's PostgreSQL server |
-| `services/frontend/app` | React live map |
+| `services/frontend/app` | React app with the live map and the trackers |
 | `packages/types` | Types the backend and frontend share, such as realtime messages and error bodies, and the password rules |
 
 The backend and the GPS gateway each have a `compose.yaml`. The root `compose.yaml` includes both, so run every `docker compose` command from the root.
@@ -54,7 +54,7 @@ The database passwords are only read when each database is first created. Changi
 
 ## Run
 
-Start the API, the worker and the live map in one terminal:
+Start the API, the worker and the web app in one terminal:
 
 ```bash
 pnpm dev
@@ -119,7 +119,7 @@ pnpm --filter backend openapi:generate
 3. Allow location "Always", turn off battery optimisation for the app, and start tracking.
 4. Keep the Mac awake with `caffeinate -dims`.
 
-`POST /api/v1/trackers` adds another phone, and Traccar needs no change by hand. The setup code of each phone contains the address in `GPS_GATEWAY_PUBLIC_URL`.
+To add another phone, open **Trackers** in the app and pick **Add Tracker**. It shows a code to scan with the Traccar Client app, and Traccar needs no change by hand. The code contains the address in `GPS_GATEWAY_PUBLIC_URL`.
 
 ## Open the map from another device
 

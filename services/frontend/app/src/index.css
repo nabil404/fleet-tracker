@@ -34,6 +34,8 @@
   --warning: #b58a00;
   --warning-ink: #755900;
   --danger: #c2372e;
+  /* Behind white text, so it is the same in both themes. */
+  --danger-solid: #c2372e;
   --map-ground: #eeeeef;
   --map-road: #cfcfd3;
   --map-water: #d3dce3;
@@ -106,6 +108,7 @@
   --color-warning: var(--warning);
   --color-warning-ink: var(--warning-ink);
   --color-danger: var(--danger);
+  --color-danger-solid: var(--danger-solid);
   --color-map-ground: var(--map-ground);
   --color-map-road: var(--map-road);
 }

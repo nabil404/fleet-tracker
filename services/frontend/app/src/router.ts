@@ -11,6 +11,9 @@ export const createAppRouter = (queryClient: QueryClient) =>
     context: { queryClient },
     // TanStack Query holds the data, so a visit must always run the loader.
     defaultStaleTime: 0,
+    // The tabs scroll inside <main>. A new address starts at the top, unless its link or
+    // navigate() has resetScroll: false.
+    scrollToTopSelectors: ['main'],
     defaultErrorComponent: FailedPage,
   });
 

@@ -28,3 +28,34 @@ it('accepts an answer without a body', async () => {
   answer(204, null);
   await expect(api('/session/activity', { body: {} })).resolves.toBeUndefined();
 });
+
+const sent = () => vi.mocked(fetch).mock.calls[0];
+
+it('puts the query in the address and leaves out what is undefined', async () => {
+  answer(200, '{}');
+  await api('/trackers', { query: { q: 'a&b ', page: 2, linked: false, status: undefined } });
+  expect(sent()[0]).toBe('/api/v1/trackers?q=a%26b+&page=2&linked=false');
+});
+
+it('sends no question mark for an empty query', async () => {
+  answer(200, '{}');
+  await api('/trackers', { query: { q: undefined } });
+  expect(sent()[0]).toBe('/api/v1/trackers');
+});
+
+it('uses the method it is given, with or without a body', async () => {
+  answer(204, null);
+  await api('/trackers/1', { method: 'DELETE' });
+  expect(sent()[1]).toMatchObject({ method: 'DELETE' });
+  expect(sent()[1]).not.toHaveProperty('body');
+
+  answer(200, '{}');
+  await api('/trackers/1', { method: 'PATCH', body: { faulty: true } });
+  expect(sent()[1]).toMatchObject({ method: 'PATCH', body: '{"faulty":true}' });
+});
+
+it('posts a body when it is given no method', async () => {
+  answer(200, '{}');
+  await api('/trackers', { body: {} });
+  expect(sent()[1]).toMatchObject({ method: 'POST', body: '{}' });
+});
