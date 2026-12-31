@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { RealtimeMessage, PublicVehicle } from '@tracker/types/realtime';
+import type { PublicVehicle, RealtimeCloseCode, RealtimeMessage } from '@tracker/types/realtime';
 import { applyMessage, type Vehicles } from './vehicle-state';
 
-export type RealtimeStatus = 'connecting' | 'live' | 'reconnecting';
+/** `refused` means the session has ended, so the hook has stopped trying. */
+export type RealtimeStatus = 'connecting' | 'live' | 'reconnecting' | 'refused';
 
+const REFUSED: readonly number[] = [4401, 4403] satisfies RealtimeCloseCode[];
 const FIRST_DELAY_MS = 1_000;
 const LONGEST_DELAY_MS = 30_000;
 
@@ -38,7 +40,11 @@ export function useRealtimeVehicles(url: string): {
       // A failed connection also ends with a close event.
       socket.addEventListener(
         'close',
-        () => {
+        ({ code }) => {
+          if (REFUSED.includes(code)) {
+            setStatus('refused');
+            return;
+          }
           setStatus('reconnecting');
           timer = setTimeout(connect, delay);
           delay = Math.min(delay * 2, LONGEST_DELAY_MS);

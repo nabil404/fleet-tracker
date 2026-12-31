@@ -2,11 +2,11 @@
 
 NestJS API and worker, with their PostgreSQL server and Redis. Project-wide rules and commands are in the root `CLAUDE.md`.
 
-- `app/`: one NestJS codebase with two processes, `main-api.ts` (ingest and WebSocket) and `main-worker.ts` (all queues and timers). Features are in `src/modules/`; the database code is in `src/db/`; code that at least two modules use is in `src/common/`.
+- `app/`: one NestJS codebase with two processes, `main-api.ts` (ingest, login, REST and WebSocket) and `main-worker.ts` (all queues and timers). Features are in `src/modules/`; the database code is in `src/db/`; code that at least two modules use is in `src/common/`.
 - `app/src/**/__test__/`: unit tests (`.spec.ts`), beside the code they test.
 - `app/test/integration/`: integration tests (`.int-spec.ts`), in the same folders as `src/`. Shared setup and test data are in `app/test/utils/`.
 - `app-db/`: the PostgreSQL image and its setup script.
-- `compose.yaml`: the `postgres` and `redis` containers.
+- `compose.yaml`: the `postgres` and `redis` containers, and `mailpit` in the `dev` profile.
 
 ## Commands
 
@@ -32,6 +32,14 @@ pnpm --filter backend openapi:generate
 # Database: change src/db/schema.ts, generate, review the SQL, build, migrate
 pnpm --filter backend db:generate
 pnpm --filter backend build && pnpm --filter backend db:migrate
+
+# After changing Better Auth's plugins or fields: rewrite src/db/auth-schema.ts, then db:generate
+pnpm --filter backend db:auth-schema
+
+# Companies and people. These run dist/, so build first
+pnpm --filter backend company:create --slug acme --name "Acme" --email owner@example.com --owner-name "Ana"
+pnpm --filter backend company:invite --slug acme --email teammate@example.com --role viewer
+pnpm --filter backend two-step:enable --email owner@example.com
 ```
 
 The scripts and integration tests load the root `.env` through `src/load-env.ts`, which fills in `${VARIABLES}`. Variables exported in the shell override `.env`, so an exported `DATABASE_URL` can send `db:seed` to the wrong database.
@@ -52,7 +60,12 @@ The scripts and integration tests load the root `.env` through `src/load-env.ts`
 - **Bull Board:** the API serves it at `/queues`, behind HTTP Basic (`BULL_BOARD_USERNAME` and `BULL_BOARD_PASSWORD`). Its buttons change real jobs. Add new queues to the list in `main-api.ts`, and register them in `ApiModule`.
 - **Realtime connection:** the gateway subscribes before it reads the snapshot, so nothing falls between the two. If Redis drops, it closes every client so that pages reconnect and get a fresh snapshot.
 - **Missing values:** store them as NULL, never as a default.
-- **Companies:** the gateway serves only `DEMO_COMPANY_ID`. Milestone 3 adds row-level security, so every business table already needs a `company_id`.
+- **Companies:** a company is a Better Auth organization. Every business table has a `company_id`, a row-level security policy in `schema.ts`, and `FORCE ROW LEVEL SECURITY`, which Drizzle does not write: add it by hand in a custom migration. `company-isolation.int-spec.ts` fails for a table that lacks any of them. Read and write these tables only inside `withCompany(db, companyId, ...)`; outside it they look empty.
+- **Routes:** `SessionGuard` covers every route, and `@AllowAnonymous()` opens one. A route with company data also needs `CompanyGuard`, and gets the company from `@CurrentCompany()`, never from the request.
+- **Worker and companies:** a report names a tracker, not a company. `TelemetryStore` finds the company with the `app_*` database functions, then uses `withCompany`. Joining `trackers` hides one that has moved to another company.
+- **Sign-in:** `src/modules/auth/auth.config.ts` holds every rule. The hooks count a try before checking the password, so parallel guesses cannot pass the limit. Better Auth's sign-up, company creation and invitation pages are closed with `disabledPaths`; our own `/invitations` routes replace them.
+- **Sessions:** "Keep me signed in" lasts 30 days. Without it, `idleTimeout` is set and `POST /session/activity` moves the 30-minute expiry. Better Auth's own refresh stays off, because it would turn an idle session into a 30-day one.
+- **Mail:** `MailService.dispatch` returns at once, so an answer does not show whether an account exists. Failed mail is only logged. A script must await `finish()` before it says that mail was sent.
 
 ## Gotchas
 
@@ -62,5 +75,8 @@ The scripts and integration tests load the root `.env` through `src/load-env.ts`
 - `pnpm --filter backend build` checks types before `nest build` deletes `dist/`, so a type error leaves the old files in place. It then runs `check:dist`, which loads the compiled `ApiModule` and `WorkerModule`, each in its own process, without starting the app. This finds circular imports that crash at startup and imports that Node cannot resolve, which the unit tests miss, because Vitest does not run the SWC output.
 - Avoid circular imports between classes. Under SWC they can crash the app at startup. Use `import type` when you only need the type.
 - Import with `@/` (`app/src/`) or `@test/` (`app/test/`) instead of `../../`. Use `@test/` only in tests, because `test/` is not built. SWC turns the aliases into relative paths, because Node does not read `tsconfig.json`. A new alias goes in both `tsconfig.json` and `.swcrc`.
-- Migrations run as `app_owner`. The app runs as `app_user`, which owns no tables; keep it that way, because row-level security will depend on it.
+- Migrations run as `app_owner`. The app runs as `app_user`, which owns no tables; keep it that way, because row-level security depends on it. The policies apply to `app_owner` too, so a migration that changes rows must first set `app.current_company`.
+- Nest's body parser is off (`APP_OPTIONS` in `configure-app.ts`), because Better Auth reads the raw body. The auth module parses bodies for every other route.
+- `better-auth` and `@thallesp/nestjs-better-auth` have exact versions. Read the release notes and run the auth tests before you change them.
+- Better Auth turns off its origin and CSRF checks when it sees a test runner. `auth.config.ts` sets both explicitly; keep that.
 - Drizzle leaves the SRID out of generated geometry columns. Correct them to `geometry(Point, 4326)` by hand. It also does not know about the `btree_gist` extension and the `tracker_assignments_no_overlap` constraint, which are written by hand in `0000_initial.sql`. In code, `x` is longitude and `y` is latitude.

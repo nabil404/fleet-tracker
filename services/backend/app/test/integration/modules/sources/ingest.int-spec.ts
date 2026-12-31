@@ -78,6 +78,16 @@ describe('POST /api/v1/telemetry', () => {
       .expect(404);
   });
 
+  it('refuses a body that is not JSON', async () => {
+    const { body } = await request(app.getHttpServer())
+      .post('/api/v1/telemetry')
+      .set('X-Ingest-Secret', testConfig.ingestSecret)
+      .set('Content-Type', 'application/json')
+      .send('{"position":')
+      .expect(400);
+    expect(body.error.code).toBe('HTTP_400');
+  });
+
   it('refuses a bad payload and names the invalid fields', async () => {
     const bad = payload({ latitude: 91, fixTime: 'yesterday' });
     const { body } = await post(bad, testConfig.ingestSecret).expect(400);

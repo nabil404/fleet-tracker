@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./company": { "types": "./company.d.ts" },
     "./errors": { "types": "./errors.d.ts" },
+    "./password": { "types": "./password.d.ts", "default": "./password.js" },
     "./realtime": { "types": "./realtime.d.ts" }
   }
 }

@@ -1,8 +1,13 @@
+import { fileURLToPath } from 'node:url'
+import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+const API_PORT = process.env.API_PORT ?? '3000'
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
+  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // MapLibre starts its worker as a module.
   worker: { format: 'es' },
   server: {
@@ -11,6 +16,10 @@ export default defineConfig({
     strictPort: true,
     // The Cloudflare tunnel to this port.
     allowedHosts: ['tracker-web.nabil-shahid.xyz'],
-    proxy: { '/realtime': { target: 'ws://127.0.0.1:3000', ws: true } },
+    proxy: {
+      '/realtime': { target: `ws://127.0.0.1:${API_PORT}`, ws: true },
+      // Not /api: that would put the API docs, which have no login, on the tunnel.
+      '/api/v1': { target: `http://127.0.0.1:${API_PORT}` },
+    },
   },
 })

@@ -1,33 +1,185 @@
-body {
-  margin: 0;
-  color: #1f2937;
-  font: 14px/1.4 system-ui, sans-serif;
+@import 'tailwindcss';
+
+/*
+ * The Fleet Tracker colours, under the names that shadcn/ui components use. They follow
+ * the system's light or dark setting. --brand to --map-road have no shadcn/ui name.
+ */
+:root {
+  color-scheme: light dark;
+  --background: #ebebec;
+  --foreground: #161616;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #dd7333;
+  --primary-foreground: #0a0a0a;
+  --secondary: #f4f4f5;
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: #5a5a5f;
+  --accent: #ececee;
+  --accent-foreground: var(--foreground);
+  --destructive: #b02a21;
+  --border: #d9d9dc;
+  --input: #85858a;
+  --ring: #a8480c;
+  --brand: #e09146;
+  --link: #a8480c;
+  --divider: #e3e3e6;
+  --success: #3b8a43;
+  --success-ink: #2a7033;
+  --warning: #b58a00;
+  --warning-ink: #755900;
+  --danger: #c2372e;
+  --map-ground: #eeeeef;
+  --map-road: #cfcfd3;
+
+  --radius: 8px;
+  --control-height: 44px;
 }
 
-main,
-.map {
-  height: 100dvh;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ffffff;
+    --card: #161616;
+    --secondary: #1f1f1f;
+    --muted-foreground: #b8b7b9;
+    --accent: #222222;
+    --destructive: #e8756c;
+    --border: #373737;
+    --input: #6f6f73;
+    --ring: #e09146;
+    --link: #e07a3b;
+    --divider: #3f3f3f;
+    --success: #5ca962;
+    --success-ink: #5ca962;
+    --warning: #e9ce71;
+    --warning-ink: #e9ce71;
+    --danger: #cc4c44;
+    --map-ground: #1b1b1b;
+    --map-road: #3a3a3a;
+  }
 }
 
-.status {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  padding: 8px 12px;
-  border-left: 4px solid #6b7280;
-  border-radius: 6px;
-  background: #fff;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+/* Where the form and the route map fit beside each other. Below it, controls suit a thumb. */
+@media (width > 860px) {
+  :root {
+    --control-height: 36px;
+  }
 }
 
-.status.live {
-  border-color: #15803d;
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-link: var(--link);
+  --color-divider: var(--divider);
+  --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
+  --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger: var(--danger);
+  --color-map-ground: var(--map-ground);
+  --color-map-road: var(--map-road);
 }
 
-.status.reconnecting {
-  border-color: #b91c1c;
+@theme {
+  --font-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --breakpoint-wide: 861px;
+  /* Controls are md, messages lg and panels xl. */
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --animate-pulse-stop: pulse-stop 2.4s ease-in-out 3;
+  --animate-caret-blink: caret-blink 1.25s ease-out infinite;
+
+  @keyframes pulse-stop {
+    50% {
+      transform: scale(1.18);
+    }
+  }
+  @keyframes caret-blink {
+    50% {
+      opacity: 0;
+    }
+  }
 }
 
-.status p {
-  margin: 4px 0 0;
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply body bg-background text-foreground;
+  }
+}
+
+/* Type styles. Not text-*, which Tailwind could take for a colour. */
+@utility page-title {
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 40px;
+  letter-spacing: 0.02em;
+}
+@utility panel-title {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+  letter-spacing: 0.01em;
+}
+@utility metric {
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 36px;
+}
+@utility row-title {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+@utility body {
+  font-size: 15px;
+  line-height: 22px;
+  letter-spacing: 0.01em;
+}
+@utility caption {
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: 0.02em;
+}
+@utility text-link {
+  border-radius: 2px;
+  color: var(--link);
+  font-weight: 500;
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* The map and its popups stay light in both themes. */
+.maplibregl-popup {
+  color: #161616;
 }

@@ -78,11 +78,195 @@
           "Ingestion"
         ]
       }
+    },
+    "/api/v1/session/activity": {
+      "post": {
+        "description": "Without \"Keep me signed in\", a session ends 30 minutes after the last call. Other sessions do not change.",
+        "operationId": "reportActivity",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The session is open."
+          },
+          "401": {
+            "description": "The session has ended. The code is AUTH_UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Keep a session open while the person uses the app",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no session. The code is AUTH_UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The person is in no company. The code is NO_ACTIVE_COMPANY.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The signed-in person, their company and role",
+        "tags": [
+          "Session"
+        ]
+      }
+    },
+    "/api/v1/invitations/{token}": {
+      "get": {
+        "operationId": "getInvitation",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "It can be accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The invitation is wrong, used, cancelled or out of date. The code is INVITATION_NOT_VALID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Who invited whom to which company",
+        "tags": [
+          "Invitations"
+        ]
+      }
+    },
+    "/api/v1/invitations/{token}/accept": {
+      "post": {
+        "description": "Creates the account and signs in. If the invited email already has an account, its owner must be signed in, and the body is ignored.",
+        "operationId": "acceptInvitation",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPerson"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Joined. A new account also gets a session cookie."
+          },
+          "400": {
+            "description": "The name, password or terms are invalid. The code is VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The invited email has an account and its owner is not signed in. The code is INVITATION_SIGN_IN_REQUIRED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The invitation is wrong, used, cancelled or out of date. The code is INVITATION_NOT_VALID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Join the company",
+        "tags": [
+          "Invitations"
+        ]
+      }
     }
   },
   "info": {
     "title": "Tracker API",
-    "description": "The /realtime WebSocket is not covered here. Its messages are in packages/types/realtime.d.ts.",
+    "description": "The /realtime WebSocket is not covered here. Its messages are in packages/types/realtime.d.ts. Neither are the Better Auth routes under /api/v1/auth, such as sign-in and password reset.",
     "version": "0.0.1",
     "contact": {}
   },
@@ -99,6 +283,11 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-Ingest-Secret"
+      },
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "better-auth.session_token"
       }
     },
     "schemas": {
@@ -224,7 +413,17 @@
                   {
                     "type": "string",
                     "enum": [
-                      "VALIDATION_FAILED"
+                      "VALIDATION_FAILED",
+                      "AUTH_UNAUTHENTICATED",
+                      "AUTH_INVALID_CREDENTIALS",
+                      "AUTH_ACCOUNT_LOCKED",
+                      "AUTH_INVALID_TOKEN",
+                      "AUTH_WRONG_PASSWORD",
+                      "AUTH_INVALID_CODE",
+                      "AUTH_CODE_EXPIRED",
+                      "NO_ACTIVE_COMPANY",
+                      "INVITATION_NOT_VALID",
+                      "INVITATION_SIGN_IN_REQUIRED"
                     ]
                   },
                   {
@@ -232,7 +431,7 @@
                     "pattern": "^HTTP_-?\\d+$"
                   }
                 ],
-                "description": "VALIDATION_FAILED, or HTTP_<status> for an error without its own code."
+                "description": "HTTP_<status> is for an error without its own code."
               },
               "message": {
                 "type": "string",
@@ -289,7 +488,10 @@
               "MAX_LENGTH",
               "MAX_VALUE",
               "MIN_LENGTH",
-              "MIN_VALUE"
+              "MIN_VALUE",
+              "MISSING_NUMBER",
+              "MISSING_SYMBOL",
+              "PASSWORD_REUSED"
             ]
           },
           "message": {
@@ -316,6 +518,121 @@
           "params"
         ],
         "additionalProperties": false
+      },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "email"
+            ],
+            "additionalProperties": false
+          },
+          "company": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "dispatcher",
+              "viewer"
+            ]
+          }
+        },
+        "required": [
+          "user",
+          "company",
+          "role"
+        ],
+        "additionalProperties": false
+      },
+      "InvitationPreview": {
+        "type": "object",
+        "properties": {
+          "companyName": {
+            "type": "string"
+          },
+          "inviterName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "dispatcher",
+              "viewer"
+            ]
+          },
+          "hasAccount": {
+            "type": "boolean",
+            "description": "The invited person must sign in to accept, instead of choosing a password."
+          }
+        },
+        "required": [
+          "companyName",
+          "inviterName",
+          "email",
+          "role",
+          "hasAccount"
+        ],
+        "additionalProperties": false
+      },
+      "NewPerson": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "At least 12 characters, with a number and a symbol."
+          },
+          "acceptTerms": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "password",
+          "acceptTerms"
+        ]
       }
     }
   }

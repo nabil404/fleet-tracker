@@ -1,0 +1,87 @@
+import { randomUUID } from 'node:crypto';
+import type { INestApplication } from '@nestjs/common';
+import type { CompanyRole } from '@tracker/types/company';
+import { hashPassword } from 'better-auth/crypto';
+import request, { type Response } from 'supertest';
+import type { Database } from '@/db/database';
+import { account, member, user } from '@/db/schema';
+import { rememberPassword } from '@/modules/auth/password-policy';
+import { testConfig } from './config';
+import { COMPANY } from './database';
+
+export const PASSWORD = 'first-password-1!';
+
+/** Adds a person who can sign in with PASSWORD. */
+export async function addPerson(
+  db: Database,
+  email: string,
+  { companyId = COMPANY, role = 'owner' }: { companyId?: string | null; role?: CompanyRole } = {},
+): Promise<string> {
+  const userId = randomUUID();
+  await db
+    .insert(user)
+    .values({ id: userId, email, name: `Name of ${email}`, emailVerified: true });
+  await db.insert(account).values({
+    id: randomUUID(),
+    userId,
+    accountId: userId,
+    providerId: 'credential',
+    password: await hashPassword(PASSWORD),
+  });
+  await rememberPassword(db, userId);
+  if (companyId) await addMember(db, userId, companyId, role);
+  return userId;
+}
+
+export async function addMember(
+  db: Database,
+  userId: string,
+  companyId: string,
+  role: CompanyRole = 'owner',
+  createdAt = new Date(),
+): Promise<void> {
+  await db.insert(member).values({
+    id: randomUUID(),
+    userId,
+    organizationId: companyId,
+    role,
+    createdAt,
+  });
+}
+
+/** One browser: it keeps its cookies and sends the web app's origin. */
+export class Browser {
+  private readonly jar = new Map<string, string>();
+
+  constructor(private readonly app: INestApplication) {}
+
+  get cookie(): string {
+    return [...this.jar].map(([name, value]) => `${name}=${value}`).join('; ');
+  }
+
+  get(path: string): Promise<Response> {
+    return this.send('get', path);
+  }
+
+  post(path: string, body: object = {}): Promise<Response> {
+    return this.send('post', path, body);
+  }
+
+  signIn(email: string, password = PASSWORD, rememberMe = true): Promise<Response> {
+    return this.post('/auth/sign-in/email', { email, password, rememberMe });
+  }
+
+  private async send(method: 'get' | 'post', path: string, body?: object): Promise<Response> {
+    const call = request(this.app.getHttpServer())
+      [method](`/api/v1${path}`)
+      .set('Origin', testConfig.webOrigins[0]);
+    if (this.jar.size > 0) call.set('Cookie', this.cookie);
+    const response = await call.send(body);
+    for (const line of (response.get('Set-Cookie') ?? []) as string[]) {
+      const [, name, value] = /^([^=]+)=([^;]*)/.exec(line)!;
+      if (/max-age=0/i.test(line)) this.jar.delete(name);
+      else this.jar.set(name, value);
+    }
+    return response;
+  }
+}

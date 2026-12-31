@@ -16,7 +16,7 @@ It covers the whole project. Each service has its own `CLAUDE.md` with its comma
 | `services/backend/` | NestJS API and worker, PostgreSQL and Redis. See [CLAUDE.md](services/backend/CLAUDE.md) |
 | `services/frontend/` | React and MapLibre live map. See [CLAUDE.md](services/frontend/CLAUDE.md) |
 | `services/gps-gateway/` | GPS gateway (Traccar), which receives positions, and its PostgreSQL server. See [CLAUDE.md](services/gps-gateway/CLAUDE.md) |
-| `packages/types/` | Types the backend and frontend share. `@tracker/types/realtime` has the WebSocket messages, and `@tracker/types/errors` the REST error body |
+| `packages/types/` | Types the backend and frontend share. `@tracker/types/realtime` has the WebSocket messages, `@tracker/types/errors` the REST error body, `@tracker/types/company` the roles and invitations, and `@tracker/types/password` the password rules |
 | `docs/` | Architecture, decision records, contracts and specs |
 | `compose.yaml` | Includes the backend and GPS gateway `compose.yaml` files and adds pgAdmin |
 | `.env` | All settings, with a section for each service |
@@ -41,6 +41,7 @@ Run these, and every `docker compose` command, from the repository root. First-t
 # Services
 docker compose up -d --wait postgres redis && docker compose up -d gps-gateway
 docker compose --profile dev up -d pgadmin   # optional database browser, http://localhost:5050
+docker compose --profile dev up -d mailpit   # catches mail in development, http://localhost:8025
 
 # Development, with hot reload
 pnpm dev                            # API, worker and frontend

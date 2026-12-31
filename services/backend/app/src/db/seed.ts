@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { createDatabase } from './database';
-import { trackerAssignments, trackers, vehicles } from './schema';
+import { organization, trackerAssignments, trackers, vehicles } from './schema';
+import { withCompany } from './with-company';
 
 const { DATABASE_URL, DEMO_COMPANY_ID: companyId, PHONE_DEVICE_ID: uniqueId } = process.env;
 if (!DATABASE_URL || !companyId || !uniqueId) {
@@ -10,7 +11,11 @@ if (!DATABASE_URL || !companyId || !uniqueId) {
 const name = 'Demo vehicle 1';
 const db = createDatabase(DATABASE_URL);
 try {
-  await db.transaction(async (tx) => {
+  await db
+    .insert(organization)
+    .values({ id: companyId, name: 'Demo Company', slug: companyId, createdAt: new Date() })
+    .onConflictDoNothing();
+  await withCompany(db, companyId, async (tx) => {
     await tx
       .insert(trackers)
       .values({ companyId, uniqueId, name: 'My phone', kind: 'phone' })

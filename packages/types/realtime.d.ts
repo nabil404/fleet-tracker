@@ -16,3 +16,9 @@ export type PublicVehicle = {
 export type RealtimeMessage =
   | { type: 'snapshot'; vehicles: PublicVehicle[] }
   | { type: 'position'; vehicle: PublicVehicle };
+
+/**
+ * Why the server closed /realtime for good. Do not reconnect.
+ * 4401: there is no session, or it has ended. 4403: the person is in no company.
+ */
+export type RealtimeCloseCode = 4401 | 4403;

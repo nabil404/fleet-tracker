@@ -1,14 +1,18 @@
 import { sql } from 'drizzle-orm';
 import { telemetry, trackerAssignments } from '@/db/schema';
-import { resetDb, seedVehicle, testDb } from '@test/utils/database';
+import { withCompany } from '@/db/with-company';
+import { COMPANY, COMPANY_B, executeAs, resetDb, seedVehicle, testDb } from '@test/utils/database';
 
 const db = testDb();
 beforeEach(() => resetDb(db));
 afterAll(() => db.$client.end());
 
+const addReport = (values: typeof telemetry.$inferInsert) =>
+  withCompany(db, COMPANY, (tx) => tx.insert(telemetry).values(values));
+
 const row = (ids: { vehicleId: string; trackerId: string }) => ({
   ...ids,
-  companyId: 'test-company',
+  companyId: COMPANY,
   source: 'traccar' as const,
   recordedAt: new Date('2026-12-28T10:00:00Z'),
   location: { x: 90.4125, y: 23.8103 },
@@ -17,33 +21,37 @@ const row = (ids: { vehicleId: string; trackerId: string }) => ({
 
 it('refuses two locations from one tracker at the same time', async () => {
   const ids = await seedVehicle(db, { uniqueId: 'phone-1' });
-  await db.insert(telemetry).values(row(ids));
-  await expect(db.insert(telemetry).values(row(ids))).rejects.toMatchObject({
+  await addReport(row(ids));
+  await expect(addReport(row(ids))).rejects.toMatchObject({
     cause: { code: '23505' },
   });
 });
 
 it('refuses a location without a speed', async () => {
   const ids = await seedVehicle(db, { uniqueId: 'phone-1' });
-  await expect(db.insert(telemetry).values({ ...row(ids), speedKmh: null })).rejects.toMatchObject({
+  await expect(addReport({ ...row(ids), speedKmh: null })).rejects.toMatchObject({
     cause: { code: '23514' },
   });
 });
 
 it('stores locations as WGS 84 coordinates', async () => {
-  await db.insert(telemetry).values(row(await seedVehicle(db, { uniqueId: 'phone-1' })));
-  const result = await db.execute(sql`select ST_SRID(location) as srid from telemetry`);
+  await addReport(row(await seedVehicle(db, { uniqueId: 'phone-1' })));
+  const result = await executeAs(db, COMPANY, sql`select ST_SRID(location) as srid from telemetry`);
   expect(result.rows).toEqual([{ srid: 4326 }]);
 });
 
 it('refuses two assignments of one tracker that overlap', async () => {
   const ids = await seedVehicle(db, { uniqueId: 'phone-1' });
+  const { vehicleId } = await seedVehicle(db, { uniqueId: 'phone-B', companyId: COMPANY_B });
   const overlapping = {
-    ...ids,
-    companyId: 'other-company',
+    companyId: COMPANY_B,
+    trackerId: ids.trackerId,
+    vehicleId,
     startsAt: new Date('2026-12-20T00:00:00Z'),
   };
-  await expect(db.insert(trackerAssignments).values(overlapping)).rejects.toMatchObject({
+  await expect(
+    withCompany(db, COMPANY_B, (tx) => tx.insert(trackerAssignments).values(overlapping)),
+  ).rejects.toMatchObject({
     cause: { code: '23P01' },
   });
 });

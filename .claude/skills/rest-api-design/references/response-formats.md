@@ -111,8 +111,10 @@ if (!parsed.success) throw new ValidationFailedException(toFieldErrors(parsed.er
 
 For other errors, throw the NestJS exception. `new NotFoundException('No such vehicle')`
 becomes `HTTP_404` with that message. When the frontend must tell an error apart from
-others with the same status, add a code to `ErrorCode` and an exception for it that the
-filter handles. No such code exists yet.
+others with the same status, add a code to `ErrorCode` and `error-response.schema.ts`,
+and throw `CodedException` with it.
 
-When Better Auth is added, convert its errors to the same envelope. It writes its own
-responses, so check that they do not bypass the filter.
+Better Auth writes its own responses, which bypass the filter. `auth-errors.ts` in
+`services/backend/app/src/modules/auth/` converts them to the same envelope. Its origin
+check and rate limit answer before our code runs, so those two have no envelope. The
+frontend reads them as `HTTP_<status>`.

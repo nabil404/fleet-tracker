@@ -8,6 +8,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
+import { AllowAnonymous } from '@thallesp/nestjs-better-auth';
 import { ApiErrorResponse } from '@/common/errors/api-error-response.decorator';
 import { ValidationFailedException } from '@/common/errors/validation-failed.exception';
 import { INGEST_SECRET_SCHEME } from '@/openapi';
@@ -18,6 +19,8 @@ import { SourcesService } from './sources.service';
 
 @ApiTags('Ingestion')
 @Controller('telemetry')
+// Traccar has no session. IngestSecretGuard checks it instead.
+@AllowAnonymous()
 export class TelemetryController {
   private readonly logger = new Logger(TelemetryController.name);
 

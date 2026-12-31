@@ -1,12 +1,11 @@
 import { Queue } from 'bullmq';
 import { CatchupService } from '@/modules/catchup/catchup.service';
-import { telemetry } from '@/db/schema';
 import { fromTelemetryJob, type TelemetryJob } from '@/modules/telemetry/telemetry-queue';
 import { TelemetryStore } from '@/modules/telemetry/telemetry-store';
 import type { TrackerTelemetry } from '@/modules/sources/dto/tracker-telemetry.dto';
 import type { TelemetrySource } from '@/modules/sources/interfaces/telemetry-source.interface';
 import { testConfig } from '@test/utils/config';
-import { resetDb, seedVehicle, testDb } from '@test/utils/database';
+import { countReports, resetDb, seedVehicle, testDb } from '@test/utils/database';
 import { noFix, trackerTelemetry } from '@test/utils/payload';
 
 const HOUR = 3_600_000;
@@ -101,7 +100,7 @@ it('adds recovered positions to the history without moving the vehicle back', as
   traccar['phone-1'] = [minute(1), minute(2), minute(20)];
   await catchup.run(HOUR, now);
   await saveQueued();
-  expect(await db.$count(telemetry)).toBe(3);
+  expect(await countReports(db)).toBe(3);
   expect((await store.latestForCompany('test-company'))[0].fixTime).toBe(
     '2026-12-28T10:20:00.000Z',
   );

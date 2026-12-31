@@ -28,8 +28,8 @@ class FakeSocket extends EventTarget {
   receive(message: RealtimeMessage) {
     act(() => void this.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(message) })));
   }
-  drop() {
-    act(() => void this.dispatchEvent(new Event('close')));
+  drop(code = 1006) {
+    act(() => void this.dispatchEvent(new CloseEvent('close', { code })));
   }
 }
 const newest = () => FakeSocket.all.at(-1)!;
@@ -90,6 +90,15 @@ it('starts again from 1 second after a good connection', () => {
   newest().drop();
   wait(1000);
   expect(FakeSocket.all).toHaveLength(4);
+});
+
+it.each([4401, 4403])('stops when the server closes with %i', (code) => {
+  const { result } = start();
+  newest().receive({ type: 'snapshot', vehicles: [vehicle] });
+  newest().drop(code);
+  expect(result.current.status).toBe('refused');
+  wait(60_000);
+  expect(FakeSocket.all).toHaveLength(1);
 });
 
 it('closes the socket and stops reconnecting when the page closes', () => {

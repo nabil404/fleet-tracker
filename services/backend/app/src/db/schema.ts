@@ -4,62 +4,107 @@ import {
   boolean,
   check,
   doublePrecision,
+  foreignKey,
   geometry,
   index,
+  integer,
   pgEnum,
+  pgPolicy,
+  pgRole,
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
+import { organization, user } from './auth-schema';
+
+export * from './auth-schema';
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
+
+const companyId = () =>
+  text('company_id')
+    .notNull()
+    .references(() => organization.id);
+
+/** Limits a table to the company that withCompany() sets. The migrations add FORCE. */
+const companyOnly = (name: string, column: AnyPgColumn) =>
+  pgPolicy(name, {
+    using: sql`${column} = app_current_company()`,
+    withCheck: sql`${column} = app_current_company()`,
+  });
+
+/**
+ * Lets the functions owned by app_owner find a tracker's company, which the worker must
+ * know before it can use withCompany(). The app itself never connects as app_owner.
+ */
+const ownerLookup = (name: string) =>
+  pgPolicy(name, { for: 'select', to: pgRole('app_owner').existing(), using: sql`true` });
 
 /** Which system a report came through. Add a value together with its adapter. */
 export const sourceName = pgEnum('source_name', ['traccar']);
 
 export const trackerKind = pgEnum('tracker_kind', ['phone', 'vehicle_tracker', 'simulator']);
 
-export const vehicles = pgTable('vehicles', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  companyId: text('company_id').notNull(),
-  name: text('name').notNull(),
-  createdAt: time('created_at').notNull().defaultNow(),
-});
+export const vehicles = pgTable(
+  'vehicles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    companyId: companyId(),
+    name: text('name').notNull(),
+    createdAt: time('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    // For the foreign keys that keep a row and its vehicle in one company.
+    unique('vehicles_company_id_id').on(table.companyId, table.id),
+    companyOnly('vehicles_company', table.companyId),
+  ],
+);
 
-export const trackers = pgTable('trackers', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  companyId: text('company_id').notNull(),
-  uniqueId: text('unique_id').notNull().unique(),
-  name: text('name').notNull(),
-  kind: trackerKind('kind').notNull(),
-  createdAt: time('created_at').notNull().defaultNow(),
-});
+/** The company is the current one. Older assignments can belong to other companies. */
+export const trackers = pgTable(
+  'trackers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    companyId: companyId(),
+    uniqueId: text('unique_id').notNull().unique(),
+    name: text('name').notNull(),
+    kind: trackerKind('kind').notNull(),
+    createdAt: time('created_at').notNull().defaultNow(),
+  },
+  (table) => [companyOnly('trackers_company', table.companyId), ownerLookup('trackers_lookup')],
+);
 
 // A constraint in the migrations stops one tracker having overlapping assignments.
-export const trackerAssignments = pgTable('tracker_assignments', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  companyId: text('company_id').notNull(),
-  trackerId: uuid('tracker_id')
-    .notNull()
-    .references(() => trackers.id),
-  vehicleId: uuid('vehicle_id')
-    .notNull()
-    .references(() => vehicles.id),
-  startsAt: time('starts_at').notNull(),
-  endsAt: time('ends_at'),
-});
+export const trackerAssignments = pgTable(
+  'tracker_assignments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    companyId: companyId(),
+    trackerId: uuid('tracker_id')
+      .notNull()
+      .references(() => trackers.id),
+    vehicleId: uuid('vehicle_id').notNull(),
+    startsAt: time('starts_at').notNull(),
+    endsAt: time('ends_at'),
+  },
+  (table) => [
+    sameCompanyVehicle('tracker_assignments_vehicle_fk', table),
+    companyOnly('tracker_assignments_company', table.companyId),
+    ownerLookup('tracker_assignments_lookup'),
+  ],
+);
 
 /** Every report from every tracker, with or without a location. */
 export const telemetry = pgTable(
   'telemetry',
   {
     id: bigint('id', { mode: 'bigint' }).primaryKey().generatedAlwaysAsIdentity(),
-    companyId: text('company_id').notNull(),
-    vehicleId: uuid('vehicle_id')
-      .notNull()
-      .references(() => vehicles.id),
+    companyId: companyId(),
+    vehicleId: uuid('vehicle_id').notNull(),
     trackerId: uuid('tracker_id')
       .notNull()
       .references(() => trackers.id),
@@ -88,17 +133,55 @@ export const telemetry = pgTable(
       'telemetry_speed_with_location',
       sql`(${table.location} is null) = (${table.speedKmh} is null)`,
     ),
+    sameCompanyVehicle('telemetry_vehicle_fk', table),
+    companyOnly('telemetry_company', table.companyId),
   ],
 );
 
 /** Points only to reports that have a location. */
-export const vehicleLatestPositions = pgTable('vehicle_latest_positions', {
-  vehicleId: uuid('vehicle_id')
-    .primaryKey()
-    .references(() => vehicles.id),
-  companyId: text('company_id').notNull(),
-  telemetryId: bigint('telemetry_id', { mode: 'bigint' })
-    .notNull()
-    .references(() => telemetry.id),
-  fixTime: time('fix_time').notNull(),
+export const vehicleLatestPositions = pgTable(
+  'vehicle_latest_positions',
+  {
+    vehicleId: uuid('vehicle_id').primaryKey(),
+    companyId: companyId(),
+    telemetryId: bigint('telemetry_id', { mode: 'bigint' })
+      .notNull()
+      .references(() => telemetry.id),
+    fixTime: time('fix_time').notNull(),
+  },
+  (table) => [
+    sameCompanyVehicle('vehicle_latest_positions_vehicle_fk', table),
+    companyOnly('vehicle_latest_positions_company', table.companyId),
+  ],
+);
+
+/** Hashes of the newest passwords each person has used, so they cannot be used again. */
+export const passwordHistory = pgTable(
+  'password_history',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    hash: text('hash').notNull(),
+  },
+  (table) => [unique('password_history_user_id_hash').on(table.userId, table.hash)],
+);
+
+/** Recent sign-in tries by email, whether or not the email has an account. */
+export const signInAttempts = pgTable('sign_in_attempts', {
+  email: text('email').primaryKey(),
+  tries: integer('tries').notNull(),
+  lastTriedAt: time('last_tried_at').notNull(),
 });
+
+function sameCompanyVehicle(
+  name: string,
+  table: { companyId: AnyPgColumn; vehicleId: AnyPgColumn },
+) {
+  return foreignKey({
+    name,
+    columns: [table.companyId, table.vehicleId],
+    foreignColumns: [vehicles.companyId, vehicles.id],
+  });
+}

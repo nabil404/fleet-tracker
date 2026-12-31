@@ -1,6 +1,7 @@
 import { Catch, HttpException, Logger, type ArgumentsHost } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import type { ErrorResponse } from '@tracker/types/errors';
+import { CodedException } from './coded.exception';
 import { ValidationFailedException } from './validation-failed.exception';
 
 /** Gives every REST error the same body, whatever threw it. */
@@ -20,6 +21,10 @@ export class ErrorEnvelopeFilter extends BaseExceptionFilter {
         status: exception.getStatus(),
         body: { error: { code: 'VALIDATION_FAILED', message, params: {}, fields } },
       };
+    }
+    if (exception instanceof CodedException) {
+      const { code, message, params } = exception;
+      return { status: exception.getStatus(), body: { error: { code, message, params } } };
     }
     if (exception instanceof HttpException) {
       return withoutOwnCode(exception.getStatus(), exception.message);

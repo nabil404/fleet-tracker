@@ -1,0 +1,299 @@
+import { randomInt } from 'node:crypto';
+import { drizzleAdapter } from '@better-auth/drizzle-adapter';
+import { Logger } from '@nestjs/common';
+import type { ErrorCode, ErrorParams, ErrorResponse } from '@tracker/types/errors';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@tracker/types/password';
+import { betterAuth } from 'better-auth';
+import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from 'better-auth/api';
+import { organization, twoFactor } from 'better-auth/plugins';
+import { eq } from 'drizzle-orm';
+import { z } from 'zod';
+import type { AppConfig } from '@/config/config';
+import type { Database } from '@/db/database';
+import * as schema from '@/db/schema';
+import { INVITATION_MS } from '../company/invitations';
+import { firstCompanyId } from '../company/memberships';
+import { isCompanyRole, roles } from '../company/roles';
+import { sendInvitation } from '../company/send-invitation';
+import type { Mailer } from '../mail/mail.service';
+import { resetPasswordEmail, setUpAccountEmail } from '../mail/templates';
+import { invalid, LOCK_S, toAuthErrorBody } from './auth-errors';
+import {
+  brokenPasswordRules,
+  currentHash,
+  rememberPassword,
+  wasPasswordUsed,
+} from './password-policy';
+import {
+  clearSignInAttempts,
+  countSignInAttempt,
+  MAX_TRIES,
+  signInTriesLeft,
+} from './sign-in-attempts';
+
+const DAY_S = 24 * 60 * 60;
+const SESSION_S = 30 * DAY_S;
+const RESET_LINK_S = 30 * 60;
+export const IDLE_TIMEOUT_MS = 30 * 60_000;
+
+export type AuthDependencies = {
+  db: Database;
+  settings: AppConfig['auth'];
+  mailer: Mailer;
+};
+
+export type Auth = ReturnType<typeof createAuth>;
+
+/**
+ * Better Auth, at /api/v1/auth. People join by invitation only, so its own ways to
+ * create an account or a company are closed. Its tables have no row-level security,
+ * because it reads them before anyone knows the company.
+ */
+export function createAuth({ db, settings, mailer }: AuthDependencies) {
+  const logger = new Logger('BetterAuth');
+
+  return betterAuth({
+    appName: 'Fleet Tracker',
+    baseURL: settings.appUrl,
+    basePath: '/api/v1/auth',
+    secret: settings.secret,
+    trustedOrigins: settings.trustedOrigins,
+    database: drizzleAdapter(db, { provider: 'pg', schema }),
+    logger: {
+      level: 'warn',
+      log: (level, message) => (level === 'error' ? logger.error(message) : logger.warn(message)),
+    },
+    onAPIError: {
+      // Better Auth logs a wrong password as an error too. Only unexpected errors matter.
+      onError: (error) => {
+        if (!isAPIError(error) || error.statusCode >= 500) logger.error(error);
+      },
+    },
+    // Set here because Better Auth otherwise turns it on only when NODE_ENV is production.
+    rateLimit: { enabled: settings.rateLimit },
+    advanced: {
+      // The defaults, but Better Auth turns both checks off when it sees a test runner.
+      disableOriginCheck: false,
+      disableCSRFCheck: false,
+      // Cloudflare sets it for requests through the tunnel. Only this Mac can reach the
+      // API any other way, and those requests share one limit.
+      ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] },
+    },
+    disabledPaths: [
+      '/sign-up/email',
+      '/organization/create',
+      '/organization/delete',
+      '/organization/get-invitation',
+      '/organization/accept-invitation',
+      '/organization/reject-invitation',
+      '/organization/list-user-invitations',
+    ],
+    verification: { storeIdentifier: 'hashed' },
+    user: {
+      additionalFields: { termsAcceptedAt: { type: 'date', required: false, input: false } },
+    },
+    session: {
+      expiresIn: SESSION_S,
+      // SessionController extends idle sessions. Better Auth would turn one into a
+      // 30-day session after "Skip the code on this device".
+      disableSessionRefresh: true,
+      additionalFields: { idleTimeout: { type: 'boolean', required: false, input: false } },
+    },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength: PASSWORD_MIN_LENGTH,
+      maxPasswordLength: PASSWORD_MAX_LENGTH,
+      resetPasswordTokenExpiresIn: RESET_LINK_S,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => {
+        // Not awaited, so the answer takes no longer when the account exists.
+        mailer.dispatch(
+          currentHash(db, user.id).then((hash) => ({
+            to: user.email,
+            ...(hash ? resetPasswordEmail(url) : setUpAccountEmail(url)),
+          })),
+        );
+      },
+      onPasswordReset: async ({ user }) => {
+        await rememberPassword(db, user.id);
+        await clearSignInAttempts(db, user.email);
+        // Other reset links, trusted devices and unfinished two-step sign-ins.
+        await db.delete(schema.verification).where(eq(schema.verification.value, user.id));
+      },
+    },
+    plugins: [
+      organization({
+        roles,
+        allowUserToCreateOrganization: false,
+        disableOrganizationDeletion: true,
+        invitationExpiresIn: INVITATION_MS / 1000,
+        cancelPendingInvitationsOnReInvite: true,
+        sendInvitationEmail: async ({ id, email, role, organization: company, inviter }) => {
+          if (!isCompanyRole(role)) throw new Error(`Unknown role ${role}`);
+          sendInvitation(
+            { mailer, settings },
+            { id, email, role, companyName: company.name, inviterName: inviter.user.name },
+          );
+        },
+        // Better Auth always accepts its own "admin" and "member" too.
+        organizationHooks: {
+          beforeCreateInvitation: async ({ invitation }) => requireCompanyRole(invitation.role),
+          beforeUpdateMemberRole: async ({ newRole }) => requireCompanyRole(newRole),
+        },
+      }),
+      twoFactor({
+        trustDeviceMaxAge: 30 * DAY_S,
+        backupCodeOptions: { customBackupCodesGenerate: recoveryCodes },
+        accountLockout: { maxFailedAttempts: MAX_TRIES, durationSeconds: LOCK_S },
+      }),
+    ],
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => {
+            // Without "Keep me signed in" Better Auth asks for a one-day session.
+            const idleTimeout =
+              (session.idleTimeout as boolean | null | undefined) ??
+              session.expiresAt.getTime() <= Date.now() + DAY_S * 1000;
+            return {
+              data: {
+                ...session,
+                idleTimeout,
+                expiresAt: idleTimeout ? new Date(Date.now() + IDLE_TIMEOUT_MS) : session.expiresAt,
+                activeOrganizationId:
+                  session.activeOrganizationId ?? (await firstCompanyId(db, session.userId)),
+              },
+            };
+          },
+        },
+      },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        const body: unknown = ctx.body;
+        switch (ctx.path) {
+          case '/sign-in/email': {
+            const email = emailFrom(body);
+            if (!email) return;
+            const attempt = await countSignInAttempt(db, email);
+            if (!attempt.allowed) throw locked(attempt.retryAfterSeconds);
+            return;
+          }
+          case '/reset-password': {
+            const { token, newPassword } = resetSchema.safeParse(body).data ?? {};
+            if (!token || !newPassword) return;
+            const { internalAdapter, password } = ctx.context;
+            const link = await internalAdapter.findVerificationValue(`reset-password:${token}`);
+            // Better Auth answers for a link that is wrong or out of date.
+            if (!link || link.expiresAt < new Date()) return;
+            await requireNewPassword(db, link.value, newPassword, password.verify);
+            return;
+          }
+          case '/change-password': {
+            const { newPassword } = resetSchema.safeParse(body).data ?? {};
+            const session = await getSessionFromCtx(ctx);
+            if (!newPassword || !session) return;
+            await requireNewPassword(db, session.user.id, newPassword, ctx.context.password.verify);
+            return;
+          }
+          case '/update-user':
+            requireOnlyName(body);
+        }
+      }),
+      after: createAuthMiddleware(async (ctx) => {
+        const { returned } = ctx.context;
+        const failed = isAPIError(returned) && returned.statusCode >= 400;
+
+        if (ctx.path === '/sign-in/email') {
+          const email = emailFrom(ctx.body);
+          if (email && !failed) await clearSignInAttempts(db, email);
+          if (email && failed && returned.body?.code === 'INVALID_EMAIL_OR_PASSWORD') {
+            const triesLeft = await signInTriesLeft(db, email);
+            // The status stays 401 here: Better Auth ignores a new one from this hook.
+            if (triesLeft === 0) throw locked(LOCK_S, 'UNAUTHORIZED');
+            throw coded('UNAUTHORIZED', 'AUTH_INVALID_CREDENTIALS', 'Wrong email or password', {
+              triesLeft,
+            });
+          }
+        }
+        if (ctx.path === '/change-password' && !failed && ctx.context.session) {
+          await rememberPassword(db, ctx.context.session.user.id);
+        }
+        // Redirects are APIErrors too, so only real failures get our error body.
+        if (!failed || isEnveloped(returned.body)) return;
+        throw new APIError(
+          returned.status,
+          { error: toAuthErrorBody(returned) },
+          returned.headers,
+          returned.statusCode,
+        );
+      }),
+    },
+  });
+}
+
+const resetSchema = z.object({
+  token: z.string().optional(),
+  newPassword: z.string().max(PASSWORD_MAX_LENGTH).optional(),
+});
+
+const emailFrom = (body: unknown) =>
+  z.object({ email: z.email().max(320) }).safeParse(body).data?.email;
+
+function coded(
+  status: 'UNAUTHORIZED' | 'TOO_MANY_REQUESTS',
+  code: ErrorCode,
+  message: string,
+  params: ErrorParams = {},
+) {
+  return new APIError(status, { error: { code, message, params } } satisfies ErrorResponse);
+}
+
+const locked = (
+  retryAfterSeconds: number,
+  status: 'UNAUTHORIZED' | 'TOO_MANY_REQUESTS' = 'TOO_MANY_REQUESTS',
+) => coded(status, 'AUTH_ACCOUNT_LOCKED', 'Too many wrong passwords', { retryAfterSeconds });
+
+const validationFailed = (fields: Parameters<typeof invalid>[0]) =>
+  new APIError('BAD_REQUEST', { error: invalid(fields) });
+
+async function requireNewPassword(
+  db: Database,
+  userId: string,
+  password: string,
+  verify: Parameters<typeof wasPasswordUsed>[3],
+) {
+  const broken = brokenPasswordRules(password);
+  if (broken.length > 0) throw validationFailed({ newPassword: broken });
+  if (await wasPasswordUsed(db, userId, password, verify)) {
+    throw validationFailed({
+      newPassword: [{ code: 'PASSWORD_REUSED', message: 'Used here before', params: {} }],
+    });
+  }
+}
+
+async function requireCompanyRole(role: unknown) {
+  if (isCompanyRole(role)) return;
+  throw validationFailed({
+    role: [{ code: 'INVALID_INPUT', message: 'Must be owner, dispatcher or viewer', params: {} }],
+  });
+}
+
+function requireOnlyName(body: unknown) {
+  const parsed = z.strictObject({ name: z.string().trim().min(1).max(100) }).safeParse(body);
+  if (parsed.success) return;
+  throw validationFailed({
+    _root: [{ code: 'INVALID_INPUT', message: 'Send only a name', params: {} }],
+  });
+}
+
+const isEnveloped = (body: unknown) => typeof body === 'object' && body !== null && 'error' in body;
+
+/** Ten codes such as k3f9-x2mw-7qpa, without characters that look alike. */
+function recoveryCodes(): string[] {
+  const characters = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const part = () =>
+    Array.from({ length: 4 }, () => characters[randomInt(characters.length)]).join('');
+  return Array.from({ length: 10 }, () => `${part()}-${part()}-${part()}`);
+}

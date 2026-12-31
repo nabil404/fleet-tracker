@@ -2,7 +2,6 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { QueueEvents, type Queue } from 'bullmq';
 import { CONFIG } from '@/config/config';
-import { telemetry } from '@/db/schema';
 import { RealtimeEvents } from '@/modules/realtime/realtime-events';
 import {
   TELEMETRY_QUEUE,
@@ -12,7 +11,12 @@ import {
 import type { VehiclePosition } from '@/modules/telemetry/telemetry-store';
 import { WorkerModule } from '@/worker.module';
 import { testConfig } from '@test/utils/config';
-import { resetDb, seedVehicle, testDb } from '@test/utils/database';
+import {
+  countReports as countAllReports,
+  resetDb,
+  seedVehicle,
+  testDb,
+} from '@test/utils/database';
 import { noFix, trackerTelemetry } from '@test/utils/payload';
 
 const db = testDb();
@@ -61,7 +65,7 @@ async function process(overrides: Record<string, unknown> = {}, uniqueId = 'phon
   await job.waitUntilFinished(queueEvents, 10_000);
 }
 const arrived = (count: number) => vi.waitFor(() => expect(received).toHaveLength(count));
-const countReports = () => db.$count(telemetry);
+const countReports = () => countAllReports(db);
 
 it('saves and publishes a new position', async () => {
   const { vehicleId } = await seedVehicle(db, { uniqueId: 'phone-1' });

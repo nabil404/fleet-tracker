@@ -7,7 +7,12 @@ const schema = z.object({
   REDIS_URL: z.url(),
   API_PORT: z.coerce.number().int().positive().default(3000),
   INGEST_SECRET: z.string().min(32),
-  DEMO_COMPANY_ID: z.string().min(1),
+  // Where the web app is opened. Email links go there, and an https address makes the
+  // session cookie secure.
+  APP_URL: z.url(),
+  BETTER_AUTH_SECRET: z.string().min(32),
+  SMTP_URL: z.url(),
+  MAIL_FROM: z.string().min(1),
   WEB_ORIGINS: z
     .string()
     .transform((list) => list.split(',').map((origin) => origin.trim()))
@@ -35,8 +40,15 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
     redisUrl: values.REDIS_URL,
     apiPort: values.API_PORT,
     ingestSecret: values.INGEST_SECRET,
-    demoCompanyId: values.DEMO_COMPANY_ID,
     webOrigins: values.WEB_ORIGINS,
+    auth: {
+      appUrl: values.APP_URL.replace(/\/$/, ''),
+      secret: values.BETTER_AUTH_SECRET,
+      trustedOrigins: values.WEB_ORIGINS,
+      rateLimit: true,
+    },
+    smtpUrl: values.SMTP_URL,
+    mailFrom: values.MAIL_FROM,
     traccarUrl: values.TRACCAR_URL,
     traccarToken: values.TRACCAR_TOKEN,
     bullBoardLogin: {

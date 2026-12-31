@@ -14,6 +14,9 @@ const fieldError = z
       'MAX_VALUE',
       'MIN_LENGTH',
       'MIN_VALUE',
+      'MISSING_NUMBER',
+      'MISSING_SYMBOL',
+      'PASSWORD_REUSED',
     ]),
     message: z.string(),
     params,
@@ -25,8 +28,23 @@ export const errorResponseSchema = z
   .object({
     error: z.object({
       code: z
-        .union([z.literal('VALIDATION_FAILED'), z.templateLiteral(['HTTP_', z.int()])])
-        .describe('VALIDATION_FAILED, or HTTP_<status> for an error without its own code.'),
+        .union([
+          z.enum([
+            'VALIDATION_FAILED',
+            'AUTH_UNAUTHENTICATED',
+            'AUTH_INVALID_CREDENTIALS',
+            'AUTH_ACCOUNT_LOCKED',
+            'AUTH_INVALID_TOKEN',
+            'AUTH_WRONG_PASSWORD',
+            'AUTH_INVALID_CODE',
+            'AUTH_CODE_EXPIRED',
+            'NO_ACTIVE_COMPANY',
+            'INVITATION_NOT_VALID',
+            'INVITATION_SIGN_IN_REQUIRED',
+          ]),
+          z.templateLiteral(['HTTP_', z.int()]),
+        ])
+        .describe('HTTP_<status> is for an error without its own code.'),
       message: z.string().describe('English, for logs and other API clients.'),
       params,
       fields: z

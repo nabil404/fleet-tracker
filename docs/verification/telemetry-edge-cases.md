@@ -63,4 +63,8 @@ pnpm test:int
 - [x] A missing battery level, or one outside 0 to 100, is saved as unknown. `src/modules/sources/adapters/__test__/traccar-payload.spec.ts`
 - [ ] A missing speed is saved as 0, not as unknown.
 - [x] A position uses the assignment that applied at its GPS time. `test/integration/modules/telemetry/telemetry-store.int-spec.ts`
+- [x] A tracker moves to another company. Each company sees only the reports from its own time. `test/integration/modules/telemetry/telemetry-store.int-spec.ts`
+- [x] Catch-up still finds the saved reports of a tracker that has moved to another company. `test/integration/modules/telemetry/telemetry-store.int-spec.ts`
+- [x] The live map never shows another company's vehicle. `test/integration/modules/realtime/realtime-gateway.int-spec.ts`
+- [x] A live map connection closes when the session ends or the person leaves the company. `test/integration/modules/realtime/realtime-gateway.int-spec.ts`
 - [x] A position from an unknown tracker is skipped and the queue continues. `test/integration/modules/telemetry/telemetry-processor.int-spec.ts`

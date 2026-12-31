@@ -8,6 +8,34 @@
       "when": 1798656735962,
       "tag": "0000_initial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798672265762,
+      "tag": "0001_login",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798672266370,
+      "tag": "0002_companies",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798672266946,
+      "tag": "0003_company_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798672267513,
+      "tag": "0004_force_company_policies",
+      "breakpoints": true
     }
   ]
 }

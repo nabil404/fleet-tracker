@@ -13,7 +13,7 @@ Editable source: [architecture.drawio](docs/architecture/architecture.drawio)
 | `services/gps-gateway/app` | Script that sends a test position |
 | `services/gps-gateway/app-db` | Image and setup script for the GPS gateway's PostgreSQL server |
 | `services/frontend/app` | React live map |
-| `packages/types` | Types the backend and frontend share, such as realtime messages and error bodies |
+| `packages/types` | Types the backend and frontend share, such as realtime messages and error bodies, and the password rules |
 
 The backend and the GPS gateway each have a `compose.yaml`. The root `compose.yaml` includes both, so run every `docker compose` command from the root.
 
@@ -38,6 +38,17 @@ You need Docker, Node 22 and pnpm 11. To track a phone you also need ngrok, set 
 4. The GPS gateway runs Traccar, an open-source GPS tracking server. Open it at <http://localhost:8082> and register. The first account becomes the administrator.
 5. In Traccar, add a device whose identifier is `PHONE_DEVICE_ID` from `.env`.
 6. In your Traccar account settings, create a token and save it as `TRACCAR_TOKEN` in `.env`. Without it, positions missed during an outage are not recovered.
+7. Start Mailpit, which catches all mail in development, and create your account. Use the value of `DEMO_COMPANY_ID` as the slug:
+
+   ```bash
+   docker compose --profile dev up -d mailpit
+   ```
+
+   ```bash
+   pnpm --filter backend company:create --slug demo-company --name "Demo Company" --email you@example.com --owner-name "Your Name"
+   ```
+
+   Start the app as described in **Run**, open <http://localhost:8025>, and follow the link in the email to choose a password. The link works for 30 minutes.
 
 The database passwords are only read when each database is first created. Changing them in `.env` later has no effect on an existing database.
 
@@ -58,6 +69,24 @@ Send a test position:
 ```bash
 ./services/gps-gateway/app/send-position.sh "$(sed -n 's/^PHONE_DEVICE_ID=//p' .env)" 23.8103 90.4125
 ```
+
+## People and companies
+
+Nobody can sign up. A company starts with the `company:create` script above, which adds its first owner. It can run twice, and sends a new link while the owner has no password.
+
+Invite someone to a company. The roles are `owner`, `dispatcher` and `viewer`:
+
+```bash
+pnpm --filter backend company:invite --slug demo-company --email teammate@example.com --role dispatcher
+```
+
+Turn on two-step sign-in for a person. The script asks for their password and a code from their authenticator app:
+
+```bash
+pnpm --filter backend two-step:enable --email you@example.com
+```
+
+The scripts run the built code, so run `pnpm --filter backend build` first. They need PostgreSQL, and the mail server from `SMTP_URL`.
 
 ## Browse the databases
 
@@ -92,11 +121,11 @@ pnpm --filter backend openapi:generate
 
 ## Open the map from another device
 
-A Cloudflare tunnel sends <https://tracker-web.nabil-shahid.xyz> to `localhost:5173`. The frontend passes `/realtime` to the API, so the API needs no tunnel and stays on port 3000, reachable only from this Mac.
+A Cloudflare tunnel sends <https://tracker-web.nabil-shahid.xyz> to `localhost:5173`. The frontend passes `/realtime` and `/api/v1` to the API, so the API needs no tunnel and stays on port 3000, reachable only from this Mac.
 
-There is no login yet, so protect the address with a Cloudflare Access policy before you start the frontend. Without one, anyone with the address can see the live vehicle positions.
+Set `APP_URL` to that address, because links in emails go there and an https address makes the session cookie secure. People must sign in to see vehicles. Keep the Cloudflare Access policy as well, because the tunnel serves the development server, which also gives out the frontend's source code.
 
-To use a different address, change `WEB_ORIGINS` in `.env` and `allowedHosts` in `services/frontend/app/vite.config.ts`.
+To use a different address, change `APP_URL` and `WEB_ORIGINS` in `.env` and `allowedHosts` in `services/frontend/app/vite.config.ts`.
 
 ## Test
 
@@ -112,6 +141,9 @@ pnpm test:int
 
 ## Limits for now
 
-- There is no login. The map shows one demo company. Outside this Mac, only Cloudflare Access protects it.
+- Inviting people and turning on two-step sign-in have an API and a script, but no screen.
+- A person in two companies always opens the one they joined first.
+- Anyone who knows an email address can lock that account for 15 minutes by typing wrong passwords. A password reset unlocks it.
+- The Terms and Privacy Policy named on the invitation page do not exist yet.
 - Catch-up looks back 24 hours, so a longer outage leaves a gap in the history.
 - The map background comes from OpenFreeMap. Check its commercial terms, or choose another provider, before a public demo.

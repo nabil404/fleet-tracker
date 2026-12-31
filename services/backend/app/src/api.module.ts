@@ -1,9 +1,13 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ErrorEnvelopeFilter } from './common/errors/error-envelope.filter';
 import { CONFIG, type AppConfig } from './config/config';
+import { AuthModule } from './modules/auth/auth.module';
+import { SessionController } from './modules/auth/session.controller';
+import { SessionGuard } from './modules/auth/session.guard';
 import { CATCHUP_QUEUE } from './modules/catchup/catchup.processor';
+import { CompanyModule } from './modules/company/company.module';
 import { DatabaseModule } from './db/database.module';
 import { RealtimeEvents } from './modules/realtime/realtime-events';
 import { RealtimeGateway } from './modules/realtime/realtime.gateway';
@@ -14,6 +18,8 @@ import { SourcesModule } from './modules/sources/sources.module';
 @Module({
   imports: [
     DatabaseModule,
+    AuthModule,
+    CompanyModule,
     BullModule.forRootAsync({
       inject: [CONFIG],
       useFactory: (config: AppConfig) => ({
@@ -25,9 +31,10 @@ import { SourcesModule } from './modules/sources/sources.module';
     BullModule.registerQueue({ name: CATCHUP_QUEUE }),
     SourcesModule,
   ],
-  controllers: [TelemetryController],
+  controllers: [TelemetryController, SessionController],
   providers: [
     { provide: APP_FILTER, useClass: ErrorEnvelopeFilter },
+    { provide: APP_GUARD, useClass: SessionGuard },
     RealtimeEvents,
     RealtimeGateway,
     TelemetryStore,

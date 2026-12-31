@@ -77,7 +77,7 @@ export function RealtimeMap({ vehicles }: { vehicles: PublicVehicle[] }) {
     }
   }, [vehicles]);
 
-  return <div ref={container} className="map" />;
+  return <div ref={container} className="h-full" />;
 }
 
 function popupContent(vehicle: PublicVehicle): HTMLElement {

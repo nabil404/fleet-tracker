@@ -1,8 +1,18 @@
 import { sql } from 'drizzle-orm';
-import { telemetry, trackerAssignments, vehicles } from '@/db/schema';
+import { telemetry } from '@/db/schema';
+import { withCompany } from '@/db/with-company';
 import { TelemetryStore, reportKey } from '@/modules/telemetry/telemetry-store';
 import type { TrackerTelemetry } from '@/modules/sources/dto/tracker-telemetry.dto';
-import { resetDb, seedVehicle, testDb } from '@test/utils/database';
+import {
+  COMPANY,
+  COMPANY_B,
+  countReports as countAllReports,
+  executeAs,
+  moveTracker,
+  resetDb,
+  seedVehicle,
+  testDb,
+} from '@test/utils/database';
 
 const db = testDb();
 const store = new TelemetryStore(db);
@@ -30,7 +40,9 @@ const withoutFix = (clock: string): TrackerTelemetry => ({
   location: null,
   ignition: false,
 });
-const countReports = () => db.$count(telemetry);
+const countReports = () => countAllReports(db);
+const reportsOf = (companyId: string) =>
+  withCompany(db, companyId, (tx) => tx.select().from(telemetry).orderBy(telemetry.recordedAt));
 
 describe('save', () => {
   it('saves the same position once', async () => {
@@ -100,28 +112,23 @@ describe('save', () => {
   });
 
   it('uses the assignment that applied at the GPS time', async () => {
-    const { trackerId } = await seedVehicle(db, {
-      uniqueId: 'phone-1',
-      companyId: 'A',
-      endsAt: time('10:00:00'),
-    });
-    const [vehicleB] = await db
-      .insert(vehicles)
-      .values({ companyId: 'B', name: 'Vehicle B' })
-      .returning();
-    await db.insert(trackerAssignments).values({
-      companyId: 'B',
-      trackerId,
-      vehicleId: vehicleB.id,
-      startsAt: time('10:00:00'),
-    });
+    const { trackerId } = await seedVehicle(db, { uniqueId: 'phone-1' });
+    const move = { trackerId, from: COMPANY, to: COMPANY_B, at: time('10:00:00') };
+    const { vehicleId } = await moveTracker(db, move);
 
     await store.save(at('10:01:00'));
     await store.save(at('09:59:00'));
 
-    const stored = await db.select().from(telemetry).orderBy(telemetry.recordedAt);
-    expect(stored.map((row) => row.companyId)).toEqual(['A', 'B']);
-    expect((await store.latestForCompany('B')).map((v) => v.vehicleId)).toEqual([vehicleB.id]);
+    expect(await reportsOf(COMPANY)).toMatchObject([{ recordedAt: time('09:59:00') }]);
+    expect(await reportsOf(COMPANY_B)).toMatchObject([{ recordedAt: time('10:01:00') }]);
+    expect((await store.latestForCompany(COMPANY_B)).map((v) => v.vehicleId)).toEqual([vehicleId]);
+  });
+
+  it('skips a report that another company saved before the assignment dates changed', async () => {
+    const { trackerId } = await seedVehicle(db, { uniqueId: 'phone-1' });
+    await store.save(at('10:00:00'));
+    await moveTracker(db, { trackerId, from: COMPANY, to: COMPANY_B, at: time('09:00:00') });
+    expect(await store.save(at('10:00:00'))).toEqual({ outcome: 'duplicate', latest: null });
   });
 
   it('saves a report without a location and leaves the vehicle where it was', async () => {
@@ -132,7 +139,7 @@ describe('save', () => {
       outcome: 'duplicate',
       latest: null,
     });
-    const [, stored] = await db.select().from(telemetry).orderBy(telemetry.recordedAt);
+    const [, stored] = await reportsOf(COMPANY);
     expect(stored).toMatchObject({
       source: 'traccar',
       location: null,
@@ -158,7 +165,9 @@ describe('save', () => {
   it('stores longitude as x and latitude as y', async () => {
     await seedVehicle(db, { uniqueId: 'phone-1' });
     await store.save(at('10:00:00'));
-    const result = await db.execute(
+    const result = await executeAs(
+      db,
+      COMPANY,
       sql`select ST_X(location) as x, ST_Y(location) as y from telemetry`,
     );
     expect(result.rows).toEqual([{ x: 90.4125, y: 23.8103 }]);
@@ -179,4 +188,13 @@ it('lists the saved reports of one tracker', async () => {
   await store.save(at('10:30:00', 'phone-2'));
   const saved = await store.savedReports('phone-1', time('09:30:00'));
   expect(saved).toEqual(new Set([at('10:00:00'), at('11:00:00')].map(reportKey)));
+});
+
+it('lists the saved reports of a tracker that has moved to another company', async () => {
+  const { trackerId } = await seedVehicle(db, { uniqueId: 'phone-1' });
+  await store.save(at('09:00:00'));
+  await moveTracker(db, { trackerId, from: COMPANY, to: COMPANY_B, at: time('10:00:00') });
+  await store.save(at('11:00:00'));
+  const saved = await store.savedReports('phone-1', time('08:00:00'));
+  expect(saved).toEqual(new Set([at('09:00:00'), at('11:00:00')].map(reportKey)));
 });

@@ -4,7 +4,10 @@ const valid = {
   DATABASE_URL: 'postgres://app_user:pw@127.0.0.1:5432/tracker',
   REDIS_URL: 'redis://127.0.0.1:6379/0',
   INGEST_SECRET: 'x'.repeat(32),
-  DEMO_COMPANY_ID: 'demo-company',
+  APP_URL: 'http://localhost:5173/',
+  BETTER_AUTH_SECRET: 'y'.repeat(32),
+  SMTP_URL: 'smtp://127.0.0.1:1025',
+  MAIL_FROM: 'Fleet Tracker <no-reply@example.com>',
   WEB_ORIGINS: 'http://localhost:5173',
   TRACCAR_URL: 'http://127.0.0.1:8082',
   TRACCAR_TOKEN: 'token',
@@ -39,6 +42,16 @@ describe('loadConfig', () => {
   it('refuses a Bull Board username that could never sign in', () => {
     const load = () => loadConfig({ ...valid, BULL_BOARD_USERNAME: 'ad:min' });
     expect(load).toThrow(/BULL_BOARD_USERNAME/);
+  });
+
+  it('refuses a short auth secret without printing it', () => {
+    const load = () => loadConfig({ ...valid, BETTER_AUTH_SECRET: 'tiny-secret' });
+    expect(load).toThrow(/BETTER_AUTH_SECRET/);
+    expect(load).not.toThrow(/tiny-secret/);
+  });
+
+  it('drops the slash at the end of the app address, because links add their own', () => {
+    expect(loadConfig(valid).auth.appUrl).toBe('http://localhost:5173');
   });
 
   it('uses port 3000 by default', () => {

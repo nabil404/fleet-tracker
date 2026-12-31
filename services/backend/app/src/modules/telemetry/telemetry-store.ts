@@ -1,14 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { PublicVehicle } from '@tracker/types/realtime';
-import { and, eq, gt, gte, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, eq, gte, isNotNull, isNull, sql } from 'drizzle-orm';
 import { DB, type Database } from '@/db/database';
-import {
-  telemetry,
-  trackerAssignments,
-  trackers,
-  vehicleLatestPositions,
-  vehicles,
-} from '@/db/schema';
+import { telemetry, vehicleLatestPositions, vehicles } from '@/db/schema';
+import { withCompany } from '@/db/with-company';
 import type { TrackerTelemetry } from '../sources/dto/tracker-telemetry.dto';
 
 /** A vehicle's newest position, with the company allowed to see it. */
@@ -28,29 +23,15 @@ type LocatedRow = TelemetryRow & {
   speedKmh: number;
 };
 
-const appliesAt = (time: Date) =>
-  and(
-    lte(trackerAssignments.startsAt, time),
-    or(isNull(trackerAssignments.endsAt), gt(trackerAssignments.endsAt, time)),
-  );
-
 @Injectable()
 export class TelemetryStore {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   async save(report: TrackerTelemetry): Promise<SaveResult> {
-    return this.db.transaction(async (tx) => {
-      const [assignment] = await tx
-        .select({
-          companyId: trackerAssignments.companyId,
-          trackerId: trackerAssignments.trackerId,
-          vehicleId: trackerAssignments.vehicleId,
-        })
-        .from(trackerAssignments)
-        .innerJoin(trackers, eq(trackers.id, trackerAssignments.trackerId))
-        .where(and(eq(trackers.uniqueId, report.trackerUniqueId), appliesAt(report.recordedAt)));
-      if (!assignment) return { outcome: 'unassigned' };
+    const assignment = await this.assignmentAt(report.trackerUniqueId, report.recordedAt);
+    if (!assignment) return { outcome: 'unassigned' };
 
+    return withCompany(this.db, assignment.companyId, async (tx) => {
       const { location } = report;
       const [inserted] = await tx
         .insert(telemetry)
@@ -76,14 +57,16 @@ export class TelemetryStore {
             .from(telemetry)
             .where(
               and(
+                eq(telemetry.companyId, assignment.companyId),
                 eq(telemetry.trackerId, assignment.trackerId),
                 eq(telemetry.recordedAt, report.recordedAt),
                 location ? isNotNull(telemetry.location) : isNull(telemetry.location),
               ),
             )
-        )[0];
+        ).at(0);
       const outcome = inserted ? 'saved' : 'duplicate';
-      if (!hasLocation(row)) return { outcome, latest: null };
+      // No row means another company saved it, before the assignment dates were changed.
+      if (!row || !hasLocation(row)) return { outcome, latest: null };
 
       await tx
         .insert(vehicleLatestPositions)
@@ -111,35 +94,65 @@ export class TelemetryStore {
   }
 
   async latestForCompany(companyId: string): Promise<VehiclePosition[]> {
-    const rows = await this.db
-      .select({ report: telemetry, vehicleName: vehicles.name })
-      .from(vehicleLatestPositions)
-      .innerJoin(telemetry, eq(telemetry.id, vehicleLatestPositions.telemetryId))
-      .innerJoin(vehicles, eq(vehicles.id, vehicleLatestPositions.vehicleId))
-      .where(eq(vehicleLatestPositions.companyId, companyId));
+    const rows = await withCompany(this.db, companyId, (tx) =>
+      tx
+        .select({ report: telemetry, vehicleName: vehicles.name })
+        .from(vehicleLatestPositions)
+        .innerJoin(telemetry, eq(telemetry.id, vehicleLatestPositions.telemetryId))
+        .innerJoin(vehicles, eq(vehicles.id, vehicleLatestPositions.vehicleId))
+        .where(eq(vehicleLatestPositions.companyId, companyId)),
+    );
     return rows.flatMap(({ report, vehicleName }) =>
       hasLocation(report) ? [toVehiclePosition(report, vehicleName)] : [],
     );
   }
 
-  /** The device identifiers of trackers that are on a vehicle now. */
+  /** The device identifiers of trackers that are on a vehicle now, in any company. */
   async activeTrackerIds(now: Date): Promise<string[]> {
-    const rows = await this.db
-      .select({ uniqueId: trackers.uniqueId })
-      .from(trackerAssignments)
-      .innerJoin(trackers, eq(trackers.id, trackerAssignments.trackerId))
-      .where(appliesAt(now));
+    const { rows } = await this.db.execute<{ uniqueId: string }>(
+      sql`select id as "uniqueId" from app_active_tracker_ids(${now.toISOString()}) as id`,
+    );
     return rows.map((row) => row.uniqueId);
   }
 
-  /** Keys of the reports already saved for a tracker, see reportKey. */
+  /**
+   * Keys of the reports already saved for a tracker, see reportKey. Includes companies the
+   * tracker has left, or catch-up would queue their reports again on every run.
+   */
   async savedReports(trackerUniqueId: string, from: Date): Promise<Set<string>> {
-    const rows = await this.db
-      .select({ recordedAt: telemetry.recordedAt, location: telemetry.location })
-      .from(telemetry)
-      .innerJoin(trackers, eq(trackers.id, telemetry.trackerId))
-      .where(and(eq(trackers.uniqueId, trackerUniqueId), gte(telemetry.recordedAt, from)));
-    return new Set(rows.map(reportKey));
+    const { rows: companies } = await this.db.execute<{ companyId: string; trackerId: string }>(
+      sql`select company_id as "companyId", tracker_id as "trackerId"
+          from app_tracker_companies(${trackerUniqueId})`,
+    );
+    const keys = new Set<string>();
+    for (const { companyId, trackerId } of companies) {
+      const rows = await withCompany(this.db, companyId, (tx) =>
+        tx
+          .select({ recordedAt: telemetry.recordedAt, location: telemetry.location })
+          .from(telemetry)
+          .where(
+            and(
+              eq(telemetry.companyId, companyId),
+              eq(telemetry.trackerId, trackerId),
+              gte(telemetry.recordedAt, from),
+            ),
+          ),
+      );
+      for (const row of rows) keys.add(reportKey(row));
+    }
+    return keys;
+  }
+
+  private async assignmentAt(trackerUniqueId: string, time: Date) {
+    const { rows } = await this.db.execute<{
+      companyId: string;
+      trackerId: string;
+      vehicleId: string;
+    }>(
+      sql`select company_id as "companyId", tracker_id as "trackerId", vehicle_id as "vehicleId"
+          from app_tracker_assignment(${trackerUniqueId}, ${time.toISOString()})`,
+    );
+    return rows.at(0);
   }
 }
 

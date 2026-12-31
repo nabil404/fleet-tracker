@@ -1,0 +1,96 @@
+// @vitest-environment jsdom
+import { QueryClient } from '@tanstack/react-query';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { remember } from '../auth/tab-memory';
+import { createAppRouter } from '../router';
+
+type Visitor = 'signed out' | 'in a company' | 'in no company' | 'unknown';
+
+const ana = { name: 'Ana', email: 'ana@example.com' };
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+const failed = (status: number, code: string) =>
+  json(status, { error: { code, message: '', params: {} } });
+
+function serve(visitor: Visitor) {
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (visitor === 'unknown') return json(502, {});
+    if (url.endsWith('/auth/get-session')) {
+      return json(200, visitor === 'signed out' ? null : { user: ana, session: {} });
+    }
+    if (visitor === 'signed out') return failed(401, 'AUTH_UNAUTHENTICATED');
+    if (visitor === 'in no company') return failed(403, 'NO_ACTIVE_COMPANY');
+    return json(200, { user: ana, company: { id: 'a', name: 'A' }, role: 'owner' });
+  });
+}
+
+/** Where a visitor ends up after opening an address. */
+async function open(path: string, visitor: Visitor): Promise<string> {
+  return (await load(path, visitor)).state.location.href;
+}
+
+async function load(path: string, visitor: Visitor) {
+  serve(visitor);
+  window.history.replaceState(null, '', path);
+  const router = createAppRouter(new QueryClient());
+  await router.load();
+  return router;
+}
+
+beforeEach(() => {
+  remember('account', ana);
+  remember('resetEmail', ana.email);
+  remember('lockedUntil', Date.now() + 60_000);
+});
+afterEach(() => {
+  sessionStorage.clear();
+  vi.unstubAllGlobals();
+});
+
+const guestPages = [
+  '/sign-in',
+  '/two-step',
+  '/session-timed-out',
+  '/account-locked',
+  '/forgot-password',
+  '/check-email',
+  '/reset-password',
+  '/password-updated',
+];
+
+it.each(guestPages)('sends a signed-in person from %s to the map', async (path) => {
+  expect(await open(path, 'in a company')).toBe('/');
+});
+
+it.each(guestPages)('shows %s to a person who is signed out', async (path) => {
+  expect(await open(path, 'signed out')).toBe(path);
+});
+
+it('shows the form when it cannot tell who is signed in', async () => {
+  expect(await open('/sign-in', 'unknown')).toBe('/sign-in');
+});
+
+it('sends a signed-in person on to where they were going', async () => {
+  expect(await open('/sign-in?redirect=/no-such-page', 'in a company')).toBe('/no-such-page');
+  expect(await open('/sign-in?redirect=//evil.example', 'in a company')).toBe('/');
+});
+
+it('opens a reset link for a signed-in person, because it can be for another account', async () => {
+  expect(await open('/reset-password?token=abc', 'in a company')).toBe('/reset-password?token=abc');
+});
+
+it('shows No Fleet to Open only to a person who is in no company', async () => {
+  expect(await open('/no-company', 'in no company')).toBe('/no-company');
+  expect(await open('/sign-in', 'in no company')).toBe('/no-company');
+  expect(await open('/no-company', 'in a company')).toBe('/');
+  expect(await open('/no-company', 'signed out')).toBe('/sign-in');
+});
+
+it.each([
+  ['/sign-in?redirect=//evil.example', 'redirect'],
+  ['/two-step?redirect=https://evil.example', 'redirect'],
+  ['/session-timed-out?redirect=//evil.example', 'redirect'],
+  ['/reset-password?token=abc&error=INVALID_TOKEN', 'token'],
+])('does not pass a refused value of %s to the page', async (path, name) => {
+  const { state } = await load(path, 'signed out');
+  expect(state.matches.at(-1)?.search).not.toHaveProperty(name, expect.anything());
+});

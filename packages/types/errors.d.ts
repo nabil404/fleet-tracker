@@ -1,5 +1,26 @@
 /** An error without its own code uses `HTTP_<status>`. Renaming a code is a breaking change. */
-export type ErrorCode = 'VALIDATION_FAILED' | `HTTP_${number}`;
+export type ErrorCode =
+  | 'VALIDATION_FAILED'
+  /** There is no session, or it has ended. */
+  | 'AUTH_UNAUTHENTICATED'
+  /** Has `triesLeft` in `params`. */
+  | 'AUTH_INVALID_CREDENTIALS'
+  /** Has `retryAfterSeconds` in `params`. */
+  | 'AUTH_ACCOUNT_LOCKED'
+  /** A reset link that is wrong, used or out of date. */
+  | 'AUTH_INVALID_TOKEN'
+  | 'AUTH_WRONG_PASSWORD'
+  /** The authenticator or recovery code is wrong. */
+  | 'AUTH_INVALID_CODE'
+  /** The time for entering a two-step code is over. Sign in again. */
+  | 'AUTH_CODE_EXPIRED'
+  /** The person belongs to no company, or was removed from it. */
+  | 'NO_ACTIVE_COMPANY'
+  /** An invitation that is wrong, used, cancelled or out of date. */
+  | 'INVITATION_NOT_VALID'
+  /** The invited email has an account, so its owner must sign in to accept. */
+  | 'INVITATION_SIGN_IN_REQUIRED'
+  | `HTTP_${number}`;
 
 export type FieldErrorCode =
   | 'INVALID_FORMAT'
@@ -8,7 +29,11 @@ export type FieldErrorCode =
   | 'MAX_LENGTH'
   | 'MAX_VALUE'
   | 'MIN_LENGTH'
-  | 'MIN_VALUE';
+  | 'MIN_VALUE'
+  | 'MISSING_NUMBER'
+  | 'MISSING_SYMBOL'
+  /** A password this account used before. */
+  | 'PASSWORD_REUSED';
 
 /** Values for the text the frontend shows, such as `{ min: 12 }`. */
 export type ErrorParams = Record<string, string | number>;

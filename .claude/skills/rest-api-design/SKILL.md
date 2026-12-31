@@ -93,8 +93,9 @@ Detailed implementations in the `references/` directory:
 
 These facts override the generic guidance above and in `references/`.
 
-- **What exists:** one REST route, `POST /api/v1/telemetry`, which only Traccar calls.
-  The REST API for the web and driver apps is not built yet.
+- **What exists:** `POST /api/v1/telemetry`, which only Traccar calls, Better Auth at
+  `/api/v1/auth`, `/me`, `/session/activity` and `/invitations/:token`. Routes for
+  vehicles and shipments are not built yet.
 - **Traccar calls `POST /api/v1/telemetry`.** The path is also in `FORWARD_URL` in
   `services/gps-gateway/compose.yaml`, so change the two together. Its status codes decide whether Traccar
   sends a report again; `docs/specs/001-gps-ingestion.md` has the rules.
@@ -122,9 +123,10 @@ These facts override the generic guidance above and in `references/`.
   envelope, with a `fields` map for validation failures. Read **Error Response** in
   [Response Formats](references/response-formats.md) before you write one.
 - **Authentication:** `POST /api/v1/telemetry` checks `X-Ingest-Secret` in
-  `IngestSecretGuard`. There is no user login yet. Better Auth is planned, with
-  the roles in `docs/specs/004-rbac-tenancy.md`.
-- **Company data:** every business table has a `company_id`. Once login exists,
-  take the company from the session, never from the request.
+  `IngestSecretGuard`. Every other route needs a session, which the global
+  `SessionGuard` checks. `@AllowAnonymous()` opens a route. The roles are in
+  `docs/specs/004-rbac-tenancy.md`.
+- **Company data:** add `CompanyGuard`, take the company from `@CurrentCompany()`,
+  never from the request, and query inside `withCompany()`.
 - **Live positions** go over the `/realtime` WebSocket, not REST. Its messages are
   in `packages/types/realtime.d.ts`.
