@@ -13,13 +13,25 @@ import { SideMenu } from './SideMenu';
 
 const route = getRouteApi('/_app');
 
+const MENU_KEY = 'side-menu';
+
+/** Whether the side menu is open. The browser remembers it for the next visit. */
+function useMenuOpen() {
+  const [open, setOpen] = useState(() => localStorage.getItem(MENU_KEY) === 'open');
+  const toggle = () => {
+    localStorage.setItem(MENU_KEY, open ? 'closed' : 'open');
+    setOpen(!open);
+  };
+  return [open, toggle] as const;
+}
+
 /** The side menu and page header around every tab, for as long as the session lasts. */
 export function AppLayout() {
   const { t } = useTranslation(['layout', 'common']);
   const me = route.useLoaderData();
   const tab = useChildMatches({ select: (matches) => tabAt(matches.at(-1)?.fullPath) });
   const title = tab ? t(tab.label) : '';
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, toggleMenu] = useMenuOpen();
   const menuId = useId();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -50,7 +62,7 @@ export function AppLayout() {
               me={me}
               menuId={menuId}
               menuOpen={menuOpen}
-              onToggleMenu={() => setMenuOpen(!menuOpen)}
+              onToggleMenu={toggleMenu}
             />
             {/* A list's toolbar sets --toolbar-height, so nothing scrolls to a place behind it. */}
             <main className="flex min-h-0 flex-1 scroll-pt-(--toolbar-height) flex-col overflow-y-auto wide:gap-3 wide:px-4 wide:pb-4">

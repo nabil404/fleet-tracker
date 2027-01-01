@@ -48,6 +48,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   sessionStorage.clear();
   vi.unstubAllGlobals();
 });
@@ -121,6 +122,17 @@ it('shows the names in the menu after Expand menu', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Expand menu' }));
   expect(within(menu).getByText('Fleet Health')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Collapse menu' })).toBeTruthy();
+});
+
+it('keeps the menu as the person left it after a reload', async () => {
+  await open('/reports');
+  fireEvent.click(screen.getByRole('button', { name: 'Expand menu' }));
+  cleanup();
+  await open('/reports');
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse menu' }));
+  cleanup();
+  await open('/reports');
+  expect(screen.getByRole('button', { name: 'Expand menu' })).toBeTruthy();
 });
 
 it('groups the tabs in the menu, and names the groups once it is open', async () => {
