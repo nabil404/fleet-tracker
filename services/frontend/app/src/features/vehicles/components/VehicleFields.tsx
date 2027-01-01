@@ -1,14 +1,16 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import type { Depot } from '@tracker/types/depots';
 import type { FleetVehicle, Paper, PaperKind } from '@tracker/types/vehicles';
 import { useWatch, type Control, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { DepotField } from '@/components/form/depot-field';
 import { FileButton } from '@/components/form/file-button';
 import { FormPicker } from '@/components/form/form-picker';
 import { FormSelect } from '@/components/form/form-select';
 import { FieldGrid, TextField } from '@/components/form/text-field';
 import { Panel, PanelHead } from '@/components/panel';
-import { depotsQuery, driversFor, spareTrackersQuery, type Choice } from '@/lib/choices';
+import { driversFor, spareTrackersQuery, type Choice } from '@/lib/choices';
 import { expiryStatus, expiryTone, paperText } from '@/lib/expiry';
 import { toneText } from '@/lib/tone';
 import { VEHICLE_TYPES } from '../lib/search';
@@ -20,9 +22,9 @@ type Form = Pick<
   UseFormReturn<VehicleForm, unknown, unknown>,
   'register' | 'resetField' | 'setValue' | 'formState'
 > & { control: FormControl };
-type Props = { form: Form; vehicle: FleetVehicle | undefined };
+type Props = { form: Form; vehicle: FleetVehicle | undefined; ownDepot: Depot | null };
 
-export function DetailsFields({ form, vehicle }: Props) {
+export function DetailsFields({ form, vehicle, ownDepot }: Props) {
   const { t } = useTranslation('vehicles');
   const { control, register, formState } = form;
   const { errors } = formState;
@@ -58,13 +60,7 @@ export function DetailsFields({ form, vehicle }: Props) {
           error={errors.capacityTonnes?.message}
           {...register('capacityTonnes')}
         />
-        <FormPicker
-          control={control}
-          name="depot"
-          label={t('form.depot')}
-          none={t('form.chooseDepot')}
-          query={depotsQuery}
-        />
+        <DepotField control={control} name="depot" own={ownDepot} isNew={!vehicle} />
         <TextField
           label={t('form.id')}
           maxLength={50}
@@ -91,7 +87,7 @@ function SuggestedName({ form: { control, formState, resetField } }: { form: For
   return null;
 }
 
-export function DriverFields({ form: { control, setValue }, vehicle }: Props) {
+export function DriverFields({ form: { control, setValue }, vehicle, ownDepot }: Props) {
   const { t } = useTranslation(['vehicles', 'common']);
   const [day, night] = useWatch({ control, name: ['dayDriver', 'nightDriver'] });
   const inMaintenance = !!vehicle?.maintenance;
@@ -109,7 +105,7 @@ export function DriverFields({ form: { control, setValue }, vehicle }: Props) {
       also={other ? [other] : []}
       disabled={inMaintenance}
       hint={inMaintenance && t('form.inMaintenance')}
-      query={driversFor(vehicle?.id)}
+      query={driversFor(vehicle?.id, ownDepot?.id)}
       onPick={(picked) => {
         // One driver cannot have both shifts, so picking the other one swaps them.
         const otherName = name === 'dayDriver' ? 'nightDriver' : 'dayDriver';

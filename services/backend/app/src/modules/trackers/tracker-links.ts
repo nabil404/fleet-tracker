@@ -4,6 +4,8 @@ import { alias } from 'drizzle-orm/pg-core';
 import { CodedException } from '@/common/errors/coded.exception';
 import { trackerAssignments, trackers, vehicles } from '@/db/schema';
 import type { Transaction } from '@/db/with-company';
+import type { ActiveCompany } from '../company/memberships';
+import { requireOwnDepot } from '../company/own-depot';
 
 // Use these inside changeFleet() only.
 
@@ -28,19 +30,27 @@ export const unlinkTracker = (tx: Transaction, side: Side, endsAt: Date) =>
     .set({ endsAt })
     .where(and(ofSide(side), isNull(trackerAssignments.endsAt)));
 
-/** Puts a tracker that is on no vehicle on one that has no tracker. */
+/** Puts a tracker that is on no vehicle on one that has no tracker, in the person's own depot. */
 export async function linkTracker(
   tx: Transaction,
-  companyId: string,
+  company: ActiveCompany,
   trackerId: string,
   vehicleId: string,
   startsAt: Date,
 ): Promise<void> {
-  const known = await tx.$count(
-    vehicles,
-    and(eq(vehicles.companyId, companyId), eq(vehicles.id, vehicleId), isNull(vehicles.removedAt)),
-  );
-  if (!known) throw new NotFoundException('No such vehicle');
+  const { id: companyId } = company;
+  const [vehicle] = await tx
+    .select({ depotId: vehicles.depotId })
+    .from(vehicles)
+    .where(
+      and(
+        eq(vehicles.companyId, companyId),
+        eq(vehicles.id, vehicleId),
+        isNull(vehicles.removedAt),
+      ),
+    );
+  if (!vehicle) throw new NotFoundException('No such vehicle');
+  requireOwnDepot(company, vehicle.depotId);
   const taken = await tx.$count(
     trackerAssignments,
     and(eq(trackerAssignments.vehicleId, vehicleId), isNull(trackerAssignments.endsAt)),
@@ -54,7 +64,7 @@ export async function linkTracker(
 /** Gives the vehicle this tracker instead of the one it has, or none. */
 export async function setTrackerOfVehicle(
   tx: Transaction,
-  companyId: string,
+  company: ActiveCompany,
   vehicleId: string,
   trackerId: string | null,
   at: Date,
@@ -72,14 +82,14 @@ export async function setTrackerOfVehicle(
     .leftJoin(trackerAssignments, currentTrackerLink)
     .where(
       and(
-        eq(trackers.companyId, companyId),
+        eq(trackers.companyId, company.id),
         eq(trackers.id, trackerId),
         isNull(trackers.removedAt),
       ),
     );
   if (!tracker) throw new NotFoundException('No such tracker');
   if (tracker.faulty || tracker.vehicleId) throw new ConflictException('The tracker is not free');
-  await linkTracker(tx, companyId, trackerId, vehicleId, at);
+  await linkTracker(tx, company, trackerId, vehicleId, at);
 }
 
 /**

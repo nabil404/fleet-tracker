@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { useIsManager } from '@/features/auth';
+import { useAccess } from '@/features/auth';
 import { SelectField } from '@/components/form/select-field';
 import { DepotFilter } from '@/components/list/depot-filter';
 import { ListPanel } from '@/components/list/list-panel';
@@ -18,7 +18,7 @@ const route = getRouteApi('/_app/vehicles/');
 
 export function VehiclesPage() {
   const { t } = useTranslation(['vehicles', 'common']);
-  const isManager = useIsManager();
+  const mayAdd = useAccess().mayEdit('fleet');
   const { q = '', show = 'all', page = 1, type, depotId, vehicle: openId } = route.useSearch();
   const navigate = route.useNavigate();
   const result = useQuery(vehicleListQuery({ q, show, type, depotId, page }));
@@ -58,7 +58,7 @@ export function VehiclesPage() {
             />
           </>
         }
-        add={isManager && <AddButton to="/vehicles/new" label={t('add')} />}
+        add={mayAdd && <AddButton to="/vehicles/new" label={t('add')} />}
         text={text}
         onSearch={setText}
       />
@@ -84,7 +84,7 @@ export function VehiclesPage() {
             result={result}
             filtered={q !== '' || show !== 'all' || !!type || !!depotId}
             noMatch={t('noMatch')}
-            empty={t(isManager ? 'empty' : 'emptyViewer')}
+            empty={t(mayAdd ? 'empty' : 'emptyViewer')}
             onPage={(to) => change({ page: to })}
             onClear={() => {
               setText('');

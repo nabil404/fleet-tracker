@@ -4,15 +4,18 @@ import { Link } from '@tanstack/react-router';
 import type { Tracker } from '@tracker/types/trackers';
 import { useTranslation } from 'react-i18next';
 import { SearchPicker } from '@/components/form/search-picker';
-import { DetailsBox, DetailsPanel } from '@/components/list/details-panel';
+import { DetailsBox, DetailsPanel, LockNote } from '@/components/list/details-panel';
 import { Tabs } from '@/components/list/tabs';
 import { EmptyPanel, Facts } from '@/components/panel';
 import { Button } from '@/components/ui/button';
+import { useAccess } from '@/features/auth';
 import { useNow } from '@/hooks/use-now';
-import { freeVehiclesQuery, spareTrackersQuery, vehicleChoice, type Choice } from '@/lib/choices';
+import { freeVehiclesFor, spareTrackersQuery, vehicleChoice, type Choice } from '@/lib/choices';
 import { problemText, showProblem } from '@/lib/fleet-problems';
 import { formatAgo } from '@/lib/format';
 import { showDone } from '@/lib/toast';
+import { trackerNumber } from '@/lib/tracker-number';
+import { useTrackerLock } from '../hooks/use-tracker-lock';
 import { trackerQuery, useLinkTracker, useReplaceTracker, useUpdateTracker } from '../queries';
 import { TrackerHistory } from './TrackerHistory';
 import { TrackerStatusLabel } from './TrackerStatusLabel';
@@ -40,7 +43,7 @@ export function TrackerDetails({
       head={
         tracker && (
           <div className="min-w-0">
-            <h2 className="data panel-title wrap-anywhere">{tracker.number}</h2>
+            <h2 className="data panel-title wrap-anywhere">{trackerNumber(tracker)}</h2>
             <p className="caption text-muted-foreground">
               {tracker.phoneNumber
                 ? t('details.phone', { phone: tracker.phoneNumber })
@@ -85,6 +88,9 @@ function Overview({
 }) {
   const { t } = useTranslation('trackers');
   const now = useNow();
+  const { mayEdit, ownDepot } = useAccess();
+  const depot = useTrackerLock()(tracker);
+  const mayChange = mayEdit('fleet') && !depot;
   const link = useLinkTracker(tracker.id);
   const update = useUpdateTracker(tracker.id);
   const { id, vehicle, status, lastSignal } = tracker;
@@ -107,31 +113,36 @@ function Overview({
 
   return (
     <>
-      <DetailsBox>
-        <SearchPicker
-          label={t('details.linkedVehicle')}
-          value={vehicle && vehicleChoice(vehicle)}
-          none={t('notLinked')}
-          canPickNone
-          disabled={link.isPending}
-          query={freeVehiclesQuery}
-          onPick={pickVehicle}
-        />
-        {status === 'waiting' && (
-          <Button asChild>
-            <Link
-              from="/trackers"
-              to="/trackers/$trackerId/setup"
-              params={{ trackerId: id }}
-              search={(search) => ({ ...search, step: 'app' })}
-            >
-              {t('details.continueSetup')}
-            </Link>
-          </Button>
-        )}
-      </DetailsBox>
+      {mayChange && (
+        <DetailsBox>
+          <SearchPicker
+            label={t('details.linkedVehicle')}
+            value={vehicle && vehicleChoice(vehicle)}
+            none={t('notLinked')}
+            canPickNone
+            disabled={link.isPending}
+            query={freeVehiclesFor(ownDepot?.id)}
+            onPick={pickVehicle}
+          />
+          {status === 'waiting' && (
+            <Button asChild>
+              <Link
+                from="/trackers"
+                to="/trackers/$trackerId/setup"
+                params={{ trackerId: id }}
+                search={(search) => ({ ...search, step: 'app' })}
+              >
+                {t('details.continueSetup')}
+              </Link>
+            </Button>
+          )}
+        </DetailsBox>
+      )}
       <Facts
         facts={[
+          ...(mayChange
+            ? []
+            : [{ name: t('details.linkedVehicle'), value: vehicle?.name ?? t('notLinked') }]),
           {
             name: t('details.lastSignal'),
             value: lastSignal ? formatAgo(new Date(lastSignal.at), now) : t('never'),
@@ -140,17 +151,24 @@ function Overview({
           { name: t('details.phoneFact'), value: tracker.phoneNumber ?? t('noPhone') },
         ]}
       />
-      <DetailsBox>
-        <Button variant="secondary" asChild>
-          <Link to="/trackers/$trackerId/edit" params={{ trackerId: id }} search={true}>
-            {t('edit')}
-          </Link>
-        </Button>
-        {vehicle && <Replace id={id} vehicleName={vehicle.name} onReplaced={onReplaced} />}
-        <Button variant="secondary" disabled={update.isPending} onClick={toggleFaulty}>
-          {t(faulty ? 'details.markWorking' : 'details.markFaulty')}
-        </Button>
-      </DetailsBox>
+      {mayChange && (
+        <DetailsBox>
+          <Button variant="secondary" asChild>
+            <Link to="/trackers/$trackerId/edit" params={{ trackerId: id }} search={true}>
+              {t('edit')}
+            </Link>
+          </Button>
+          {vehicle && <Replace id={id} vehicleName={vehicle.name} onReplaced={onReplaced} />}
+          <Button variant="secondary" disabled={update.isPending} onClick={toggleFaulty}>
+            {t(faulty ? 'details.markWorking' : 'details.markFaulty')}
+          </Button>
+        </DetailsBox>
+      )}
+      {depot && (
+        <DetailsBox>
+          <LockNote>{t('onlyIn', { depot })}</LockNote>
+        </DetailsBox>
+      )}
     </>
   );
 }

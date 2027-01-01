@@ -15,6 +15,7 @@ import {
   type StreamableFile,
 } from '@nestjs/common';
 import { ApiOperation, ApiProduces, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
+import { ACCESS } from '@tracker/types/access';
 import type { Driver, DriverList, DriverVehicle } from '@tracker/types/drivers';
 import type { Page } from '@tracker/types/pagination';
 import { z } from 'zod';
@@ -22,13 +23,7 @@ import { ApiErrorResponse } from '@/common/errors/api-error-response.decorator';
 import { parseInput } from '@/common/errors/parse-input';
 import { pageQuery } from '@/common/pagination/pagination';
 import { SESSION_SCHEME } from '@/openapi';
-import {
-  AllowRoles,
-  CompanyGuard,
-  CurrentCompany,
-  EVERY_ROLE,
-  MANAGERS,
-} from '../company/company.guard';
+import { AllowRoles, CompanyGuard, CurrentCompany } from '../company/company.guard';
 import type { ActiveCompany } from '../company/memberships';
 import { FileBytes, TakesOneFile } from '../files/one-file.interceptor';
 import {
@@ -56,17 +51,18 @@ const Id = () => Param('id', ParseUUIDPipe);
 @ApiErrorResponse(401, 'There is no session. The code is AUTH_UNAUTHENTICATED.')
 @ApiErrorResponse(
   403,
-  'The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.',
+  'The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.',
 )
 @Controller('drivers')
 @UseGuards(CompanyGuard)
-// A driver's phone, emergency contact and license are personal, so viewers do not see them.
-@AllowRoles(MANAGERS)
+// A route is for those who change the fleet, unless it says that everyone may see it.
+@AllowRoles(ACCESS.fleet.edit)
 // The schemas in @Body and @Query only document the input. parseInput() validates it.
 export class DriversController {
   constructor(private readonly drivers: DriversService) {}
 
   @Get()
+  @AllowRoles(ACCESS.fleet.view)
   @ApiOperation({ operationId: 'listDrivers', summary: "The company's drivers, by name" })
   @ApiResponse({ status: 200, description: 'One page.', standardSchema: driverListSchema })
   @ApiErrorResponse(400, INVALID_QUERY)
@@ -87,10 +83,11 @@ export class DriversController {
     @CurrentCompany() company: ActiveCompany,
     @Body({ schema: newDriverSchema }) body: unknown,
   ): Promise<Driver> {
-    return this.drivers.create(company.id, parseInput(newDriverSchema, body));
+    return this.drivers.create(company, parseInput(newDriverSchema, body));
   }
 
   @Get(':id')
+  @AllowRoles(ACCESS.fleet.view)
   @ApiOperation({ operationId: 'getDriver', summary: 'One driver' })
   @ApiResponse({ status: 200, description: 'The driver.', standardSchema: driverSchema })
   @ApiErrorResponse(404, NOT_FOUND)
@@ -112,7 +109,7 @@ export class DriversController {
     @Id() id: string,
     @Body({ schema: driverChangesSchema }) body: unknown,
   ): Promise<Driver> {
-    return this.drivers.update(company.id, id, parseInput(driverChangesSchema, body));
+    return this.drivers.update(company, id, parseInput(driverChangesSchema, body));
   }
 
   @Delete(':id')
@@ -125,7 +122,7 @@ export class DriversController {
   @ApiResponse({ status: 204, description: 'Removed. They can be restored.' })
   @ApiErrorResponse(404, NOT_FOUND)
   remove(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<void> {
-    return this.drivers.remove(company.id, id);
+    return this.drivers.remove(company, id);
   }
 
   @Post(':id/restore')
@@ -139,10 +136,11 @@ export class DriversController {
   @ApiErrorResponse(404, NOT_FOUND)
   @ApiErrorResponse(409, `The code is ${PHONE_TAKEN}, or DEPOT_REMOVED, with depotName.`)
   restore(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<Driver> {
-    return this.drivers.restore(company.id, id);
+    return this.drivers.restore(company, id);
   }
 
   @Get(':id/vehicles')
+  @AllowRoles(ACCESS.fleet.view)
   @ApiOperation({ operationId: 'getDriverVehicles', summary: 'The vehicles the driver had' })
   @ApiResponse({ status: 200, description: 'Newest first.', standardSchema: driverVehiclesSchema })
   @ApiErrorResponse(400, INVALID_QUERY)
@@ -169,16 +167,15 @@ export class DriversController {
     @Id() id: string,
     @FileBytes() bytes: Buffer,
   ): Promise<Driver> {
-    return this.drivers.setPhoto(company.id, id, bytes);
+    return this.drivers.setPhoto(company, id, bytes);
   }
 
   @Get(':id/photo')
-  // The Vehicles page shows it, and viewers have that page.
-  @AllowRoles(EVERY_ROLE)
+  @AllowRoles(ACCESS.fleet.view)
   // For this browser only. A new photo has a new address.
   @Header('Cache-Control', 'private, max-age=86400')
   @Header('X-Content-Type-Options', 'nosniff')
-  @ApiOperation({ operationId: 'getDriverPhoto', summary: 'The photo, for every role' })
+  @ApiOperation({ operationId: 'getDriverPhoto', summary: 'The photo' })
   @ApiProduces('image/webp')
   @ApiResponse({
     status: 200,
@@ -197,6 +194,6 @@ export class DriversController {
   @ApiResponse({ status: 204, description: 'The driver has no photo.' })
   @ApiErrorResponse(404, NOT_FOUND)
   removePhoto(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<void> {
-    return this.drivers.removePhoto(company.id, id);
+    return this.drivers.removePhoto(company, id);
   }
 }

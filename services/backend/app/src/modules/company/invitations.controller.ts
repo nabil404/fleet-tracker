@@ -16,14 +16,14 @@ import { ValidationFailedException } from '@/common/errors/validation-failed.exc
 import type { Auth } from '../auth/auth.config';
 import { brokenPasswordRules } from '../auth/password-policy';
 import { InvitationsService, type NewPerson } from './invitations.service';
-import { COMPANY_ROLES } from './roles';
+import { INVITED_ROLES } from './roles';
 
 const previewSchema = z
   .object({
     companyName: z.string(),
     inviterName: z.string(),
     email: z.string(),
-    role: z.enum(COMPANY_ROLES),
+    role: z.enum(INVITED_ROLES),
     hasAccount: z
       .boolean()
       .describe('The invited person must sign in to accept, instead of choosing a password.'),

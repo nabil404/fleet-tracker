@@ -46,8 +46,8 @@ A request passes three checks:
 
 | Route | Work |
 | --- | --- |
-| `/api/v1/auth/*` | Better Auth: sign-in, sign-out, password reset, two-step sign-in, and inviting teammates |
-| `GET /api/v1/me` | The person, their company and their role |
+| `/api/v1/auth/*` | Better Auth: sign-in, sign-out, password reset and two-step sign-in |
+| `GET /api/v1/me` | The person, their company, their role, and the depot if they may change only one |
 | `POST /api/v1/session/activity` | Keeps an idle session open |
 | `GET /api/v1/invitations/:token` | What an invitation offers |
 | `POST /api/v1/invitations/:token/accept` | Joins the company, and creates the account if needed |
@@ -131,7 +131,7 @@ The login tables have no policy, because they are read before the company is kno
 | Table | Contents |
 | --- | --- |
 | `user`, `account`, `session`, `verification`, `two_factor` | People, password hashes, sessions, reset links and two-step secrets |
-| `organization`, `member`, `invitation` | Companies, who belongs to them with which role, and invitations |
+| `organization`, `member`, `invitation` | Companies, who belongs to them with which role and depot, and invitations |
 | `password_history` | The last passwords of each person, as hashes |
 | `sign_in_attempts` | Wrong passwords, counted for each email |
 

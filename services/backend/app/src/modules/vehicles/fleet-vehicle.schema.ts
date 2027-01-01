@@ -33,7 +33,7 @@ const paperSchema = z
 
 const driverSchema = z.object({ id: z.uuid(), name: z.string(), photoUrl: photoUrlSchema });
 const vehicleDriverSchema = driverSchema
-  .extend({ phoneNumber: z.string().optional().describe('Left out for a viewer.') })
+  .extend({ phoneNumber: z.string() })
   .meta({ id: 'VehicleDriver' }) satisfies z.ZodType<VehicleDriver>;
 
 const fleetVehicleSchema = vehicleSchema
@@ -62,7 +62,8 @@ const fleetVehicleSchema = vehicleSchema
       .object({
         id: z.uuid(),
         lastSignalAt: time.nullable(),
-        number: z.string().optional().describe('Works like a key. Left out for a viewer.'),
+        number: z.string().optional().describe('Works like a key. Left out for a dispatcher.'),
+        numberEnd: z.string().describe('The last 4 digits.'),
       })
       .nullable(),
     maintenance: z

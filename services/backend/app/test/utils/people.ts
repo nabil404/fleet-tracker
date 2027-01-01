@@ -11,13 +11,16 @@ import { COMPANY } from './database';
 
 export const PASSWORD = 'first-password-1!';
 
+/** `companyId: null` is someone in no company. A company can have one owner. */
+export type Person = { companyId?: string | null; role?: CompanyRole; depotId?: string | null };
+
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 /** Adds a person who can sign in with PASSWORD. */
 export async function addPerson(
   db: Database,
   email: string,
-  { companyId = COMPANY, role = 'owner' }: { companyId?: string | null; role?: CompanyRole } = {},
+  { companyId = COMPANY, role = 'owner', depotId = null }: Person = {},
 ): Promise<string> {
   const userId = randomUUID();
   await db
@@ -31,7 +34,7 @@ export async function addPerson(
     password: await hashPassword(PASSWORD),
   });
   await rememberPassword(db, userId);
-  if (companyId) await addMember(db, userId, companyId, role);
+  if (companyId) await addMember(db, userId, companyId, role, { depotId });
   return userId;
 }
 
@@ -40,15 +43,29 @@ export async function addMember(
   userId: string,
   companyId: string,
   role: CompanyRole = 'owner',
-  createdAt = new Date(),
+  { depotId = null, createdAt = new Date() }: { depotId?: string | null; createdAt?: Date } = {},
 ): Promise<void> {
   await db.insert(member).values({
     id: randomUUID(),
     userId,
     organizationId: companyId,
     role,
+    depotId,
     createdAt,
   });
+}
+
+/** Adds a person and signs them in. */
+export async function signedIn(
+  db: Database,
+  app: INestApplication,
+  email: string,
+  person: Person = {},
+): Promise<Browser> {
+  await addPerson(db, email, person);
+  const browser = new Browser(app);
+  await browser.signIn(email);
+  return browser;
 }
 
 /** One browser: it keeps its cookies and sends the web app's origin. */

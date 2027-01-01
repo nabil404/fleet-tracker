@@ -1,3 +1,4 @@
+import type { Depot } from '@tracker/types/depots';
 import type { Driver, LicenseType } from '@tracker/types/drivers';
 import { z } from 'zod';
 import i18n from '@/i18n';
@@ -34,11 +35,12 @@ export const REFUSED_FIELDS = [
   'licenseExpiresOn',
 ] as const;
 
-export const formOf = (driver?: Driver): DriverForm => ({
+/** A new driver starts in the person's own depot, if they have one. */
+export const formOf = (driver?: Driver, ownDepot?: Depot | null): DriverForm => ({
   name: driver?.name ?? '',
   phoneNumber: driver?.phoneNumber ?? '',
   emergencyContact: driver?.emergencyContact ?? '',
-  depot: driver ? depotChoice(driver.depot) : null,
+  depot: driver ? depotChoice(driver.depot) : ownDepot ? depotChoice(ownDepot) : null,
   licenseType: driver?.license.type ?? '',
   licenseNumber: driver?.license.number ?? '',
   licenseExpiresOn: driver?.license.expiresOn ?? '',

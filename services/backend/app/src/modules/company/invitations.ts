@@ -1,4 +1,4 @@
-import type { CompanyRole } from '@tracker/types/company';
+import type { InvitedRole } from '@tracker/types/company';
 import { and, eq, gt } from 'drizzle-orm';
 import type { Database } from '@/db/database';
 import { invitation, organization, user } from '@/db/schema';
@@ -13,6 +13,7 @@ export async function openInvitation(db: Database | Transaction, id: string) {
       id: invitation.id,
       email: invitation.email,
       role: invitation.role,
+      depotId: invitation.depotId,
       companyId: organization.id,
       companyName: organization.name,
       inviterName: user.name,
@@ -28,5 +29,5 @@ export async function openInvitation(db: Database | Transaction, id: string) {
       ),
     );
   // A constraint in the migrations allows only our roles.
-  return row && { ...row, role: row.role as CompanyRole };
+  return row && { ...row, role: row.role as InvitedRole };
 }

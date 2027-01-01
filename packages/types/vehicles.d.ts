@@ -34,8 +34,7 @@ export type VehicleDriver = {
   id: string;
   name: string;
   photoUrl: string | null;
-  /** Left out for a viewer. */
-  phoneNumber?: string;
+  phoneNumber: string;
 };
 
 /** The details are null only on a vehicle from before they existed. Times are ISO, in UTC. */
@@ -54,8 +53,10 @@ export type FleetVehicle = Vehicle & {
     id: string;
     /** The newest report, with or without a position. */
     lastSignalAt: string | null;
-    /** Left out for a viewer, because it works like a key. */
+    /** Left out for a dispatcher, because it works like a key. */
     number?: string;
+    /** Its last 4 digits. */
+    numberEnd: string;
   } | null;
   /** The current time in the workshop. Expected back on a date, such as 2027-05-31. */
   maintenance: { reason: string; expectedBackOn: string; since: string } | null;

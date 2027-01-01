@@ -24,8 +24,8 @@ withWholeApp(() => api.fetch as typeof fetch);
 
 const onMap = () => screen.getByRole('list', { name: 'Depots on the map' }).childElementCount;
 
-it('shows every depot on the live map, also to a viewer', async () => {
-  api.role = 'viewer';
+it('shows every depot on the live map, also to a dispatcher', async () => {
+  api.role = 'dispatcher';
   api.depots = Array.from({ length: 101 }, (_, i) => depot(i + 1));
   await open('/');
   await waitFor(() => expect(onMap()).toBe(101));

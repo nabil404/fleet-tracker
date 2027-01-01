@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./access": { "types": "./access.d.ts", "default": "./access.js" },
     "./company": { "types": "./company.d.ts" },
     "./depots": { "types": "./depots.d.ts" },
     "./drivers": { "types": "./drivers.d.ts" },

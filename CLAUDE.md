@@ -16,7 +16,7 @@ It covers the whole project. Each service has its own `CLAUDE.md` with its comma
 | `services/backend/` | NestJS API and worker, PostgreSQL, Redis and the local file storage. See [CLAUDE.md](services/backend/CLAUDE.md) |
 | `services/frontend/` | React app: the MapLibre live map, and the vehicles, drivers, trackers and depots. See [CLAUDE.md](services/frontend/CLAUDE.md) |
 | `services/gps-gateway/` | GPS gateway (Traccar), which receives positions, and its PostgreSQL server. See [CLAUDE.md](services/gps-gateway/CLAUDE.md) |
-| `packages/types/` | Types the backend and frontend share. `@tracker/types/realtime` has the WebSocket messages, `@tracker/types/errors` the REST error body, `@tracker/types/company` the roles and invitations, `@tracker/types/trackers` the trackers, `@tracker/types/vehicles`, `@tracker/types/drivers` and `@tracker/types/depots` the fleet, `@tracker/types/pagination` the shape of every list, and `@tracker/types/password` the password rules |
+| `packages/types/` | Types the backend and frontend share. `@tracker/types/realtime` has the WebSocket messages, `@tracker/types/errors` the REST error body, `@tracker/types/company` the roles and invitations, `@tracker/types/access` what each role may see and change, `@tracker/types/trackers` the trackers, `@tracker/types/vehicles`, `@tracker/types/drivers` and `@tracker/types/depots` the fleet, `@tracker/types/pagination` the shape of every list, and `@tracker/types/password` the password rules |
 | `docs/` | Architecture, decision records, contracts and specs |
 | `compose.yaml` | Includes the backend and GPS gateway `compose.yaml` files and adds pgAdmin |
 | `.env` | All settings, with a section for each service |

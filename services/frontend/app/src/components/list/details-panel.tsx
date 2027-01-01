@@ -39,3 +39,8 @@ export function DetailsPanel({
 export function DetailsBox({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-2 border-t border-divider px-5 py-4">{children}</div>;
 }
+
+/** Says why the buttons that change something are missing. */
+export function LockNote({ children }: { children: ReactNode }) {
+  return <p className="caption text-muted-foreground">{children}</p>;
+}

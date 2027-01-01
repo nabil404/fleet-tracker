@@ -13,7 +13,6 @@ import { api } from '@/lib/api';
 import { LIST_SIZE, retry, TRACKERS, VEHICLES } from '@/lib/fleet-cache';
 import { historyOf } from '@/lib/history';
 import type { Show } from './lib/search';
-import { shortNumber } from './lib/tracker-text';
 
 const pathOf = (id: string) => `/trackers/${id}`;
 
@@ -96,11 +95,11 @@ export const useReplaceTracker = (id: string) =>
 export const useRenewNumber = (id: string) =>
   useTrackerChange<void>(() => api<Tracker>(`${pathOf(id)}/renew-number`, { method: 'POST' }));
 
-export const useRemoveTracker = ({ id, number, vehicle }: Tracker) =>
+export const useRemoveTracker = ({ id, numberEnd: number, vehicle }: Tracker) =>
   useRemoval<Tracker>(pathOf(id), {
-    removed: i18n.t('trackers:done.removed', { number: shortNumber(number) }),
+    removed: i18n.t('trackers:done.removed', { number }),
     restored: (tracker) => {
-      const names = { number: shortNumber(number), vehicle: vehicle?.name };
+      const names = { number, vehicle: vehicle?.name };
       return vehicle && !tracker.vehicle
         ? i18n.t('trackers:done.restoredUnlinked', names)
         : i18n.t('trackers:done.restored', names);

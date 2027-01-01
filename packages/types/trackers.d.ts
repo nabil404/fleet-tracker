@@ -6,12 +6,16 @@ export type TrackerStatus = 'connected' | 'waiting' | 'offline' | 'faulty';
 /** Times are ISO strings in UTC. */
 export type Tracker = {
   id: string;
-  /** Works like a key: whoever has it can send positions. */
-  number: string;
+  /** Works like a key: whoever has it can send positions. Left out for a dispatcher. */
+  number?: string;
+  /** Its last 4 digits, to tell trackers apart. */
+  numberEnd: string;
   /** Null for a tracker that was added without one. */
   phoneNumber: string | null;
   status: TrackerStatus;
   vehicle: Vehicle | null;
+  /** The depot of its vehicle. Null without a vehicle, or when the vehicle has no depot. */
+  depotId: string | null;
   /** The newest report under the current number. */
   lastSignal: {
     at: string;

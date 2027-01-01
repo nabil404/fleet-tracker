@@ -2,7 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { eq, sql } from 'drizzle-orm';
 import { member, session } from '@/db/schema';
 import { testConfig } from '@test/utils/config';
-import { COMPANY, COMPANY_B, resetDb, testDb } from '@test/utils/database';
+import { COMPANY, COMPANY_B, resetDb, seedDriver, testDb } from '@test/utils/database';
 import { addMember, addPerson, Browser, PASSWORD } from '@test/utils/people';
 import { startApi } from '@test/utils/start-api';
 
@@ -34,13 +34,25 @@ describe('GET /api/v1/me', () => {
   });
 
   it('describes the person, their company and role', async () => {
-    const id = await addPerson(db, EMAIL, { role: 'viewer' });
+    const id = await addPerson(db, EMAIL, { role: 'dispatcher' });
     const browser = new Browser(app);
     expect((await browser.signIn(EMAIL)).status).toBe(200);
     expect((await browser.get('/me')).body).toEqual({
       user: { id, name: `Name of ${EMAIL}`, email: EMAIL },
       company: { id: COMPANY, name: `Name of ${COMPANY}` },
-      role: 'viewer',
+      role: 'dispatcher',
+      depot: null,
+    });
+  });
+
+  it('names the only depot the person may change', async () => {
+    const depotId = (await seedDriver(db, { name: 'Karim' })).depotId;
+    await addPerson(db, EMAIL, { role: 'manager', depotId });
+    const browser = new Browser(app);
+    await browser.signIn(EMAIL);
+    expect((await browser.get('/me')).body).toMatchObject({
+      role: 'manager',
+      depot: { id: depotId, name: 'Depot of Karim' },
     });
   });
 
@@ -56,8 +68,8 @@ describe('GET /api/v1/me', () => {
 
   it('opens the company a person joined first', async () => {
     const userId = await addPerson(db, EMAIL, { companyId: null });
-    await addMember(db, userId, COMPANY, 'owner', new Date('2026-02-01'));
-    await addMember(db, userId, COMPANY_B, 'owner', new Date('2026-01-01'));
+    await addMember(db, userId, COMPANY, 'owner', { createdAt: new Date('2026-02-01') });
+    await addMember(db, userId, COMPANY_B, 'owner', { createdAt: new Date('2026-01-01') });
     const browser = new Browser(app);
     await browser.signIn(EMAIL);
     expect((await browser.get('/me')).body.company.id).toBe(COMPANY_B);
@@ -142,23 +154,39 @@ describe('sign-in', () => {
     },
   );
 
-  it.each(['/sign-up/email', '/organization/create', '/organization/delete'])(
-    'keeps %s closed',
-    async (path) => {
-      await addPerson(db, EMAIL);
-      const browser = new Browser(app);
-      await browser.signIn(EMAIL);
-      const { status } = await browser.post(`/auth${path}`, {
-        email: 'new@example.com',
-        password: PASSWORD,
-        name: 'New',
-        slug: 'new',
-        organizationId: COMPANY,
-      });
-      expect(status).toBe(404);
-    },
-  );
+  it.each([
+    '/sign-up/email',
+    '/organization/create',
+    '/organization/delete',
+    '/organization/invite-member',
+    '/organization/cancel-invitation',
+    '/organization/update-member-role',
+    '/organization/remove-member',
+    '/organization/leave',
+  ])('keeps %s closed', async (path) => {
+    await addPerson(db, EMAIL);
+    const browser = new Browser(app);
+    await browser.signIn(EMAIL);
+    const { status } = await browser.post(`/auth${path}`, {
+      email: 'new@example.com',
+      password: PASSWORD,
+      name: 'New',
+      slug: 'new',
+      organizationId: COMPANY,
+    });
+    expect(status).toBe(404);
+  });
 });
+
+it.each(['list-members', 'list-invitations', 'get-full-organization', 'get-active-member-role'])(
+  'shows nobody the other people through %s',
+  async (path) => {
+    await addPerson(db, EMAIL);
+    const browser = new Browser(app);
+    await browser.signIn(EMAIL);
+    expect((await browser.get(`/auth/organization/${path}`)).status).toBe(404);
+  },
+);
 
 describe('lockout', () => {
   const wrong = (email = EMAIL) => new Browser(app).signIn(email, 'wrong-password-1!');

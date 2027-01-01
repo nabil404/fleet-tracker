@@ -5,6 +5,8 @@ import { alias } from 'drizzle-orm/pg-core';
 import { CodedException } from '@/common/errors/coded.exception';
 import { driverAssignments, drivers, vehicleMaintenance, vehicles } from '@/db/schema';
 import type { Transaction } from '@/db/with-company';
+import type { ActiveCompany } from '../company/memberships';
+import { requireOwnDepot } from '../company/own-depot';
 
 // Use these inside changeFleet() only.
 
@@ -25,7 +27,7 @@ export const unassignDrivers = (tx: Transaction, side: Side, endsAt: Date) =>
 /** Changes who drives the vehicle on the shifts given. Null leaves a shift without a driver. */
 export async function setDriversOfVehicle(
   tx: Transaction,
-  companyId: string,
+  company: ActiveCompany,
   vehicleId: string,
   wanted: Partial<Record<Shift, string | null>>,
   at: Date,
@@ -45,14 +47,14 @@ export async function setDriversOfVehicle(
     if (assignment) await end(tx, assignment.id, at);
   }
   for (const { shift, driverId } of changes) {
-    if (driverId) await start(tx, { companyId, vehicleId, driverId, shift, startsAt: at });
+    if (driverId) await start(tx, company, { vehicleId, driverId, shift, startsAt: at });
   }
 }
 
 /** Moves the driver to a vehicle on the day shift, or takes them off it. */
 export async function setDayVehicleOfDriver(
   tx: Transaction,
-  companyId: string,
+  company: ActiveCompany,
   driverId: string,
   vehicleId: string | null,
   at: Date,
@@ -70,7 +72,7 @@ export async function setDayVehicleOfDriver(
   if ((current?.vehicleId ?? null) === vehicleId) return;
   if (current) await end(tx, current.id, at);
   if (vehicleId) {
-    await start(tx, { companyId, vehicleId, driverId, shift: 'day', startsAt: at });
+    await start(tx, company, { vehicleId, driverId, shift: 'day', startsAt: at });
   }
 }
 
@@ -142,19 +144,16 @@ export async function reassignDrivers(tx: Transaction, side: Side, endedAt: Date
 const end = (tx: Transaction, id: string, endsAt: Date) =>
   tx.update(driverAssignments).set({ endsAt }).where(eq(driverAssignments.id, id));
 
+/** Both the vehicle and the driver must be in the person's own depot. */
 async function start(
   tx: Transaction,
-  assignment: {
-    companyId: string;
-    vehicleId: string;
-    driverId: string;
-    shift: Shift;
-    startsAt: Date;
-  },
+  company: ActiveCompany,
+  assignment: { vehicleId: string; driverId: string; shift: Shift; startsAt: Date },
 ): Promise<void> {
-  const { companyId, vehicleId, driverId, shift } = assignment;
+  const { id: companyId } = company;
+  const { vehicleId, driverId, shift } = assignment;
   const [vehicle] = await tx
-    .select({ maintenanceId: vehicleMaintenance.id })
+    .select({ depotId: vehicles.depotId, maintenanceId: vehicleMaintenance.id })
     .from(vehicles)
     .leftJoin(
       vehicleMaintenance,
@@ -168,15 +167,17 @@ async function start(
       ),
     );
   if (!vehicle) throw new NotFoundException('No such vehicle');
+  requireOwnDepot(company, vehicle.depotId);
   if (vehicle.maintenanceId) throw inMaintenance();
 
   const [driver] = await tx
-    .select({ away: drivers.away })
+    .select({ depotId: drivers.depotId, away: drivers.away })
     .from(drivers)
     .where(
       and(eq(drivers.companyId, companyId), eq(drivers.id, driverId), isNull(drivers.removedAt)),
     );
   if (!driver) throw new NotFoundException('No such driver');
+  requireOwnDepot(company, driver.depotId);
   if (driver.away) throw new CodedException(409, 'DRIVER_AWAY', 'The driver is not available');
 
   const taken = await tx
@@ -207,7 +208,7 @@ async function start(
       driverName,
     });
   }
-  await tx.insert(driverAssignments).values(assignment);
+  await tx.insert(driverAssignments).values({ companyId, ...assignment });
 }
 
 export const inMaintenance = () =>

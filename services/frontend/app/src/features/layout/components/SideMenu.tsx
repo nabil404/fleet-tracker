@@ -1,5 +1,6 @@
 import { useState, type ReactElement } from 'react';
 import { getRouteApi, Link } from '@tanstack/react-router';
+import { mayView } from '@tracker/types/access';
 import { cva } from 'class-variance-authority';
 import { cn } from 'cn';
 import { LogOutIcon, MenuIcon, MoonIcon, SunIcon, XIcon, type LucideIcon } from 'lucide-react';
@@ -106,7 +107,7 @@ function MenuItems({ look, onPick }: { look: Look; onPick?: () => void }) {
   const signOut = useSignOut();
   const dark = useTheme() === 'dark';
   const themeLabel = t(dark ? 'menu.lightMode' : 'menu.darkMode');
-  const mayOpen = ({ roles }: Tab) => !roles || roles.includes(role);
+  const mayOpen = ({ area }: Tab) => !area || mayView(role, area);
   const link = ({ to, label, icon }: Tab) => (
     <ItemHint key={to} look={look} label={t(label)}>
       <Link

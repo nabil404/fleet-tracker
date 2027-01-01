@@ -78,11 +78,41 @@ it('asks for the tab, the depot, the search and the page', async () => {
   expect(app.href()).toBe('/drivers');
 });
 
-it('keeps drivers out of sight for a viewer', async () => {
-  api.role = 'viewer';
-  const app = await open('/');
-  expect(screen.queryByRole('link', { name: 'Drivers' })).toBeNull();
-  expect(app.path()).toBe('/');
+it('shows a dispatcher a driver, with a call and no changes', async () => {
+  api.role = 'dispatcher';
+  api.drivers = [driver(1)];
+  await open(`/drivers?driver=${uuid(101)}`);
+  await waitFor(() => expect(details().getByText('DL-1')).toBeTruthy());
+  expect(details().getByRole('link', { name: 'Call 555-0101' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: /Add Driver|Edit Driver/ })).toBeNull();
+  expect(screen.queryByRole('combobox', { name: 'Duty today' })).toBeNull();
+  expect(screen.queryByText(/You can only change/)).toBeNull();
+});
+
+it('lets a manager change only the drivers of their own depot', async () => {
+  api.role = 'manager';
+  api.ownDepot = { id: uuid(2), name: 'Depot 2' };
+  api.drivers = [driver(1), driver(2, { depot: api.ownDepot })];
+  await open(`/drivers?driver=${uuid(101)}`);
+  await screen.findByText('You can only change drivers in Depot 2.');
+  expect(screen.queryByRole('link', { name: 'Edit Driver' })).toBeNull();
+  await openRow('Open Driver 2');
+  await follow('Edit Driver');
+  await screen.findByText('Only a fleet admin can move it');
+  const field = screen.getByRole('combobox', { name: 'Depot' });
+  expect(field.hasAttribute('disabled')).toBe(true);
+  await openPicker('Day vehicle');
+  await waitFor(() => expect(api.lastAsked('/vehicles')).toContain(`depotId=${uuid(2)}`));
+});
+
+it('shows no form for a driver of another depot', async () => {
+  api.role = 'manager';
+  api.ownDepot = { id: uuid(2), name: 'Depot 2' };
+  api.drivers = [driver(1)];
+  await open(`${DRIVER}/edit`);
+  await screen.findByText('You can only change drivers in Depot 2.');
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
 });
 
 it('opens the details only for the driver that the person picks', async () => {
@@ -221,7 +251,7 @@ it('removes the photo on Save', async () => {
 
 it('sends only what changed, and gives a day vehicle', async () => {
   api.drivers = [driver(1), driver(2)];
-  const taken = { id: uuid(102), name: 'Driver 2', photoUrl: null };
+  const taken = { id: uuid(102), name: 'Driver 2', photoUrl: null, phoneNumber: '555-0102' };
   api.vehicles = [vehicle(1), vehicle(2, { dayDriver: taken })];
   await open(`${DRIVER}/edit`);
   await openPicker('Day vehicle');

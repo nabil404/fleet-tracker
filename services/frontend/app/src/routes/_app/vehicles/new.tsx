@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { managersOnly } from '@/features/auth';
+import { requireAccess } from '@/features/auth';
 import { AddVehiclePage } from '@/features/vehicles';
 
 export const Route = createFileRoute('/_app/vehicles/new')({
-  loader: managersOnly,
+  loader: requireAccess('edit', 'fleet'),
   component: AddVehiclePage,
 });

@@ -22,6 +22,7 @@ import {
   ApiSecurity,
   ApiTags,
 } from '@nestjs/swagger';
+import { ACCESS } from '@tracker/types/access';
 import type { Page } from '@tracker/types/pagination';
 import type {
   DriverOfVehicle,
@@ -34,7 +35,7 @@ import { ApiErrorResponse } from '@/common/errors/api-error-response.decorator';
 import { parseInput } from '@/common/errors/parse-input';
 import { pageQuery } from '@/common/pagination/pagination';
 import { SESSION_SCHEME } from '@/openapi';
-import { AllowRoles, CompanyGuard, CurrentCompany, MANAGERS } from '../company/company.guard';
+import { AllowRoles, CompanyGuard, CurrentCompany } from '../company/company.guard';
 import type { ActiveCompany } from '../company/memberships';
 import { FileBytes, TakesOneFile } from '../files/one-file.interceptor';
 import {
@@ -50,7 +51,7 @@ import {
   vehicleListSchema,
   vehicleQuerySchema,
 } from './fleet-vehicle.schema';
-import { VehiclesService, type Reader } from './vehicles.service';
+import { VehiclesService } from './vehicles.service';
 
 const historyQuerySchema = z.object(pageQuery);
 const paperParamsSchema = z.object({ kind: paperKindSchema });
@@ -64,21 +65,16 @@ const LINK_REFUSED =
   'DRIVER_HAS_VEHICLE, with vehicleName, DRIVER_AWAY or VEHICLE_IN_MAINTENANCE. A tracker that is not free has no code of its own.';
 const Id = () => Param('id', ParseUUIDPipe);
 
-const readerOf = ({ id, role }: ActiveCompany): Reader => ({
-  companyId: id,
-  seesPrivate: MANAGERS.includes(role),
-});
-
 @ApiTags('Vehicles')
 @ApiSecurity(SESSION_SCHEME)
 @ApiErrorResponse(401, 'There is no session. The code is AUTH_UNAUTHENTICATED.')
 @ApiErrorResponse(
   403,
-  'The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.',
+  'The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.',
 )
 @Controller('vehicles')
 @UseGuards(CompanyGuard)
-// Every role may read vehicles, so each route that changes one needs @AllowRoles(MANAGERS).
+// Every role may read vehicles, so each route that changes one needs @AllowRoles.
 // The schemas in @Body and @Query only document the input. parseInput() validates it.
 export class VehiclesController {
   constructor(private readonly vehicles: VehiclesService) {}
@@ -91,11 +87,11 @@ export class VehiclesController {
     @CurrentCompany() company: ActiveCompany,
     @Query({ schema: vehicleQuerySchema }) query: unknown,
   ): Promise<VehicleList> {
-    return this.vehicles.list(readerOf(company), parseInput(vehicleQuerySchema, query));
+    return this.vehicles.list(company, parseInput(vehicleQuerySchema, query));
   }
 
   @Post()
-  @AllowRoles(MANAGERS)
+  @AllowRoles(ACCESS.fleet.edit)
   @ApiOperation({
     operationId: 'createVehicle',
     summary: 'Add a vehicle',
@@ -109,11 +105,11 @@ export class VehiclesController {
     @CurrentCompany() company: ActiveCompany,
     @Body({ schema: newVehicleSchema }) body: unknown,
   ): Promise<VehicleDetails> {
-    return this.vehicles.create(readerOf(company), parseInput(newVehicleSchema, body));
+    return this.vehicles.create(company, parseInput(newVehicleSchema, body));
   }
 
   @Get('next-name')
-  @AllowRoles(MANAGERS)
+  @AllowRoles(ACCESS.fleet.edit)
   @ApiOperation({ operationId: 'suggestVehicleName', summary: 'An ID for a new vehicle' })
   @ApiResponse({ status: 200, description: 'A free one.', standardSchema: nextNameSchema })
   @ApiErrorResponse(400, INVALID_QUERY)
@@ -130,11 +126,11 @@ export class VehiclesController {
   @ApiResponse({ status: 200, description: 'The vehicle.', standardSchema: vehicleDetailsSchema })
   @ApiErrorResponse(404, NOT_FOUND)
   get(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<VehicleDetails> {
-    return this.vehicles.get(readerOf(company), id);
+    return this.vehicles.get(company, id);
   }
 
   @Patch(':id')
-  @AllowRoles(MANAGERS)
+  @AllowRoles(ACCESS.fleet.edit)
   @ApiOperation({
     operationId: 'updateVehicle',
     summary: 'Change the details, papers, drivers or tracker',
@@ -149,11 +145,11 @@ export class VehiclesController {
     @Id() id: string,
     @Body({ schema: vehicleChangesSchema }) body: unknown,
   ): Promise<VehicleDetails> {
-    return this.vehicles.update(readerOf(company), id, parseInput(vehicleChangesSchema, body));
+    return this.vehicles.update(company, id, parseInput(vehicleChangesSchema, body));
   }
 
   @Delete(':id')
-  @AllowRoles(MANAGERS)
+  @AllowRoles(ACCESS.fleet.edit)
   @HttpCode(204)
   @ApiOperation({
     operationId: 'removeVehicle',
@@ -163,11 +159,11 @@ export class VehiclesController {
   @ApiResponse({ status: 204, description: 'Removed. It can be restored.' })
   @ApiErrorResponse(404, NOT_FOUND)
   remove(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<void> {
-    return this.vehicles.remove(company.id, id);
+    return this.vehicles.remove(company, id);
   }
 
   @Post(':id/restore')
-  @AllowRoles(MANAGERS)
+  @AllowRoles(ACCESS.fleet.edit)
   @HttpCode(200)
   @ApiOperation({
     operationId: 'restoreVehicle',
@@ -181,7 +177,7 @@ export class VehiclesController {
     `The code is VEHICLE_NAME_TAKEN, ${PLATE_TAKEN}, or DEPOT_REMOVED, with depotName.`,
   )
   restore(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<VehicleDetails> {
-    return this.vehicles.restore(readerOf(company), id);
+    return this.vehicles.restore(company, id);
   }
 
   @Get(':id/drivers')
@@ -211,7 +207,7 @@ export class VehiclesController {
   }
 
   @Post(':id/maintenance')
-  @AllowRoles(MANAGERS)
+  @AllowRoles(ACCESS.fleet.edit)
   @HttpCode(200)
   @ApiOperation({
     operationId: 'sendVehicleToMaintenance',
@@ -232,11 +228,11 @@ export class VehiclesController {
     @Body({ schema: newMaintenanceSchema }) body: unknown,
   ): Promise<VehicleDetails> {
     const input = parseInput(newMaintenanceSchema, body);
-    return this.vehicles.sendToMaintenance(readerOf(company), id, input);
+    return this.vehicles.sendToMaintenance(company, id, input);
   }
 
   @Post(':id/return-to-service')
-  @AllowRoles(MANAGERS)
+  @AllowRoles(ACCESS.fleet.edit)
   @HttpCode(200)
   @ApiOperation({
     operationId: 'returnVehicleToService',
@@ -249,11 +245,11 @@ export class VehiclesController {
     @CurrentCompany() company: ActiveCompany,
     @Id() id: string,
   ): Promise<VehicleDetails> {
-    return this.vehicles.returnToService(readerOf(company), id);
+    return this.vehicles.returnToService(company, id);
   }
 
   @Put(':id/papers/:kind/file')
-  @AllowRoles(MANAGERS)
+  @AllowRoles(ACCESS.fleet.edit)
   @ApiOperation({ operationId: 'setPaperFile', summary: 'Add or replace the scan of a paper' })
   @ApiParam({ name: 'kind', enum: paperKindSchema.options })
   @TakesOneFile('JPEG, PNG, WebP or PDF, up to 10 MB.')
@@ -266,11 +262,10 @@ export class VehiclesController {
     @FileBytes() bytes: Buffer,
   ): Promise<VehicleDetails> {
     const { kind } = parseInput(paperParamsSchema, params);
-    return this.vehicles.setPaperFile(readerOf(company), id, kind, bytes);
+    return this.vehicles.setPaperFile(company, id, kind, bytes);
   }
 
   @Get(':id/papers/:kind/file')
-  @AllowRoles(MANAGERS)
   @Header('Cache-Control', 'no-store')
   @Header('X-Content-Type-Options', 'nosniff')
   @ApiOperation({ operationId: 'getPaperFile', summary: 'The scan of a paper' })
@@ -294,7 +289,7 @@ export class VehiclesController {
   }
 
   @Delete(':id/papers/:kind/file')
-  @AllowRoles(MANAGERS)
+  @AllowRoles(ACCESS.fleet.edit)
   @HttpCode(204)
   @ApiOperation({
     operationId: 'removePaperFile',
@@ -311,6 +306,6 @@ export class VehiclesController {
     @Param() params: unknown,
   ): Promise<void> {
     const { kind } = parseInput(paperParamsSchema, params);
-    return this.vehicles.removePaperFile(company.id, id, kind);
+    return this.vehicles.removePaperFile(company, id, kind);
   }
 }

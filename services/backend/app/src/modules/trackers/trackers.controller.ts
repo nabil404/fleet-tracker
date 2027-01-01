@@ -13,6 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
+import { ACCESS } from '@tracker/types/access';
 import type { Page } from '@tracker/types/pagination';
 import type { Tracker, TrackerEvent, TrackerList, TrackerSetup } from '@tracker/types/trackers';
 import { z } from 'zod';
@@ -21,7 +22,7 @@ import { parseInput } from '@/common/errors/parse-input';
 import { phoneNumberSchema } from '@/common/phone-number';
 import { flag, pageQuery, pageSchema, searchText } from '@/common/pagination/pagination';
 import { SESSION_SCHEME } from '@/openapi';
-import { AllowRoles, CompanyGuard, CurrentCompany, MANAGERS } from '../company/company.guard';
+import { AllowRoles, CompanyGuard, CurrentCompany } from '../company/company.guard';
 import type { ActiveCompany } from '../company/memberships';
 import { vehicleSchema } from '../vehicles/vehicle.schema';
 import { TRACKER_STATUSES } from './tracker-status';
@@ -32,12 +33,17 @@ const time = z.iso.datetime();
 const trackerSchema = z
   .object({
     id: z.uuid(),
-    number: z.string().describe('Works like a key: whoever has it can send positions.'),
+    number: z
+      .string()
+      .optional()
+      .describe('Works like a key: whoever has it can send positions. Left out for a dispatcher.'),
+    numberEnd: z.string().describe('The last 4 digits.'),
     phoneNumber: z.string().nullable(),
     status: z
       .enum(TRACKER_STATUSES)
       .describe('waiting: no report yet. offline: no report for 15 minutes.'),
     vehicle: vehicleSchema.nullable(),
+    depotId: z.uuid().nullable().describe('The depot of its vehicle.'),
     lastSignal: z
       .object({
         at: time,
@@ -69,7 +75,11 @@ const trackerListSchema = pageSchema(trackerSchema)
 
 const trackerQuerySchema = z.object({
   ...pageQuery,
-  q: searchText.optional().describe("Part of the number, the phone number or the vehicle's name."),
+  q: searchText
+    .optional()
+    .describe(
+      "Part of the number, the phone number or the vehicle's name. For a dispatcher, only the last 4 digits of the number count.",
+    ),
   status: z.enum(TRACKER_STATUSES).optional(),
   linked: flag.optional().describe('Whether the tracker is on a vehicle.'),
 });
@@ -126,17 +136,18 @@ const Id = () => Param('id', ParseUUIDPipe);
 @ApiErrorResponse(401, 'There is no session. The code is AUTH_UNAUTHENTICATED.')
 @ApiErrorResponse(
   403,
-  'The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.',
+  'The code is ROLE_NOT_ALLOWED for a dispatcher who changes something or asks for the setup, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.',
 )
 @Controller('trackers')
 @UseGuards(CompanyGuard)
-// A tracker number works like a key, so viewers must not read it either.
-@AllowRoles(MANAGERS)
+// A route is for those who change the fleet, unless it says that everyone may see it.
+@AllowRoles(ACCESS.fleet.edit)
 // The schemas in @Body and @Query only document the input. parseInput() validates it.
 export class TrackersController {
   constructor(private readonly trackers: TrackersService) {}
 
   @Get()
+  @AllowRoles(ACCESS.fleet.view)
   @ApiOperation({ operationId: 'listTrackers', summary: "The company's trackers, newest first" })
   @ApiResponse({ status: 200, description: 'One page.', standardSchema: trackerListSchema })
   @ApiErrorResponse(400, INVALID_QUERY)
@@ -144,7 +155,7 @@ export class TrackersController {
     @CurrentCompany() company: ActiveCompany,
     @Query({ schema: trackerQuerySchema }) query: unknown,
   ): Promise<TrackerList> {
-    return this.trackers.list(company.id, parseInput(trackerQuerySchema, query));
+    return this.trackers.list(company, parseInput(trackerQuerySchema, query));
   }
 
   @Post()
@@ -161,15 +172,16 @@ export class TrackersController {
     @CurrentCompany() company: ActiveCompany,
     @Body({ schema: newTrackerSchema }) body: unknown,
   ): Promise<Tracker> {
-    return this.trackers.create(company.id, parseInput(newTrackerSchema, body).phoneNumber);
+    return this.trackers.create(company, parseInput(newTrackerSchema, body).phoneNumber);
   }
 
   @Get(':id')
+  @AllowRoles(ACCESS.fleet.view)
   @ApiOperation({ operationId: 'getTracker', summary: 'One tracker' })
   @ApiResponse({ status: 200, description: 'The tracker.', standardSchema: trackerSchema })
   @ApiErrorResponse(404, NOT_FOUND)
   get(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<Tracker> {
-    return this.trackers.get(company.id, id);
+    return this.trackers.get(company, id);
   }
 
   @Patch(':id')
@@ -186,7 +198,7 @@ export class TrackersController {
     @Id() id: string,
     @Body({ schema: changesSchema }) body: unknown,
   ): Promise<Tracker> {
-    return this.trackers.update(company.id, id, parseInput(changesSchema, body));
+    return this.trackers.update(company, id, parseInput(changesSchema, body));
   }
 
   @Delete(':id')
@@ -199,7 +211,7 @@ export class TrackersController {
   @ApiResponse({ status: 204, description: 'Removed. It can be restored.' })
   @ApiErrorResponse(404, NOT_FOUND)
   remove(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<void> {
-    return this.trackers.remove(company.id, id);
+    return this.trackers.remove(company, id);
   }
 
   @Post(':id/restore')
@@ -213,7 +225,7 @@ export class TrackersController {
   @ApiErrorResponse(404, NOT_FOUND)
   @ApiErrorResponse(409, PHONE_TAKEN)
   restore(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<Tracker> {
-    return this.trackers.restore(company.id, id);
+    return this.trackers.restore(company, id);
   }
 
   @Put(':id/vehicle')
@@ -231,7 +243,7 @@ export class TrackersController {
     @Id() id: string,
     @Body({ schema: linkSchema }) body: unknown,
   ): Promise<Tracker> {
-    return this.trackers.link(company.id, id, parseInput(linkSchema, body).vehicleId);
+    return this.trackers.link(company, id, parseInput(linkSchema, body).vehicleId);
   }
 
   @Post(':id/replace')
@@ -249,7 +261,7 @@ export class TrackersController {
     @Id() id: string,
     @Body({ schema: replaceSchema }) body: unknown,
   ): Promise<Tracker> {
-    return this.trackers.replace(company.id, id, parseInput(replaceSchema, body).trackerId);
+    return this.trackers.replace(company, id, parseInput(replaceSchema, body).trackerId);
   }
 
   @Post(':id/renew-number')
@@ -263,7 +275,7 @@ export class TrackersController {
   @ApiErrorResponse(404, NOT_FOUND)
   @ApiErrorResponse(503, NO_GATEWAY)
   renewNumber(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<Tracker> {
-    return this.trackers.renewNumber(company.id, id);
+    return this.trackers.renewNumber(company, id);
   }
 
   @Get(':id/setup')
@@ -271,10 +283,11 @@ export class TrackersController {
   @ApiResponse({ status: 200, description: 'The settings.', standardSchema: setupSchema })
   @ApiErrorResponse(404, NOT_FOUND)
   setup(@CurrentCompany() company: ActiveCompany, @Id() id: string): Promise<TrackerSetup> {
-    return this.trackers.setup(company.id, id);
+    return this.trackers.setup(company, id);
   }
 
   @Get(':id/history')
+  @AllowRoles(ACCESS.fleet.view)
   @ApiOperation({
     operationId: 'getTrackerHistory',
     summary: 'The vehicles it was on, and when its number was last renewed',
@@ -287,6 +300,6 @@ export class TrackersController {
     @Id() id: string,
     @Query({ schema: historyQuerySchema }) query: unknown,
   ): Promise<Page<TrackerEvent>> {
-    return this.trackers.history(company.id, id, parseInput(historyQuerySchema, query));
+    return this.trackers.history(company, id, parseInput(historyQuerySchema, query));
   }
 }

@@ -18,7 +18,7 @@ import {
   testDb,
 } from '@test/utils/database';
 import { trackerTelemetry } from '@test/utils/payload';
-import { addPerson, Browser } from '@test/utils/people';
+import { addPerson, Browser, signedIn } from '@test/utils/people';
 import { startApi } from '@test/utils/start-api';
 
 const db = testDb();
@@ -66,10 +66,11 @@ const addVehicle = async (name: string, companyId = COMPANY) => {
   );
   return id;
 };
-const add = async (phoneNumber: string): Promise<Tracker> => {
+/** With its number, because an owner adds it. */
+const add = async (phoneNumber: string): Promise<Required<Tracker>> => {
   const { status, body } = await owner.post('/trackers', { phoneNumber });
   expect(status).toBe(201);
-  return body as Tracker;
+  return body as Required<Tracker>;
 };
 const list = async () => (await owner.get('/trackers')).body.data as Tracker[];
 const link = (id: string, vehicleId: string | null) =>
@@ -90,7 +91,9 @@ describe('adding a tracker', () => {
       number: expect.stringMatching(/^[1-9]\d{15}$/),
       phoneNumber: '555-0366',
       status: 'waiting',
+      numberEnd: tracker.number.slice(-4),
       vehicle: null,
+      depotId: null,
       lastSignal: null,
     });
     expect(registered).toEqual([tracker.number]);
@@ -260,7 +263,7 @@ describe('changing a tracker', () => {
     const { id, number } = await add('555-0366');
     await link(id, await addVehicle('Truck 1'));
     await report(number);
-    const renewed = (await owner.post(`/trackers/${id}/renew-number`)).body as Tracker;
+    const renewed = (await owner.post(`/trackers/${id}/renew-number`)).body as Required<Tracker>;
     expect(renewed.number).not.toBe(number);
     expect(renewed).toMatchObject({
       status: 'waiting',
@@ -461,25 +464,40 @@ describe('who may use trackers', () => {
   const call = (browser: Browser, [method, path, body]: ReturnType<typeof routes>[number]) =>
     browser[method](path, body);
 
-  it('refuses a viewer on every route, and lets a dispatcher in', async () => {
+  it('lets a dispatcher read, and refuses every change and the setup', async () => {
     const { id } = await add('555-0366');
-    await addPerson(db, 'viewer@example.com', { role: 'viewer' });
-    const viewer = new Browser(app);
-    await viewer.signIn('viewer@example.com');
-    const answers = [
-      await viewer.get('/trackers'),
-      await viewer.post('/trackers', { phoneNumber: '555-0367' }),
-    ];
-    for (const route of routes(id, UNKNOWN_ID, UNKNOWN_ID)) answers.push(await call(viewer, route));
+    const dispatcher = await signedIn(db, app, 'dispatcher@example.com', { role: 'dispatcher' });
+    const answers = [await dispatcher.post('/trackers', { phoneNumber: '555-0367' })];
+    const open = [`/trackers/${id}`, `/trackers/${id}/history`];
+    for (const route of routes(id, UNKNOWN_ID, UNKNOWN_ID)) {
+      if (!open.includes(route[1]) || route[0] !== 'get') {
+        answers.push(await call(dispatcher, route));
+      }
+    }
+    expect(answers).toHaveLength(8);
     for (const { status, body } of answers) {
       expect([status, body.error.code]).toEqual([403, 'ROLE_NOT_ALLOWED']);
     }
-    expect((await viewer.get('/vehicles')).status).toBe(200);
+    for (const path of ['/trackers', ...open]) {
+      expect((await dispatcher.get(path)).status, path).toBe(200);
+    }
+  });
 
-    await addPerson(db, 'dispatcher@example.com', { role: 'dispatcher' });
-    const dispatcher = new Browser(app);
-    await dispatcher.signIn('dispatcher@example.com');
-    expect((await dispatcher.get('/trackers')).body.data).toHaveLength(1);
+  it('never gives a dispatcher more than the last 4 digits of a number', async () => {
+    const { id, number } = await add('555-0366');
+    await link(id, await addVehicle('Truck 1'));
+    const dispatcher = await signedIn(db, app, 'dispatcher@example.com', { role: 'dispatcher' });
+    for (const path of ['/trackers', `/trackers/${id}`, `/trackers/${id}/history`, '/vehicles']) {
+      expect((await dispatcher.get(path)).text, path).not.toContain(number.slice(0, 12));
+    }
+    expect((await dispatcher.get(`/trackers/${id}`)).body.numberEnd).toBe(number.slice(-4));
+    const found = async (browser: Browser, q: string) =>
+      (await browser.get(`/trackers?q=${q}`)).body.counts.all as number;
+    // Otherwise a search would find the number, digit by digit.
+    expect(await found(dispatcher, number.slice(0, 6))).toBe(0);
+    expect(await found(dispatcher, number.slice(-5))).toBe(0);
+    expect(await found(dispatcher, number.slice(-4))).toBe(1);
+    expect(await found(owner, number.slice(0, 6))).toBe(1);
   });
 
   it('needs a session', async () => {

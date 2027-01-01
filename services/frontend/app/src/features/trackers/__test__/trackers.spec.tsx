@@ -82,14 +82,48 @@ const range = (text: string) =>
   });
 const many = (count: number) => Array.from({ length: count }, (_, i) => tracker(i + 1));
 
-it('gives a viewer no Trackers tab', async () => {
-  api.role = 'viewer';
-  await open('/reports');
-  expect(screen.queryByRole('link', { name: 'Trackers' })).toBeNull();
-  cleanup();
-  api.role = 'owner';
-  await open('/reports');
-  expect(screen.getByRole('link', { name: 'Trackers' })).toBeTruthy();
+it('shows a dispatcher only the end of a number, and nothing to change', async () => {
+  api.role = 'dispatcher';
+  api.trackers = [tracker(1, { number: undefined, vehicle: van, depotId: uuid(801) })];
+  await open(`/trackers?tracker=${uuid(1)}`);
+  await waitFor(() => expect(numbers()).toEqual(['•••• 0001']));
+  await waitFor(() => expect(details().getByText('Van 1')).toBeTruthy());
+  expect(details().getByRole('heading').textContent).toBe('•••• 0001');
+  expect(screen.queryByRole('link', { name: /Add Tracker|Edit Tracker/ })).toBeNull();
+  expect(screen.queryByRole('combobox')).toBeNull();
+  expect(screen.queryByRole('button', { name: /Replace|Mark as/ })).toBeNull();
+  expect(screen.queryByText(/You can only change/)).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Reports' })).toBeNull();
+});
+
+it('lets a manager change the trackers of their own depot, and those on no vehicle', async () => {
+  api.role = 'manager';
+  api.ownDepot = { id: uuid(802), name: 'Port' };
+  api.trackers = [
+    tracker(1, { vehicle: van, depotId: uuid(801) }),
+    tracker(2, { vehicle: truck, depotId: uuid(802) }),
+    tracker(3),
+  ];
+  const router = await open(`/trackers?tracker=${uuid(1)}`);
+  await message('You can only change trackers in Port.');
+  expect(screen.queryByRole('link', { name: 'Edit Tracker' })).toBeNull();
+  for (const n of [2, 3]) {
+    openRow(String(4_000_000_000_000_000 + n));
+    await screen.findByRole('link', { name: 'Edit Tracker' });
+    expect(screen.queryByText(/You can only change/)).toBeNull();
+  }
+  await act(() => router.navigate({ to: '/trackers/$trackerId/edit', params: { trackerId: uuid(1) } }));
+  await message('You can only change trackers in Port.');
+  expect(screen.queryByRole('button', { name: 'Make New Number' })).toBeNull();
+  await act(() =>
+    router.navigate({
+      to: '/trackers/$trackerId/setup',
+      params: { trackerId: uuid(1) },
+      search: { step: 'vehicle' },
+    }),
+  );
+  await message('You can only change trackers in Port.');
+  expect(screen.queryByRole('button', { name: 'Finish' })).toBeNull();
 });
 
 it('keeps the tab and the title on the pages below it', async () => {

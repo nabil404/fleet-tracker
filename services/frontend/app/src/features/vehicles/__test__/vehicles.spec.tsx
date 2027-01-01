@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { VehicleDriver } from '@tracker/types/vehicles';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   depot,
   driver,
@@ -137,25 +137,66 @@ it('shows a vehicle from before the fleet records as not added', async () => {
   expect(link.getAttribute('href')).toBe(`/trackers/new?vehicle=${uuid(201)}`);
 });
 
-it('shows a viewer no buttons, phone or tracker number, and no scans', async () => {
-  api.role = 'viewer';
-  const { id, name, photoUrl } = person(1);
+it('shows a dispatcher a vehicle with the end of the tracker number, and no changes', async () => {
+  api.role = 'dispatcher';
   api.vehicles = [
     vehicle(1, {
-      dayDriver: { id, name, photoUrl },
-      tracker: { id: uuid(301), lastSignalAt: new Date().toISOString() },
+      dayDriver: person(1),
+      tracker: { id: uuid(301), lastSignalAt: new Date().toISOString(), numberEnd: '0418' },
       papers: [paper('insurance', { hasFile: true })],
     }),
   ];
   await open(`/vehicles?vehicle=${uuid(201)}`);
   await waitFor(() => expect(factOf('Day driver')).toBe('Driver 1'));
-  expect(details().queryByText('Tracker')).toBeNull();
-  expect(screen.queryByRole('link', { name: /Add Vehicle|Edit Vehicle|Call|Set Up/ })).toBeNull();
+  expect(factOf('Tracker')).toBe('•••• 0418');
+  expect(details().getByRole('link', { name: 'Call Driver 1' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: /Add Vehicle|Edit Vehicle|Set Up/ })).toBeNull();
+  expect(screen.queryByRole('combobox', { name: "Today's driver" })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Send to Maintenance' })).toBeNull();
+  expect(screen.queryByText(/You can only change/)).toBeNull();
   fireEvent.click(details().getByRole('button', { name: 'Papers' }));
-  await details().findByText(/Photo on file/);
-  expect(details().queryByRole('link')).toBeNull();
-  expect(api.asked.some((path) => path.startsWith('/drivers'))).toBe(false);
+  await details().findByRole('link', { name: 'View Insurance' });
+});
+
+describe('a manager with a depot of their own', () => {
+  beforeEach(() => {
+    api.role = 'manager';
+    api.ownDepot = { id: uuid(2), name: 'Depot 2' };
+  });
+
+  it('changes only the vehicles there', async () => {
+    api.vehicles = [vehicle(1), vehicle(2, { depot: api.ownDepot })];
+    await open(`/vehicles?vehicle=${uuid(201)}`);
+    await screen.findByText('You can only change vehicles in Depot 2.');
+    expect(screen.queryByRole('link', { name: 'Edit Vehicle' })).toBeNull();
+    await openRow('Open TRK-1002');
+    await openPicker("Today's driver");
+    await waitFor(() => expect(api.lastAsked('/drivers')).toContain(`depotId=${uuid(2)}`));
+    expect(screen.queryByText(/You can only change/)).toBeNull();
+    expect(details().getByText('Edit Vehicle')).toBeTruthy();
+  });
+
+  it('adds a vehicle to that depot', async () => {
+    await open('/vehicles/new');
+    await waitFor(() => expect(picked('Depot')).toContain('Depot 2'));
+    expect(screen.getByRole('combobox', { name: 'Depot' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText('Your depot')).toBeTruthy();
+    await type('Plate number', 'TA 11-2045');
+    await pick('Type', 'Truck');
+    await type('Model', 'Isuzu FVR');
+    await type('Capacity (tonnes)', '3.5');
+    await waitFor(() => expect(valueOf('Vehicle ID')).toBe('TRK-1001'));
+    await click('Add Vehicle');
+    await screen.findByText('TRK-1001 added');
+    expect(api.sent('POST /vehicles')).toMatchObject({ depotId: uuid(2) });
+  });
+
+  it('gets no form for a vehicle elsewhere, or without a depot', async () => {
+    api.vehicles = [vehicle(1, { depot: null })];
+    await open(`${VEHICLE}/edit`);
+    await screen.findByText('You can only change vehicles in Depot 2.');
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
 });
 
 it('shows papers, service and drivers', async () => {

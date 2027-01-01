@@ -9,7 +9,7 @@ import { setDayVehicleOfDriver } from '@/modules/drivers/driver-links';
 import { testConfig } from '@test/utils/config';
 import { COMPANY, COMPANY_B, resetDb, testDb } from '@test/utils/database';
 import { depotBody, Fleet, inDays, jpeg, UNKNOWN_ID } from '@test/utils/fleet';
-import { addPerson, Browser } from '@test/utils/people';
+import { Browser, signedIn as signIn, type Person } from '@test/utils/people';
 import { startApi } from '@test/utils/start-api';
 
 const db = testDb();
@@ -30,12 +30,7 @@ afterAll(async () => {
   await db.$client.end();
 });
 
-async function signedIn(email: string, person: Parameters<typeof addPerson>[2] = {}) {
-  await addPerson(db, email, person);
-  const browser = new Browser(app);
-  await browser.signIn(email);
-  return browser;
-}
+const signedIn = (email: string, person?: Person) => signIn(db, app, email, person);
 const list = async (query = '') => (await owner.get(`/drivers${query}`)).body as DriverList;
 const names = async (query = '') => (await list(query)).data.map(({ name }) => name);
 const read = async (id: string) => (await owner.get(`/drivers/${id}`)).body as Driver;
@@ -214,9 +209,10 @@ describe('the vehicle', () => {
     const { id: vehicleId } = await fleet.addVehicle();
     const first = await fleet.addDriver({ name: 'Karim' });
     const second = await fleet.addDriver({ name: 'Rahim' });
+    const everywhere = { id: COMPANY, name: '', role: 'owner', depotId: null } as const;
     let answer: Promise<Response> | undefined;
     await changeFleet(db, COMPANY, async (tx) => {
-      await setDayVehicleOfDriver(tx, COMPANY, first.id, vehicleId, new Date());
+      await setDayVehicleOfDriver(tx, everywhere, first.id, vehicleId, new Date());
       answer = owner.patch(`/drivers/${second.id}`, { dayVehicleId: vehicleId });
       // Long enough for the request to reach the database while this is not saved yet.
       await setTimeout(300);
@@ -344,21 +340,21 @@ describe('access', () => {
     expect((await other.post('/drivers', body)).status).toBe(404);
   });
 
-  it('gives a viewer the photo and nothing else', async () => {
-    const viewer = await signedIn('viewer@example.com', { role: 'viewer' });
+  it('lets a dispatcher read, and change nothing', async () => {
+    const dispatcher = await signedIn('dispatcher@example.com', { role: 'dispatcher' });
     const { id } = await fleet.addDriver();
     await owner.upload(`/drivers/${id}/photo`, await jpeg());
-    expect((await viewer.get(`/drivers/${id}/photo`)).status).toBe(200);
+    for (const path of ['', `/${id}`, `/${id}/vehicles`, `/${id}/photo`]) {
+      expect((await dispatcher.get(`/drivers${path}`)).status, path).toBe(200);
+    }
+    expect((await dispatcher.get(`/drivers/${id}`)).body).toEqual(await read(id));
     const answers = [
-      await viewer.get('/drivers'),
-      await viewer.post('/drivers', fleet.driverBody()),
-      await viewer.get(`/drivers/${id}`),
-      await viewer.patch(`/drivers/${id}`, { name: 'New' }),
-      await viewer.delete(`/drivers/${id}`),
-      await viewer.post(`/drivers/${id}/restore`),
-      await viewer.get(`/drivers/${id}/vehicles`),
-      await viewer.upload(`/drivers/${id}/photo`, await jpeg()),
-      await viewer.delete(`/drivers/${id}/photo`),
+      await dispatcher.post('/drivers', fleet.driverBody()),
+      await dispatcher.patch(`/drivers/${id}`, { away: 'absent' }),
+      await dispatcher.delete(`/drivers/${id}`),
+      await dispatcher.post(`/drivers/${id}/restore`),
+      await dispatcher.upload(`/drivers/${id}/photo`, await jpeg()),
+      await dispatcher.delete(`/drivers/${id}/photo`),
     ];
     expect(answers.map(({ body }) => body.error?.code)).toEqual(
       answers.map(() => 'ROLE_NOT_ALLOWED'),

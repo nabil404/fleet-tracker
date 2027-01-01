@@ -71,6 +71,13 @@
       "when": 1798719679620,
       "tag": "0009_depot_details",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798832320500,
+      "tag": "0010_roles_and_depots",
+      "breakpoints": true
     }
   ]
 }

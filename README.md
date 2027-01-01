@@ -88,11 +88,19 @@ Send a test position:
 
 Nobody can sign up. A company starts with the `company:create` script above, which adds its first owner. It can run twice, and sends a new link while the owner has no password.
 
-Invite someone to a company. The roles are `owner`, `dispatcher` and `viewer`:
+Invite someone to a company. The roles are `admin`, `manager` and `dispatcher`, and [spec 004](docs/specs/004-rbac-tenancy.md#access-rules) says what each may do. Add `--depot "North Depot"` to let a manager or dispatcher change only that depot:
 
 ```bash
 pnpm --filter backend company:invite --slug demo-company --email teammate@example.com --role dispatcher
 ```
+
+Change the role or depot of someone in the company. Without `--depot` they get every depot:
+
+```bash
+pnpm --filter backend company:set-role --slug demo-company --email teammate@example.com --role manager --depot "North Depot"
+```
+
+A company has one owner, whose role these scripts do not change.
 
 Turn on two-step sign-in for a person. The script asks for their password and a code from their authenticator app:
 

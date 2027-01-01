@@ -1,10 +1,14 @@
 import type { INestApplication } from '@nestjs/common';
 import type { DepotDetails } from '@tracker/types/depots';
 import type { Page } from '@tracker/types/pagination';
+import { invitation } from '@/db/schema';
+import { inviteTeammate } from '@/modules/company/invite-teammate';
+import { setRole } from '@/modules/company/set-role';
 import { testConfig } from '@test/utils/config';
-import { COMPANY_B, resetDb, testDb } from '@test/utils/database';
+import { COMPANY, COMPANY_B, resetDb, testDb } from '@test/utils/database';
 import { depotBody, Fleet, UNKNOWN_ID } from '@test/utils/fleet';
-import { addPerson, Browser } from '@test/utils/people';
+import { Mailbox } from '@test/utils/mailbox';
+import { addPerson, Browser, signedIn as signIn, type Person } from '@test/utils/people';
 import { startApi } from '@test/utils/start-api';
 
 const db = testDb();
@@ -23,12 +27,7 @@ afterAll(async () => {
   await db.$client.end();
 });
 
-async function signedIn(email: string, person: Parameters<typeof addPerson>[2] = {}) {
-  await addPerson(db, email, person);
-  const browser = new Browser(app);
-  await browser.signIn(email);
-  return browser;
-}
+const signedIn = (email: string, person?: Person) => signIn(db, app, email, person);
 const list = async (query = '', browser = owner) =>
   (await browser.get(`/depots${query}`)).body as Page<DepotDetails>;
 const names = async (query = '', browser = owner) =>
@@ -152,16 +151,31 @@ describe('removing and Undo', () => {
     const vehicle = await fleet.addVehicle();
     const driver = await fleet.addDriver();
     expect(await owner.delete(depot)).toMatchObject(
-      conflict('DEPOT_IN_USE', { vehicleCount: 1, driverCount: 1 }),
+      conflict('DEPOT_IN_USE', { vehicleCount: 1, driverCount: 1, memberCount: 0 }),
     );
     await owner.patch(`/vehicles/${vehicle.id}`, { depotId });
     expect(await owner.delete(depot)).toMatchObject(
-      conflict('DEPOT_IN_USE', { vehicleCount: 0, driverCount: 1 }),
+      conflict('DEPOT_IN_USE', { vehicleCount: 0, driverCount: 1, memberCount: 0 }),
     );
     expect(await names()).toContain('North');
     await owner.patch(`/drivers/${driver.id}`, { depotId });
     expect((await owner.delete(depot)).status).toBe(204);
     expect(await names()).toEqual(['Port']);
+  });
+
+  it('refuses while a person or an open invitation has it', async () => {
+    const { id: depotId, name } = await add();
+    await addPerson(db, 'north@example.com', { role: 'dispatcher', depotId });
+    const tools = { db, mailer: new Mailbox(), settings: testConfig.auth };
+    const invited = { slug: COMPANY, role: 'manager', depot: name } as const;
+    await inviteTeammate(tools, { ...invited, email: 'new@example.com' });
+    const used = (memberCount: number) =>
+      conflict('DEPOT_IN_USE', { vehicleCount: 0, driverCount: 0, memberCount });
+    expect(await owner.delete(`/depots/${depotId}`)).toMatchObject(used(2));
+    await db.update(invitation).set({ expiresAt: new Date(Date.now() - 1000) });
+    expect(await owner.delete(`/depots/${depotId}`)).toMatchObject(used(1));
+    await setRole(db, { slug: COMPANY, email: 'north@example.com', role: 'dispatcher' });
+    expect((await owner.delete(`/depots/${depotId}`)).status).toBe(204);
   });
 
   it('hides the depot everywhere, and frees its name', async () => {
@@ -234,8 +248,8 @@ describe('who may do what', () => {
     expect((await other.post('/depots', depotBody({ name: 'North' }))).status).toBe(201);
   });
 
-  it('lets a viewer read, and not change', async () => {
-    const viewer = await signedIn('viewer@example.com', { role: 'viewer' });
+  it.each(['manager', 'dispatcher'] as const)('lets a %s read, and not change', async (role) => {
+    const viewer = await signedIn('viewer@example.com', { role });
     const depot = await add({ name: 'North' });
     expect(await names('', viewer)).toEqual(['North']);
     expect((await viewer.get(`/depots/${depot.id}`)).body).toEqual(depot);
@@ -248,5 +262,12 @@ describe('who may do what', () => {
     expect(answers.map(({ body }) => body.error?.code)).toEqual(
       answers.map(() => 'ROLE_NOT_ALLOWED'),
     );
+  });
+
+  it('lets an admin change depots', async () => {
+    const admin = await signedIn('admin@example.com', { role: 'admin' });
+    const { status, body } = await admin.post('/depots', depotBody());
+    expect(status).toBe(201);
+    expect((await admin.delete(`/depots/${body.id}`)).status).toBe(204);
   });
 });

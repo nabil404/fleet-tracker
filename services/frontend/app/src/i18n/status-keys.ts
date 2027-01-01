@@ -4,8 +4,9 @@ import type { PasswordRuleCode } from '@tracker/types/password';
 /** Translation keys for the codes that the API and the shared types use. */
 export const roleKeys = {
   owner: 'common:roles.owner',
+  admin: 'common:roles.admin',
+  manager: 'common:roles.manager',
   dispatcher: 'common:roles.dispatcher',
-  viewer: 'common:roles.viewer',
 } as const satisfies Record<CompanyRole, string>;
 
 /** In the auth namespace. */

@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/table';
 import { useNow } from '@/hooks/use-now';
 import { formatAgo } from '@/lib/format';
+import { trackerNumber } from '@/lib/tracker-number';
 import { TrackerStatusLabel } from './TrackerStatusLabel';
 
 function OpenTracker({ tracker, onOpen }: { tracker: Tracker; onOpen: (id: string) => void }) {
@@ -19,10 +20,10 @@ function OpenTracker({ tracker, onOpen }: { tracker: Tracker; onOpen: (id: strin
   return (
     <OpenButton
       className="data ui-label"
-      aria-label={t('open', { number: tracker.number })}
+      aria-label={t('open', { number: trackerNumber(tracker) })}
       onClick={() => onOpen(tracker.id)}
     >
-      {tracker.number}
+      {trackerNumber(tracker)}
     </OpenButton>
   );
 }

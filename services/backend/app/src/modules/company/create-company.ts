@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { and, eq, ne } from 'drizzle-orm';
 import type { Database } from '@/db/database';
 import { member, organization, user } from '@/db/schema';
 import type { Auth } from '../auth/auth.config';
@@ -9,12 +10,20 @@ export type NewCompany = { slug: string; name: string; ownerEmail: string; owner
 /**
  * Adds a company and an owner, who gets a link to choose a password. Safe to run again:
  * it renames a company that has the slug, and sends another link if there is no password.
+ * A company has one owner, so it refuses when somebody else is.
  */
 export async function createCompany(
   { db, auth }: { db: Database; auth: Pick<Auth, 'api'> },
   { slug, name, ownerEmail, ownerName }: NewCompany,
-): Promise<{ companyId: string; linkSent: boolean }> {
+): Promise<{ companyId: string; linkSent: boolean } | 'has-owner'> {
   const email = ownerEmail.toLowerCase();
+  const [other] = await db
+    .select({ id: member.id })
+    .from(member)
+    .innerJoin(organization, eq(organization.id, member.organizationId))
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(and(eq(organization.slug, slug), eq(member.role, 'owner'), ne(user.email, email)));
+  if (other) return 'has-owner';
   const { companyId, userId } = await db.transaction(async (tx) => {
     const [company] = await tx
       .insert(organization)
@@ -38,7 +47,7 @@ export async function createCompany(
       })
       .onConflictDoUpdate({
         target: [member.organizationId, member.userId],
-        set: { role: 'owner' },
+        set: { role: 'owner', depotId: null },
       });
     return { companyId: company.id, userId: owner.id };
   });

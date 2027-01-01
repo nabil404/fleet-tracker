@@ -11,6 +11,8 @@ import { expiresSoon, expiryStatus } from '@/db/expiry';
 import { changeFleet, currentTime } from '@/db/fleet-change';
 import { depots, driverAssignments, drivers, phoneDigits, vehicles } from '@/db/schema';
 import { withCompany, type Transaction } from '@/db/with-company';
+import type { ActiveCompany } from '../company/memberships';
+import { requireOwnDepot } from '../company/own-depot';
 import { refuseRemovedDepot, requireDepot } from '../depots/depots.service';
 import { FilesService } from '../files/files.service';
 import { reassignDrivers, setDayVehicleOfDriver, unassignDrivers } from './driver-links';
@@ -71,8 +73,10 @@ export class DriversService {
     return withCompany(this.db, companyId, (tx) => this.read(tx, companyId, id));
   }
 
-  create(companyId: string, { dayVehicleId, ...values }: NewDriver): Promise<Driver> {
+  create(company: ActiveCompany, { dayVehicleId, ...values }: NewDriver): Promise<Driver> {
+    const { id: companyId } = company;
     return changeFleet(this.db, companyId, async (tx) => {
+      requireOwnDepot(company, values.depotId);
       await requireDepot(tx, companyId, values.depotId);
       await refuseTakenPhone(tx, companyId, values.phoneNumber);
       const [{ id }] = await tx
@@ -80,31 +84,36 @@ export class DriversService {
         .values({ companyId, ...values })
         .returning({ id: drivers.id });
       if (dayVehicleId) {
-        await setDayVehicleOfDriver(tx, companyId, id, dayVehicleId, await currentTime(tx));
+        await setDayVehicleOfDriver(tx, company, id, dayVehicleId, await currentTime(tx));
       }
       return this.read(tx, companyId, id);
     });
   }
 
-  update(companyId: string, id: string, changes: DriverChanges): Promise<Driver> {
+  update(company: ActiveCompany, id: string, changes: DriverChanges): Promise<Driver> {
+    const { id: companyId } = company;
     const { dayVehicleId, ...values } = changes;
     return changeFleet(this.db, companyId, async (tx) => {
-      await requireDriver(tx, companyId, id);
-      if (values.depotId) await requireDepot(tx, companyId, values.depotId);
+      requireOwnDepot(company, (await requireDriver(tx, companyId, id)).depotId);
+      if (values.depotId) {
+        requireOwnDepot(company, values.depotId);
+        await requireDepot(tx, companyId, values.depotId);
+      }
       if (values.phoneNumber) await refuseTakenPhone(tx, companyId, values.phoneNumber, id);
       await updateDriver(tx, id, values);
       const at = await currentTime(tx);
       if (values.away) await unassignDrivers(tx, { driverId: id }, at);
       if (dayVehicleId !== undefined) {
-        await setDayVehicleOfDriver(tx, companyId, id, dayVehicleId, at);
+        await setDayVehicleOfDriver(tx, company, id, dayVehicleId, at);
       }
       return this.read(tx, companyId, id);
     });
   }
 
-  async remove(companyId: string, id: string): Promise<void> {
+  async remove(company: ActiveCompany, id: string): Promise<void> {
+    const { id: companyId } = company;
     await changeFleet(this.db, companyId, async (tx) => {
-      await requireDriver(tx, companyId, id);
+      requireOwnDepot(company, (await requireDriver(tx, companyId, id)).depotId);
       const removedAt = await currentTime(tx);
       await unassignDrivers(tx, { driverId: id }, removedAt);
       await updateDriver(tx, id, { removedAt });
@@ -112,11 +121,13 @@ export class DriversService {
   }
 
   /** Undoes remove(). The driver gets their vehicle back unless it has another driver now. */
-  restore(companyId: string, id: string): Promise<Driver> {
+  restore(company: ActiveCompany, id: string): Promise<Driver> {
+    const { id: companyId } = company;
     return changeFleet(this.db, companyId, async (tx) => {
       const { removedAt, phoneNumber, depotId } = await requireDriver(tx, companyId, id, {
         evenRemoved: true,
       });
+      requireOwnDepot(company, depotId);
       if (removedAt) {
         await refuseTakenPhone(tx, companyId, phoneNumber, id);
         await refuseRemovedDepot(tx, companyId, depotId);
@@ -158,18 +169,23 @@ export class DriversService {
     });
   }
 
-  async setPhoto(companyId: string, id: string, bytes: Buffer): Promise<Driver> {
-    // Checked first, so that nothing is stored for a driver who does not exist.
-    await this.get(companyId, id);
+  async setPhoto(company: ActiveCompany, id: string, bytes: Buffer): Promise<Driver> {
+    const { id: companyId } = company;
+    const check = async (tx: Transaction) =>
+      requireOwnDepot(company, (await requireDriver(tx, companyId, id)).depotId);
+    // Checked before anything is stored, and again when it is saved.
+    await withCompany(this.db, companyId, check);
     return this.files.save(companyId, bytes, 'photo', async (tx, photoFileId) => {
+      await check(tx);
       await updateDriver(tx, id, { photoFileId });
       return this.read(tx, companyId, id);
     });
   }
 
-  removePhoto(companyId: string, id: string): Promise<void> {
+  removePhoto(company: ActiveCompany, id: string): Promise<void> {
+    const { id: companyId } = company;
     return withCompany(this.db, companyId, async (tx) => {
-      await requireDriver(tx, companyId, id);
+      requireOwnDepot(company, (await requireDriver(tx, companyId, id)).depotId);
       await updateDriver(tx, id, { photoFileId: null });
     });
   }

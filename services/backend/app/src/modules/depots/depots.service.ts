@@ -1,12 +1,12 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { DepotDetails } from '@tracker/types/depots';
 import type { Page } from '@tracker/types/pagination';
-import { and, asc, count, eq, isNull, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gt, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import { CodedException } from '@/common/errors/coded.exception';
 import { offsetOf } from '@/common/pagination/pagination';
 import { DB, type Database } from '@/db/database';
 import { changeFleet, currentTime } from '@/db/fleet-change';
-import { depots, drivers, vehicles } from '@/db/schema';
+import { depots, drivers, invitation, member, vehicles } from '@/db/schema';
 import { withCompany, type Transaction } from '@/db/with-company';
 import type { DepotChanges, DepotQuery, NewDepot } from './depot.schema';
 
@@ -52,14 +52,16 @@ export class DepotsService {
     });
   }
 
-  /** Only without vehicles and drivers, because a driver must have a depot. */
+  /** Only when nothing belongs to it. A driver must have a depot, and a person's limits their changes. */
   async remove(companyId: string, id: string): Promise<void> {
     await changeFleet(this.db, companyId, async (tx) => {
       const { vehicleCount, driverCount } = await read(tx, companyId, id);
-      if (vehicleCount || driverCount) {
-        throw new CodedException(409, 'DEPOT_IN_USE', 'Vehicles or drivers belong to this depot', {
+      const memberCount = await countMembers(tx, companyId, id);
+      if (vehicleCount || driverCount || memberCount) {
+        throw new CodedException(409, 'DEPOT_IN_USE', 'Something belongs to this depot', {
           vehicleCount,
           driverCount,
+          memberCount,
         });
       }
       await updateDepot(tx, id, { removedAt: await currentTime(tx) });
@@ -104,6 +106,24 @@ export async function refuseRemovedDepot(
   if (removedAt) {
     throw new CodedException(409, 'DEPOT_REMOVED', 'Its depot was removed', { depotName: name });
   }
+}
+
+/** The people set to the depot, and those with an invitation that can still be accepted. */
+async function countMembers(tx: Transaction, companyId: string, id: string): Promise<number> {
+  const members = await tx.$count(
+    member,
+    and(eq(member.organizationId, companyId), eq(member.depotId, id)),
+  );
+  const invited = await tx.$count(
+    invitation,
+    and(
+      eq(invitation.organizationId, companyId),
+      eq(invitation.depotId, id),
+      eq(invitation.status, 'pending'),
+      gt(invitation.expiresAt, new Date()),
+    ),
+  );
+  return members + invited;
 }
 
 async function read(tx: Transaction, companyId: string, id: string): Promise<DepotDetails> {

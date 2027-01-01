@@ -1,13 +1,13 @@
 # 004: Roles and company separation
 
-Status: login, roles, company separation and the management of trackers, vehicles, drivers and depots are built. Inviting users has an API and no screen yet. The rules for shipments and geofences are not built, because those features do not exist yet.
+Status: login, roles, company separation and the management of trackers, vehicles, drivers and depots are built. Inviting people and changing their role works with scripts, and has no screen yet. The rules for shipments and geofences are not built, because those features do not exist yet.
 
 How the parts fit together is in the [system overview](../architecture/system-overview.md#login-and-companies). The reasons are in [ADR-003](../architecture/adrs/ADR-003-login-and-company-separation.md).
 
 ## Joining
 
-- Nobody can sign up or create a company themselves. The `company:create` script makes a company and its first owner.
-- An owner invites a person by email, with one role. The link works once, for 7 days. A new invitation to the same address cancels the old one.
+- Nobody can sign up or create a company themselves. The `company:create` script makes a company and its Owner.
+- The `company:invite` script invites a person by email, with one role and, for a manager or dispatcher, one depot or all of them. The link works once, for 7 days. A new invitation to the same address cancels the old one.
 - The invited person chooses a name and a password and accepts the terms. If the email already has an account, they sign in first and then join.
 - Single sign-on is not built.
 
@@ -32,24 +32,36 @@ How the parts fit together is in the [system overview](../architecture/system-ov
 
 ## Access rules
 
-"Decided" rules come from the development plan or were confirmed later. "Proposed" rules are still to confirm.
+The roles come from the Start Here page of the design. The table is `ACCESS` in `packages/types/access.js`, which the API and the pages both use.
 
-A viewer cannot see trackers at all, because a tracker number works like a key: whoever has it can send positions. A viewer cannot see drivers either, because their records are personal. On a vehicle, a viewer sees the driver's name and photo, without the phone number.
+| Area | Owner and Fleet Admin | Transportation Manager | Dispatcher | Built |
+|---|---|---|---|---|
+| Live map, and the vehicles on it | View | View | View | Yes |
+| Vehicles, drivers and trackers | Edit | Edit | View | Yes |
+| Depots | Edit | View | View | Yes |
+| Reports | Edit | Edit | No access | Empty page |
+| Daily Assignment | Edit | Edit | Edit | No |
+| Users | Edit | No access | No access | Scripts only |
 
-| Action | Owner | Dispatcher | Viewer | Basis | Built |
-|---|---|---|---|---|---|
-| See the company's vehicles and live map | Yes | Yes | Yes | Proposed | Yes |
-| Invite users and change roles | Yes | No | No | Proposed | API only |
-| See another company's data | No | No | No | Decided | Yes |
-| Create a shipment | Yes | Yes | No | Viewer decided, others proposed | No |
-| See and manage trackers, and link them to vehicles | Yes | Yes | No | Decided | Yes |
-| See a vehicle's status, dates of its papers, maintenance and drivers' names | Yes | Yes | Yes | Decided | Yes |
-| Open scans of papers, and see phone and tracker numbers | Yes | Yes | No | Decided | Yes |
-| Manage vehicles, their papers, drivers and maintenance | Yes | Yes | No | Decided | Yes |
-| See and manage drivers | Yes | Yes | No | Decided | Yes |
-| See depots, and how many vehicles and drivers each has | Yes | Yes | Yes | Decided | Yes |
-| Add, change, remove and restore depots | Yes | Yes | No | Proposed | Yes |
-| Manage geofences | Yes | Yes | No | Proposed | No |
+- The codes of the roles are `owner`, `admin`, `manager` and `dispatcher`.
+- Nobody sees another company's data.
+- Until Daily Assignment is built, a dispatcher can change nothing. Giving a vehicle its driver, or marking a driver away, needs a manager or an admin.
+- A dispatcher sees phone numbers, licenses and scans of papers.
+- A dispatcher sees only the last 4 digits of a tracker number, because whoever has the whole number can send positions. This differs from the design. Their search matches only those digits too. Otherwise they could find the whole number, digit by digit.
+
+### The Owner
+
+One Fleet Admin is the Owner. The Owner has the same access as the other admins. Only the Owner may add, remove, suspend or change an admin. The Users page will enforce that, and will let the Owner pass the ownership on. Until then only the scripts manage people, and they never change the Owner.
+
+### A depot of their own
+
+A manager or dispatcher can be set to one depot. They see every depot, and change only their own.
+
+- They add vehicles and drivers only to that depot, and cannot move one to another depot.
+- A tracker is in the depot of its vehicle. Every manager may change one that is on no vehicle.
+- A new link between a vehicle and a driver or tracker needs both in the own depot. Ending a link needs only the record that the person changes.
+- A vehicle without a depot is from before the fleet records. Only people with every depot may change it.
+- A depot cannot be removed while a person or an open invitation has it.
 
 ## Drivers
 
@@ -65,8 +77,9 @@ Two companies, checked in `services/backend/app/test/integration/`:
 
 - `db/company-isolation.int-spec.ts`: company A cannot read, change or link company B's rows. It also fails when a new table has a `company_id` but no policy.
 - `modules/realtime/realtime-gateway.int-spec.ts`: the live map shows only the person's own company.
-- `modules/trackers/trackers.int-spec.ts`: a viewer is refused on every tracker route, and IDs from the other company are not found.
-- `modules/vehicles/`, `modules/drivers/` and `modules/depots/`: the same for each of their routes. A viewer's answers hold no phone or tracker number.
-- `modules/company/` and `modules/auth/`: invitations, sign-in, lockout, reset, idle sessions and two-step sign-in.
+- `modules/trackers/trackers.int-spec.ts`: a dispatcher is refused on every route that changes something, never gets a whole tracker number, and IDs from the other company are not found.
+- `modules/vehicles/`, `modules/drivers/` and `modules/depots/`: the same for each of their routes.
+- `modules/company/own-depot.int-spec.ts`: a manager with one depot is refused on every change to the records of another one, and on links between the two.
+- `modules/company/` and `modules/auth/`: invitations, roles, sign-in, lockout, reset, idle sessions and two-step sign-in.
 
 Test each new route with an ID from the other company.

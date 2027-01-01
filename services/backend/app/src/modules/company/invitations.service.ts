@@ -94,6 +94,7 @@ export class InvitationsService {
           organizationId: invite.companyId,
           userId,
           role: invite.role,
+          depotId: invite.depotId,
           createdAt: new Date(),
         })
         .onConflictDoNothing({ target: [member.organizationId, member.userId] });

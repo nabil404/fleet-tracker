@@ -9,7 +9,7 @@ import { ListPanel } from '@/components/list/list-panel';
 import { AddButton, ListToolbar } from '@/components/list/list-toolbar';
 import { PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
-import { useIsManager } from '@/features/auth';
+import { useAccess } from '@/features/auth';
 import { useAddressSearch } from '@/hooks/use-address-search';
 import { formatPlace } from '@/lib/format';
 import { DepotMap } from '../components/DepotMap';
@@ -21,7 +21,7 @@ const route = getRouteApi('/_app/depots/');
 
 export function DepotsPage() {
   const { t } = useTranslation('depots');
-  const mayChange = useIsManager();
+  const mayChange = useAccess().mayEdit('depots');
   const { q = '', page = 1, depot: picked } = route.useSearch();
   const navigate = route.useNavigate();
   const result = useQuery(depotListQuery({ q, page }));

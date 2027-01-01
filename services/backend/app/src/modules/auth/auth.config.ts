@@ -11,10 +11,8 @@ import { z } from 'zod';
 import type { AppConfig } from '@/config/config';
 import type { Database } from '@/db/database';
 import * as schema from '@/db/schema';
-import { INVITATION_MS } from '../company/invitations';
 import { firstCompanyId } from '../company/memberships';
-import { isCompanyRole, roles } from '../company/roles';
-import { sendInvitation } from '../company/send-invitation';
+import { roles } from '../company/roles';
 import type { Mailer } from '../mail/mail.service';
 import { resetPasswordEmail, setUpAccountEmail } from '../mail/templates';
 import { invalid, LOCK_S, toAuthErrorBody } from './auth-errors';
@@ -34,6 +32,8 @@ import {
 const DAY_S = 24 * 60 * 60;
 const SESSION_S = 30 * DAY_S;
 const RESET_LINK_S = 30 * 60;
+/** On a member and an invitation. See Me in @tracker/types/company. */
+const depotId = { type: 'string', required: false, input: false } as const;
 export const IDLE_TIMEOUT_MS = 30 * 60_000;
 
 export type AuthDependencies = {
@@ -87,6 +87,17 @@ export function createAuth({ db, settings, mailer }: AuthDependencies) {
       '/organization/accept-invitation',
       '/organization/reject-invitation',
       '/organization/list-user-invitations',
+      // These know nothing about depots, or that only the owner manages admins. The lists
+      // would also show every member to every other one.
+      '/organization/invite-member',
+      '/organization/cancel-invitation',
+      '/organization/list-invitations',
+      '/organization/list-members',
+      '/organization/get-full-organization',
+      '/organization/get-active-member-role',
+      '/organization/update-member-role',
+      '/organization/remove-member',
+      '/organization/leave',
     ],
     verification: { storeIdentifier: 'hashed' },
     user: {
@@ -127,19 +138,9 @@ export function createAuth({ db, settings, mailer }: AuthDependencies) {
         roles,
         allowUserToCreateOrganization: false,
         disableOrganizationDeletion: true,
-        invitationExpiresIn: INVITATION_MS / 1000,
-        cancelPendingInvitationsOnReInvite: true,
-        sendInvitationEmail: async ({ id, email, role, organization: company, inviter }) => {
-          if (!isCompanyRole(role)) throw new Error(`Unknown role ${role}`);
-          sendInvitation(
-            { mailer, settings },
-            { id, email, role, companyName: company.name, inviterName: inviter.user.name },
-          );
-        },
-        // Better Auth always accepts its own "admin" and "member" too.
-        organizationHooks: {
-          beforeCreateInvitation: async ({ invitation }) => requireCompanyRole(invitation.role),
-          beforeUpdateMemberRole: async ({ newRole }) => requireCompanyRole(newRole),
+        schema: {
+          member: { additionalFields: { depotId } },
+          invitation: { additionalFields: { depotId } },
         },
       }),
       twoFactor({
@@ -271,13 +272,6 @@ async function requireNewPassword(
       newPassword: [{ code: 'PASSWORD_REUSED', message: 'Used here before', params: {} }],
     });
   }
-}
-
-async function requireCompanyRole(role: unknown) {
-  if (isCompanyRole(role)) return;
-  throw validationFailed({
-    role: [{ code: 'INVALID_INPUT', message: 'Must be owner, dispatcher or viewer', params: {} }],
-  });
 }
 
 function requireOnlyName(body: unknown) {

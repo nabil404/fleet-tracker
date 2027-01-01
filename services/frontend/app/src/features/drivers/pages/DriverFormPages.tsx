@@ -6,6 +6,7 @@ import type { Driver } from '@tracker/types/drivers';
 import { useForm, useWatch, type Control } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { ConfirmPopup } from '@/components/form/confirm-popup';
+import { DepotField } from '@/components/form/depot-field';
 import { FormBar } from '@/components/form/form-bar';
 import { FormColumns, FormEnd, FormNote } from '@/components/form/form-page';
 import { FormPicker } from '@/components/form/form-picker';
@@ -14,9 +15,10 @@ import { FormSelect } from '@/components/form/form-select';
 import { FieldGrid, TextField } from '@/components/form/text-field';
 import { Panel, PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
+import { useAccess } from '@/features/auth';
 import { useSearchText } from '@/hooks/search-text';
 import { useDiscardCheck } from '@/hooks/use-discard-check';
-import { dayVehiclesFor, depotsQuery } from '@/lib/choices';
+import { dayVehiclesFor } from '@/lib/choices';
 import { expiryStatus, expiryTone, licenseText } from '@/lib/expiry';
 import { problemText, showProblem, showRefusal } from '@/lib/fleet-problems';
 import { changesOf } from '@/lib/form';
@@ -50,8 +52,18 @@ export function EditDriverPage() {
   const { t } = useTranslation('drivers');
   const { driverId } = route.useParams();
   const { data: driver, error } = useQuery(driverQuery(driverId));
-  if (!driver) {
-    return <FormPlaceholder to="/drivers" list={t('title')} title={t('edit')} error={error} />;
+  const { lockedTo } = useAccess();
+  const depot = driver && lockedTo(driver.depot.id);
+  if (!driver || depot) {
+    return (
+      <FormPlaceholder
+        to="/drivers"
+        list={t('title')}
+        title={t('edit')}
+        error={error}
+        locked={depot && t('onlyIn', { depot })}
+      />
+    );
   }
   return <DriverFormPage key={driverId} driver={driver} />;
 }
@@ -61,11 +73,12 @@ function DriverFormPage({ driver }: { driver?: Driver }) {
   const { t } = useTranslation(['drivers', 'common']);
   const navigate = useNavigate();
   const { setText } = useSearchText();
+  const { ownDepot } = useAccess();
   const create = useCreateDriver();
   const update = useUpdateDriver(driver?.id ?? '');
   const savePhoto = useSavePhoto();
   // What the person saw when the form opened, or saved since. The query can bring newer values.
-  const [before, setBefore] = useState(() => formOf(driver));
+  const [before, setBefore] = useState(() => formOf(driver, ownDepot));
   const form = useForm({ resolver: zodResolver(driverForm), defaultValues: before });
   const { errors, isDirty, isSubmitting } = form.formState;
   const discardCheck = useDiscardCheck(
@@ -147,12 +160,11 @@ function DriverFormPage({ driver }: { driver?: Driver }) {
                     error={errors.phoneNumber?.message}
                     {...form.register('phoneNumber')}
                   />
-                  <FormPicker
+                  <DepotField
                     control={form.control}
                     name="depot"
-                    label={t('form.depot')}
-                    none={t('form.chooseDepot')}
-                    query={depotsQuery}
+                    own={ownDepot}
+                    isNew={!driver}
                   />
                   <TextField
                     label={t('form.emergencyContact')}
@@ -223,6 +235,7 @@ function LicenseHint({ control }: { control: FormControl }) {
 /** Only a driver who is there, and does not drive at night, can get a vehicle for the day. */
 function DayVehicleField({ control, driver }: { control: FormControl; driver?: Driver }) {
   const { t } = useTranslation('drivers');
+  const { ownDepot } = useAccess();
   const atNight = driver?.assignment?.shift === 'night' ? driver.assignment.vehicle.name : undefined;
   const away = driver && (driver.duty === 'onLeave' || driver.duty === 'absent');
   const why = atNight
@@ -237,7 +250,7 @@ function DayVehicleField({ control, driver }: { control: FormControl; driver?: D
       canPickNone
       disabled={!!why}
       hint={why}
-      query={dayVehiclesFor(driver?.id)}
+      query={dayVehiclesFor(driver?.id, ownDepot?.id)}
     />
   );
 }

@@ -10,9 +10,9 @@ import type {
 } from '@tracker/types/vehicles';
 import { cn } from 'cn';
 import { useTranslation } from 'react-i18next';
-import { useIsManager } from '@/features/auth';
+import { useAccess } from '@/features/auth';
 import { SearchPicker } from '@/components/form/search-picker';
-import { DetailsBox, DetailsPanel } from '@/components/list/details-panel';
+import { DetailsBox, DetailsPanel, LockNote } from '@/components/list/details-panel';
 import { HistoryList, type HistoryLine } from '@/components/list/history-list';
 import { Tabs } from '@/components/list/tabs';
 import { EmptyPanel, Facts, Line, Lines, type Fact } from '@/components/panel';
@@ -24,6 +24,7 @@ import { problemText, showProblem } from '@/lib/fleet-problems';
 import { formatAgo, formatDate, formatPlace, periodText } from '@/lib/format';
 import { callLink } from '@/lib/phone-number';
 import { showDone } from '@/lib/toast';
+import { trackerNumber } from '@/lib/tracker-number';
 import { toneText } from '@/lib/tone';
 import { kmToService } from '../lib/attention';
 import {
@@ -96,21 +97,30 @@ export function VehicleDetails({
 }
 
 function Overview({ vehicle, details }: { vehicle: FleetVehicle; details: Details | undefined }) {
-  const isManager = useIsManager();
+  const { t } = useTranslation('vehicles');
+  const { mayEdit, lockedTo } = useAccess();
+  const depot = lockedTo(vehicle.depot?.id);
+  const mayChange = mayEdit('fleet') && !depot;
   return (
     <>
-      {isManager && <DriverToday vehicle={vehicle} />}
-      <VehicleFacts vehicle={vehicle} details={details} />
-      {isManager && <Actions vehicle={vehicle} />}
+      <DriverToday vehicle={vehicle} mayChange={mayChange} />
+      <VehicleFacts vehicle={vehicle} details={details} mayChange={mayChange} />
+      {mayChange && <Actions vehicle={vehicle} />}
+      {depot && (
+        <DetailsBox>
+          <LockNote>{t('onlyIn', { depot })}</LockNote>
+        </DetailsBox>
+      )}
     </>
   );
 }
 
-/** Picks the day driver. Picking the night driver swaps the two. */
-function DriverToday({ vehicle }: { vehicle: FleetVehicle }) {
+/** Calls the driver, and picks the one for the day. Picking the night driver swaps the two. */
+function DriverToday({ vehicle, mayChange }: { vehicle: FleetVehicle; mayChange: boolean }) {
   const { t } = useTranslation(['vehicles', 'common']);
   const { id, name, dayDriver, nightDriver, maintenance } = vehicle;
   const update = useUpdateVehicle(id);
+  const { ownDepot } = useAccess();
   const toCall = dayDriver ?? nightDriver;
 
   const setDriver = (driver: Choice | null) =>
@@ -128,20 +138,23 @@ function DriverToday({ vehicle }: { vehicle: FleetVehicle }) {
       },
     );
 
+  if (!mayChange && !toCall) return null;
   return (
     <DetailsBox>
-      <SearchPicker
-        label={t('details.driverToday')}
-        value={dayDriver && personChoice(dayDriver)}
-        none={t('details.noDriver')}
-        canPickNone
-        also={nightDriver ? [personChoice(nightDriver)] : []}
-        disabled={!!maintenance || update.isPending}
-        hint={maintenance && t('details.inMaintenance')}
-        query={driversFor(id)}
-        onPick={setDriver}
-      />
-      {toCall?.phoneNumber && (
+      {mayChange && (
+        <SearchPicker
+          label={t('details.driverToday')}
+          value={dayDriver && personChoice(dayDriver)}
+          none={t('details.noDriver')}
+          canPickNone
+          also={nightDriver ? [personChoice(nightDriver)] : []}
+          disabled={!!maintenance || update.isPending}
+          hint={maintenance && t('details.inMaintenance')}
+          query={driversFor(id, ownDepot?.id)}
+          onPick={setDriver}
+        />
+      )}
+      {toCall && (
         <Button asChild>
           <a href={callLink(toCall.phoneNumber)}>{t('common:call', { name: toCall.name })}</a>
         </Button>
@@ -153,12 +166,13 @@ function DriverToday({ vehicle }: { vehicle: FleetVehicle }) {
 function VehicleFacts({
   vehicle,
   details,
+  mayChange,
 }: {
   vehicle: FleetVehicle;
   details: Details | undefined;
+  mayChange: boolean;
 }) {
   const { t } = useTranslation(['vehicles', 'common']);
-  const isManager = useIsManager();
   const now = useNow();
   const { status, lastPosition, maintenance, capacityTonnes, tracker, depot } = vehicle;
   const { dayDriver, nightDriver } = vehicle;
@@ -177,7 +191,8 @@ function VehicleFacts({
       name: t('details.expectedBack'),
       value: formatDate(dateOf(maintenance.expectedBackOn)),
     },
-    !isManager && { name: t('details.dayDriver'), value: dayDriver?.name ?? t('common:none') },
+    // The others have it in the field above.
+    !mayChange && { name: t('details.dayDriver'), value: dayDriver?.name ?? t('common:none') },
     nightDriver && { name: t('details.nightDriver'), value: nightDriver.name },
     {
       name: t('details.location'),
@@ -219,10 +234,9 @@ function VehicleFacts({
       name: t('details.capacity'),
       value: capacityTonnes === null ? notAdded : t('details.tonnes', { tonnes: capacityTonnes }),
     },
-    // A viewer has no number to see, because it works like a key.
-    isManager && {
+    {
       name: t('details.tracker'),
-      value: tracker ? <span className="data">{tracker.number}</span> : t('common:none'),
+      value: tracker ? <span className="data">{trackerNumber(tracker)}</span> : t('common:none'),
       tone: tracker ? undefined : 'accent',
     },
     { name: t('details.depot'), value: depot?.name ?? notAdded },
@@ -279,7 +293,6 @@ const paperTone = (status: Paper['status']) =>
 
 function Papers({ vehicle: { id, papers } }: { vehicle: FleetVehicle }) {
   const { t } = useTranslation('vehicles');
-  const isManager = useIsManager();
   return (
     <Lines>
       {papers.map((paper) => {
@@ -290,7 +303,7 @@ function Papers({ vehicle: { id, papers } }: { vehicle: FleetVehicle }) {
               <p className="row-title">{name}</p>
               <p className="caption text-muted-foreground">
                 {t(paper.hasFile ? 'details.hasFile' : 'details.noFile')}
-                {paper.hasFile && isManager && (
+                {paper.hasFile && (
                   <>
                     {' · '}
                     <a

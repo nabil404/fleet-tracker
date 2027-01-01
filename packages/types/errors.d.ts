@@ -18,6 +18,8 @@ export type ErrorCode =
   | 'NO_ACTIVE_COMPANY'
   /** The person's role in the company does not allow this. */
   | 'ROLE_NOT_ALLOWED'
+  /** The person may only change their own depot, and this belongs to another one or to none. */
+  | 'DEPOT_NOT_ALLOWED'
   /** An invitation that is wrong, used, cancelled or out of date. */
   | 'INVITATION_NOT_VALID'
   /** The invited email has an account, so its owner must sign in to accept. */
@@ -35,7 +37,10 @@ export type ErrorCode =
   /** Has the other driver's `driverName` in `params`. */
   | 'DRIVER_PHONE_TAKEN'
   | 'DEPOT_NAME_TAKEN'
-  /** Vehicles or drivers belong to it. Has `vehicleCount` and `driverCount` in `params`. */
+  /**
+   * Vehicles, drivers or people belong to it. Has `vehicleCount`, `driverCount` and
+   * `memberCount` in `params`. The last one includes open invitations.
+   */
   | 'DEPOT_IN_USE'
   /** The depot of a removed vehicle or driver was removed too. Has `depotName` in `params`. */
   | 'DEPOT_REMOVED'

@@ -1,29 +1,18 @@
-import { parseArgs } from 'node:util';
-import { z } from 'zod';
 import { inviteTeammate } from '../modules/company/invite-teammate';
-import { COMPANY_ROLES } from '../modules/company/roles';
+import { personOptions } from './person-options';
 import { withTools } from './tools';
-
-const { values } = parseArgs({
-  options: { slug: { type: 'string' }, email: { type: 'string' }, role: { type: 'string' } },
-});
-const input = z
-  .object({ slug: z.string().min(1), email: z.email(), role: z.enum(COMPANY_ROLES) })
-  .safeParse(values);
 
 const problems = {
   'no-company': 'No company has this slug.',
   'no-owner': 'The company has no owner yet. Run company:create first.',
-  'already-member': 'This person is already in the company.',
+  'no-depot': 'The company has no depot with this name.',
+  'already-member': 'This person is already in the company. Use company:set-role.',
 };
 
-if (!input.success) {
-  console.error(z.prettifyError(input.error));
-  console.error(`Needs --slug, --email and --role (${COMPANY_ROLES.join(', ')})`);
-  process.exitCode = 1;
-} else {
+const person = personOptions();
+if (person) {
   await withTools(async (tools) => {
-    const result = await inviteTeammate(tools, input.data);
+    const result = await inviteTeammate(tools, person);
     const { failed } = await tools.mailer.finish();
     if (result === 'sent' && failed === 0) {
       console.log('The invitation was sent. It works for 7 days.');

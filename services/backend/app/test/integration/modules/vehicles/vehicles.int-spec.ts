@@ -14,7 +14,7 @@ import {
 } from '@test/utils/database';
 import { depotBody, Fleet, inDays, jpeg, UNKNOWN_ID } from '@test/utils/fleet';
 import { trackerTelemetry } from '@test/utils/payload';
-import { addPerson, Browser } from '@test/utils/people';
+import { Browser, signedIn as signIn, type Person } from '@test/utils/people';
 import { startApi } from '@test/utils/start-api';
 
 const db = testDb();
@@ -36,12 +36,7 @@ afterAll(async () => {
   await db.$client.end();
 });
 
-async function signedIn(email: string, person: Parameters<typeof addPerson>[2] = {}) {
-  await addPerson(db, email, person);
-  const browser = new Browser(app);
-  await browser.signIn(email);
-  return browser;
-}
+const signedIn = (email: string, person?: Person) => signIn(db, app, email, person);
 const list = async (query = '') => (await owner.get(`/vehicles${query}`)).body as VehicleList;
 const names = async (query = '') => (await list(query)).data.map(({ name }) => name);
 const read = async (id: string) => (await owner.get(`/vehicles/${id}`)).body as VehicleDetails;
@@ -100,7 +95,7 @@ describe('records', () => {
       nextServiceKm: 43_000,
       status: 'notConnected',
       lastPosition: null,
-      tracker: { id: trackerId, number: 'phone-1', lastSignalAt: null },
+      tracker: { id: trackerId, number: 'phone-1', numberEnd: 'ne-1', lastSignalAt: null },
       maintenance: null,
       dayDriver: { id: day.id, name: 'Karim', photoUrl: null, phoneNumber: '555-0112' },
       nightDriver: { id: night.id, name: 'Biplob', photoUrl: null, phoneNumber: '555-0145' },
@@ -542,31 +537,34 @@ describe('access', () => {
     expect((await other.get('/vehicles')).body.counts.all).toBe(0);
   });
 
-  it('lets a viewer read, without phone or tracker numbers, and change nothing', async () => {
-    const viewer = await signedIn('viewer@example.com', { role: 'viewer' });
+  it('lets a dispatcher read, without tracker numbers, and change nothing', async () => {
+    const dispatcher = await signedIn('dispatcher@example.com', { role: 'dispatcher' });
     const { id: dayDriverId } = await fleet.addDriver({ phoneNumber: '555-0112' });
-    const { id: nightDriverId } = await fleet.addDriver({ phoneNumber: '555-0145' });
     const trackerId = await seedTracker(db, { uniqueId: 'secret-number' });
-    const { id } = await fleet.addVehicle({ dayDriverId, nightDriverId, trackerId });
+    const { id } = await fleet.addVehicle({ dayDriverId, trackerId });
     const paper = `/vehicles/${id}/papers/fitness/file`;
     await owner.upload(paper, await jpeg());
     for (const path of ['', `/${id}`, `/${id}/drivers`, `/${id}/maintenance`]) {
-      const { status, text } = await viewer.get(`/vehicles${path}`);
+      const { status, text } = await dispatcher.get(`/vehicles${path}`);
       expect(status).toBe(200);
-      expect(text).not.toMatch(/secret-number|555-01|phoneNumber/);
+      expect(text).not.toContain('secret-number');
     }
+    expect((await dispatcher.get(`/vehicles/${id}`)).body).toMatchObject({
+      tracker: { numberEnd: 'mber' },
+      dayDriver: { phoneNumber: '555-0112' },
+    });
+    expect((await dispatcher.get(paper)).status).toBe(200);
     const maintenance = { reason: 'Brakes', expectedBackOn: inDays(2) };
     const answers = [
-      await viewer.post('/vehicles', fleet.vehicleBody()),
-      await viewer.get('/vehicles/next-name?type=truck'),
-      await viewer.patch(`/vehicles/${id}`, { model: 'New' }),
-      await viewer.delete(`/vehicles/${id}`),
-      await viewer.post(`/vehicles/${id}/restore`),
-      await viewer.post(`/vehicles/${id}/maintenance`, maintenance),
-      await viewer.post(`/vehicles/${id}/return-to-service`),
-      await viewer.upload(paper, await jpeg()),
-      await viewer.get(paper),
-      await viewer.delete(paper),
+      await dispatcher.post('/vehicles', fleet.vehicleBody()),
+      await dispatcher.get('/vehicles/next-name?type=truck'),
+      await dispatcher.patch(`/vehicles/${id}`, { dayDriverId: null }),
+      await dispatcher.delete(`/vehicles/${id}`),
+      await dispatcher.post(`/vehicles/${id}/restore`),
+      await dispatcher.post(`/vehicles/${id}/maintenance`, maintenance),
+      await dispatcher.post(`/vehicles/${id}/return-to-service`),
+      await dispatcher.upload(paper, await jpeg()),
+      await dispatcher.delete(paper),
     ];
     expect(answers.map(({ body }) => body.error?.code)).toEqual(
       answers.map(() => 'ROLE_NOT_ALLOWED'),

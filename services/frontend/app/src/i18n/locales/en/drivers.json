@@ -1,4 +1,5 @@
 {
+  "onlyIn": "You can only change drivers in {{depot}}.",
   "title": "Drivers",
   "add": "Add Driver",
   "edit": "Edit Driver",
@@ -39,6 +40,7 @@
   "noVehicle": "No vehicle today",
   "vehicleLine": "{{vehicle}}, {{shift}}",
   "noMatch": "No drivers match.",
+  "emptyViewer": "No drivers yet.",
   "empty": "No drivers yet. Add your first one to give a vehicle a driver.",
   "details": {
     "label": "Driver details",
@@ -66,8 +68,6 @@
     "personal": "Personal Details",
     "name": "Full name",
     "phone": "Phone",
-    "depot": "Depot",
-    "chooseDepot": "Choose Depot",
     "emergencyContact": "Emergency contact (optional)",
     "license": "License",
     "licenseType": "License type",

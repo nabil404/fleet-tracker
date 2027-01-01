@@ -1,4 +1,5 @@
 import type { CompanyRole } from '@tracker/types/company';
+import type { Depot } from '@tracker/types/depots';
 import type { Tracker, TrackerEvent, Vehicle } from '@tracker/types/trackers';
 
 const failed = (status: number, code: string, params = {}) =>
@@ -16,9 +17,11 @@ export const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart
 export const tracker = (n: number, values: Partial<Tracker> = {}): Tracker => ({
   id: uuid(n),
   number: String(4_000_000_000_000_000 + n),
+  numberEnd: String(n).padStart(4, '0'),
   phoneNumber: `555-${String(n).padStart(4, '0')}`,
   status: 'connected',
   vehicle: null,
+  depotId: null,
   lastSignal: { at: new Date().toISOString(), location: null, batteryPercent: null },
   ...values,
 });
@@ -28,7 +31,9 @@ export const truck: Vehicle = { id: uuid(902), name: 'Truck 2' };
 
 /** The parts of the API that the Trackers page uses, with the trackers in memory. */
 export class FakeApi {
-  role: CompanyRole = 'dispatcher';
+  role: CompanyRole = 'admin';
+  /** The only depot the person may change. */
+  ownDepot: Depot | null = null;
   trackers: Tracker[] = [];
   vehicles: Vehicle[] = [van, truck];
   history: TrackerEvent[] = [];
@@ -57,6 +62,7 @@ export class FakeApi {
         user: { id: 'u', name: 'Ana Silva', email: 'ana@example.com' },
         company: { id: 'a', name: 'Acme' },
         role: this.role,
+        depot: this.ownDepot,
       });
     }
     if (path === '/vehicles') {
@@ -159,7 +165,7 @@ export class FakeApi {
       }
       case 'POST renew-number':
         return Response.json(
-          this.set(id, { number: '7777777777777777', status: 'waiting', lastSignal: null }),
+          this.set(id, { number: '7777777777777777', numberEnd: '7777', status: 'waiting', lastSignal: null }),
         );
       case 'DELETE ':
         this.removed.set(id, found);

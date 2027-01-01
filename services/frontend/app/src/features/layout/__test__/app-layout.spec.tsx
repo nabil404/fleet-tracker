@@ -42,7 +42,8 @@ beforeEach(() => {
     return Response.json({
       user: { id: 'u', name: 'Ana Silva', email: 'ana@example.com' },
       company: { id: 'a', name: 'Acme' },
-      role: 'dispatcher',
+      role: 'admin',
+      depot: null,
     });
   });
 });

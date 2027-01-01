@@ -40,6 +40,7 @@ export const errorResponseSchema = z
             'AUTH_CODE_EXPIRED',
             'NO_ACTIVE_COMPANY',
             'ROLE_NOT_ALLOWED',
+            'DEPOT_NOT_ALLOWED',
             'INVITATION_NOT_VALID',
             'INVITATION_SIGN_IN_REQUIRED',
             'TRACKER_PHONE_TAKEN',

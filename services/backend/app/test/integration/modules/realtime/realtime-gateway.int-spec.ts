@@ -26,7 +26,7 @@ beforeEach(async () => {
   await resetDb(db);
   await seedVehicle(db, { uniqueId: 'phone-1' });
   await seedVehicle(db, { uniqueId: 'phone-B', companyId: COMPANY_B });
-  await addPerson(db, 'ana@example.com', { role: 'viewer' });
+  await addPerson(db, 'ana@example.com', { role: 'dispatcher' });
   ana = new Browser(app);
   await ana.signIn('ana@example.com');
 });

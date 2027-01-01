@@ -3,7 +3,14 @@ import { and, asc, eq } from 'drizzle-orm';
 import type { Database } from '@/db/database';
 import { member, organization } from '@/db/schema';
 
-export type ActiveCompany = { id: string; name: string; role: CompanyRole };
+/** The company, and what the person is in it. */
+export type ActiveCompany = {
+  id: string;
+  name: string;
+  role: CompanyRole;
+  /** The only depot whose vehicles, drivers and trackers they may change. Null is every depot. */
+  depotId: string | null;
+};
 
 /** The company a new session opens: the one the person joined first. */
 export async function firstCompanyId(db: Database, userId: string): Promise<string | null> {
@@ -26,7 +33,12 @@ export async function activeCompany(
 ): Promise<ActiveCompany | null> {
   if (!session.activeOrganizationId) return null;
   const [row] = await db
-    .select({ id: organization.id, name: organization.name, role: member.role })
+    .select({
+      id: organization.id,
+      name: organization.name,
+      role: member.role,
+      depotId: member.depotId,
+    })
     .from(member)
     .innerJoin(organization, eq(organization.id, member.organizationId))
     .where(

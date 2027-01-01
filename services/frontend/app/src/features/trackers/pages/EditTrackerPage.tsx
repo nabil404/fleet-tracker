@@ -14,9 +14,10 @@ import { Button } from '@/components/ui/button';
 import { useDiscardCheck } from '@/hooks/use-discard-check';
 import { showProblem, showRefusal } from '@/lib/fleet-problems';
 import { showDone } from '@/lib/toast';
+import { trackerNumber } from '@/lib/tracker-number';
 import { PhoneNumberField, TrackerNumberField } from '../components/PhoneFields';
+import { useTrackerLock } from '../hooks/use-tracker-lock';
 import { trackerForm } from '../lib/tracker-form';
-import { shortNumber } from '../lib/tracker-text';
 import { trackerQuery, useRemoveTracker, useRenewNumber, useUpdateTracker } from '../queries';
 
 const route = getRouteApi('/_app/trackers/$trackerId/edit');
@@ -26,15 +27,26 @@ export function EditTrackerPage() {
   const { t } = useTranslation('trackers');
   const { trackerId } = route.useParams();
   const { data: tracker, error } = useQuery(trackerQuery(trackerId));
-  if (!tracker) {
-    return <FormPlaceholder to="/trackers" list={t('title')} title={t('edit')} error={error} />;
+  const lockOf = useTrackerLock();
+  const depot = tracker && lockOf(tracker);
+  if (!tracker || depot) {
+    return (
+      <FormPlaceholder
+        to="/trackers"
+        list={t('title')}
+        title={t('edit')}
+        error={error}
+        locked={depot && t('onlyIn', { depot })}
+      />
+    );
   }
   return <EditForm key={trackerId} tracker={tracker} />;
 }
 
 function EditForm({ tracker }: { tracker: Tracker }) {
   const { t } = useTranslation(['trackers', 'common']);
-  const { id, number, vehicle } = tracker;
+  const { id, numberEnd, vehicle } = tracker;
+  const number = trackerNumber(tracker);
   const navigate = route.useNavigate();
   const [asking, setAsking] = useState<'renew' | 'remove'>();
   const update = useUpdateTracker(id);
@@ -55,7 +67,7 @@ function EditForm({ tracker }: { tracker: Tracker }) {
     if (!changed) return close();
     update.mutate(values, {
       onSuccess: () => {
-        showDone(t('done.saved', { number: shortNumber(number) }));
+        showDone(t('done.saved', { number: numberEnd }));
         close();
       },
       onError: showWhy,

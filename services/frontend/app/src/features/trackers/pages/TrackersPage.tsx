@@ -5,6 +5,7 @@ import { ListPanel } from '@/components/list/list-panel';
 import { AddButton, ListToolbar } from '@/components/list/list-toolbar';
 import { ListWithDetails } from '@/components/list/list-with-details';
 import { Tabs } from '@/components/list/tabs';
+import { useAccess } from '@/features/auth';
 import { useSearchText } from '@/hooks/search-text';
 import { useDebounced } from '@/hooks/use-debounced';
 import { TrackerDetails } from '../components/TrackerDetails';
@@ -17,6 +18,7 @@ const route = getRouteApi('/_app/trackers/');
 export function TrackersPage() {
   const { t } = useTranslation(['trackers', 'common']);
   const { show = 'all', page = 1, tracker: openId } = route.useSearch();
+  const mayAdd = useAccess().mayEdit('fleet');
   const navigate = route.useNavigate();
   const { text, setText } = useSearchText();
   const q = useDebounced(text.trim());
@@ -36,7 +38,7 @@ export function TrackersPage() {
       <ListToolbar
         label={t('searchLabel')}
         placeholder={t('searchPlaceholder')}
-        add={<AddButton to="/trackers/new" label={t('add')} />}
+        add={mayAdd && <AddButton to="/trackers/new" label={t('add')} />}
         text={text}
         onSearch={(typed) => {
           setText(typed);
@@ -65,7 +67,7 @@ export function TrackersPage() {
             result={result}
             filtered={q !== '' || show !== 'all'}
             noMatch={t('noMatch')}
-            empty={t('empty')}
+            empty={t(mayAdd ? 'empty' : 'emptyViewer')}
             onPage={(to) => change({ page: to })}
             onClear={() => {
               setText('');

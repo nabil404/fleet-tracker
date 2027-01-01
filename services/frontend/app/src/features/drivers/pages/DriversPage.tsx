@@ -6,6 +6,7 @@ import { ListPanel } from '@/components/list/list-panel';
 import { AddButton, ListToolbar } from '@/components/list/list-toolbar';
 import { ListWithDetails } from '@/components/list/list-with-details';
 import { Tabs } from '@/components/list/tabs';
+import { useAccess } from '@/features/auth';
 import { useSearchText } from '@/hooks/search-text';
 import { useDebounced } from '@/hooks/use-debounced';
 import { DriverDetails } from '../components/DriverDetails';
@@ -18,6 +19,7 @@ const route = getRouteApi('/_app/drivers/');
 export function DriversPage() {
   const { t } = useTranslation(['drivers', 'common']);
   const { show = 'all', page = 1, depotId, driver: openId } = route.useSearch();
+  const mayAdd = useAccess().mayEdit('fleet');
   const navigate = route.useNavigate();
   const { text, setText } = useSearchText();
   const q = useDebounced(text.trim());
@@ -43,7 +45,7 @@ export function DriversPage() {
             onPick={(id) => change({ depotId: id, page: undefined })}
           />
         }
-        add={<AddButton to="/drivers/new" label={t('add')} />}
+        add={mayAdd && <AddButton to="/drivers/new" label={t('add')} />}
         text={text}
         onSearch={(typed) => {
           setText(typed);
@@ -72,7 +74,7 @@ export function DriversPage() {
             result={result}
             filtered={q !== '' || show !== 'all' || !!depotId}
             noMatch={t('noMatch')}
-            empty={t('empty')}
+            empty={t(mayAdd ? 'empty' : 'emptyViewer')}
             onPage={(to) => change({ page: to })}
             onClear={() => {
               setText('');

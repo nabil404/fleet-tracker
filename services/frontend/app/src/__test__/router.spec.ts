@@ -4,7 +4,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { remember } from '@/features/auth';
 import { createAppRouter } from '../router';
 
-type Visitor = 'signed out' | 'in a company' | 'a viewer' | 'in no company' | 'unknown';
+type Visitor =
+  | 'signed out'
+  | 'in a company'
+  | 'a manager'
+  | 'a dispatcher'
+  | 'in no company'
+  | 'unknown';
 
 const ana = { name: 'Ana', email: 'ana@example.com' };
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
@@ -19,7 +25,9 @@ function serve(visitor: Visitor) {
     }
     if (visitor === 'signed out') return failed(401, 'AUTH_UNAUTHENTICATED');
     if (visitor === 'in no company') return failed(403, 'NO_ACTIVE_COMPANY');
-    return json(200, { user: ana, company: { id: 'a', name: 'A' }, role: visitor === 'a viewer' ? 'viewer' : 'owner' });
+    const role =
+      visitor === 'a manager' ? 'manager' : visitor === 'a dispatcher' ? 'dispatcher' : 'owner';
+    return json(200, { user: ana, company: { id: 'a', name: 'A' }, role, depot: null });
   });
 }
 
@@ -83,23 +91,38 @@ it.each(tabs)('opens %s only for a person in a company', async (path) => {
   expect(await open(path, 'signed out')).toBe(`/sign-in?redirect=${encodeURIComponent(path)}`);
 });
 
-it.each([
-  '/trackers',
-  '/trackers/new',
-  `/trackers/${crypto.randomUUID()}/edit`,
-  '/drivers',
-  '/drivers/new',
-  `/drivers/${crypto.randomUUID()}/edit`,
+const id = crypto.randomUUID();
+const depotForms = ['/depots/new', `/depots/${id}/edit`];
+const fleetForms = [
   '/vehicles/new',
-  `/vehicles/${crypto.randomUUID()}/edit`,
-  '/depots/new',
-  `/depots/${crypto.randomUUID()}/edit`,
-])('sends a viewer from %s to the dashboard', async (path) => {
-  expect(await open(path, 'a viewer')).toBe('/');
+  `/vehicles/${id}/edit`,
+  '/drivers/new',
+  `/drivers/${id}/edit`,
+  '/trackers/new',
+  `/trackers/${id}/edit`,
+  `/trackers/${id}/setup`,
+];
+
+it.each(['/reports', ...fleetForms, ...depotForms])(
+  'sends a dispatcher from %s to the dashboard',
+  async (path) => {
+    expect(await open(path, 'a dispatcher')).toBe('/');
+  },
+);
+
+it.each(['/vehicles', '/drivers', '/trackers', '/depots'])(
+  'opens %s for a dispatcher',
+  async (path) => {
+    expect(await open(path, 'a dispatcher')).toBe(path);
+  },
+);
+
+it.each(depotForms)('sends a manager from %s to the dashboard', async (path) => {
+  expect(await open(path, 'a manager')).toBe('/');
 });
 
-it.each(['/vehicles', '/depots'])('opens %s for a viewer', async (path) => {
-  expect(await open(path, 'a viewer')).toBe(path);
+it.each(['/reports', ...fleetForms])('opens %s for a manager', async (path) => {
+  expect((await open(path, 'a manager')).split('?')[0]).toBe(path);
 });
 
 it('opens the dashboard after sign-in without a redirect', async () => {

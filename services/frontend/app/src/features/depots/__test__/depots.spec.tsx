@@ -135,8 +135,8 @@ it('shows a depot from another page of the list', async () => {
   expect(panel().getByText('12 Mill Road')).toBeTruthy();
 });
 
-it('shows a viewer the depots without buttons that change them', async () => {
-  api.role = 'viewer';
+it('shows a manager the depots without buttons that change them', async () => {
+  api.role = 'manager';
   api.depots = many(1);
   await open(`/depots?depot=${uuid(1)}`);
   await waitFor(() => expect(panel().getByText('1 Mill Road')).toBeTruthy());
@@ -224,11 +224,11 @@ it('does not remove a depot in use, and says why', async () => {
 it('says why when the depot came into use just now', async () => {
   api.depots = many(1);
   api.answers[`DELETE /depots/${uuid(1)}`] = () =>
-    failed(409, 'DEPOT_IN_USE', { vehicleCount: 1, driverCount: 0 });
+    failed(409, 'DEPOT_IN_USE', { vehicleCount: 1, driverCount: 0, memberCount: 2 });
   await open(`/depots/${uuid(1)}/edit`);
   await click('Remove Depot');
   await confirm('Remove Depot');
-  await screen.findByText('Move its 1 vehicle to another depot first');
+  await screen.findByText('Move its 1 vehicle and 2 people to another depot first');
 });
 
 it('removes a depot, and brings it back', async () => {

@@ -10,6 +10,7 @@ import { FormBar } from '@/components/form/form-bar';
 import { FormColumns, FormEnd, FormNote } from '@/components/form/form-page';
 import { FormPlaceholder } from '@/components/form/form-placeholder';
 import { Button } from '@/components/ui/button';
+import { useAccess } from '@/features/auth';
 import { useDiscardCheck } from '@/hooks/use-discard-check';
 import { problemText, showProblem, showRefusal } from '@/lib/fleet-problems';
 import { showDone, showFailed } from '@/lib/toast';
@@ -48,8 +49,18 @@ export function EditVehiclePage() {
   const { t } = useTranslation('vehicles');
   const { vehicleId } = route.useParams();
   const { data: vehicle, error } = useQuery(vehicleQuery(vehicleId));
-  if (!vehicle) {
-    return <FormPlaceholder to="/vehicles" list={t('title')} title={t('edit')} error={error} />;
+  const { lockedTo } = useAccess();
+  const depot = vehicle && lockedTo(vehicle.depot?.id);
+  if (!vehicle || depot) {
+    return (
+      <FormPlaceholder
+        to="/vehicles"
+        list={t('title')}
+        title={t('edit')}
+        error={error}
+        locked={depot && t('onlyIn', { depot })}
+      />
+    );
   }
   return <VehicleFormPage key={vehicleId} vehicle={vehicle} />;
 }
@@ -58,11 +69,12 @@ export function EditVehiclePage() {
 function VehicleFormPage({ vehicle }: { vehicle?: VehicleDetails }) {
   const { t } = useTranslation(['vehicles', 'common']);
   const navigate = useNavigate();
+  const { ownDepot } = useAccess();
   const create = useCreateVehicle();
   const update = useUpdateVehicle(vehicle?.id ?? '');
   const uploadFiles = useUploadFiles();
   // What the person saw when the form opened, or saved since. The query can bring newer values.
-  const [before, setBefore] = useState(() => formOf(vehicle));
+  const [before, setBefore] = useState(() => formOf(vehicle, ownDepot));
   const form = useForm({ resolver: zodResolver(vehicleForm), defaultValues: before });
   const { errors, isDirty, isSubmitting } = form.formState;
   const discardCheck = useDiscardCheck(
@@ -116,7 +128,7 @@ function VehicleFormPage({ vehicle }: { vehicle?: VehicleDetails }) {
     });
   });
 
-  const fields = { form, vehicle };
+  const fields = { form, vehicle, ownDepot };
   return (
     <div className="flex flex-col wide:gap-3">
       <FormBar

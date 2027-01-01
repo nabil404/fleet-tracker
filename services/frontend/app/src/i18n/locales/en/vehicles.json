@@ -1,4 +1,5 @@
 {
+  "onlyIn": "You can only change vehicles in {{depot}}.",
   "title": "Vehicles",
   "add": "Add Vehicle",
   "edit": "Edit Vehicle",
@@ -118,8 +119,6 @@
     "chooseType": "Choose Type",
     "model": "Model",
     "capacity": "Capacity (tonnes)",
-    "depot": "Depot",
-    "chooseDepot": "Choose Depot",
     "id": "Vehicle ID",
     "idHint": "Suggested from the type",
     "idLocked": "Cannot be changed",

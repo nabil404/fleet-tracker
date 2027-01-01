@@ -1,4 +1,4 @@
-import type { CompanyRole } from '@tracker/types/company';
+import type { InvitedRole } from '@tracker/types/company';
 
 export type MailContent = { subject: string; text: string; html: string };
 
@@ -24,15 +24,23 @@ export function setUpAccountEmail(url: string): MailContent {
   });
 }
 
+const ROLE_NAMES: Record<InvitedRole, string> = {
+  admin: 'Fleet Admin',
+  manager: 'Transportation Manager',
+  dispatcher: 'Dispatcher',
+};
+
 export function invitationEmail(invite: {
   url: string;
   companyName: string;
   inviterName: string;
-  role: CompanyRole;
+  role: InvitedRole;
 }): MailContent {
   return render({
     subject: `Join ${invite.companyName} on Fleet Tracker`,
-    lines: [`${invite.inviterName} invited you to ${invite.companyName} as ${invite.role}.`],
+    lines: [
+      `${invite.inviterName} invited you to ${invite.companyName} as ${ROLE_NAMES[invite.role]}.`,
+    ],
     button: 'Accept Invite',
     url: invite.url,
     footer: 'The link works once, for 7 days. If you did not expect this, ignore this email.',

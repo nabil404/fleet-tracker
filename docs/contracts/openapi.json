@@ -337,7 +337,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a change by a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a change by anyone but an admin, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -402,7 +402,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a change by a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a change by anyone but an admin, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -468,7 +468,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a change by a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a change by anyone but an admin, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -553,7 +553,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a change by a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a change by anyone but an admin, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -594,7 +594,7 @@
         ]
       },
       "delete": {
-        "description": "Move its vehicles and drivers to another depot first.",
+        "description": "Move its vehicles, drivers and people to another depot first.",
         "operationId": "removeDepot",
         "parameters": [
           {
@@ -621,7 +621,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a change by a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a change by anyone but an admin, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -641,7 +641,7 @@
             }
           },
           "409": {
-            "description": "Vehicles or drivers belong to it. The code is DEPOT_IN_USE, with vehicleCount and driverCount in params.",
+            "description": "Vehicles, drivers or people belong to it. The code is DEPOT_IN_USE, with vehicleCount, driverCount and memberCount in params.",
             "content": {
               "application/json": {
                 "schema": {
@@ -697,7 +697,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a change by a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a change by anyone but an admin, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -839,7 +839,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -904,7 +904,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -980,7 +980,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1064,7 +1064,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1132,7 +1132,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1199,7 +1199,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1311,7 +1311,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1408,7 +1408,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1503,7 +1503,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1538,7 +1538,7 @@
             "session": []
           }
         ],
-        "summary": "The photo, for every role",
+        "summary": "The photo",
         "tags": [
           "Drivers"
         ]
@@ -1570,7 +1570,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1635,9 +1635,9 @@
             "name": "q",
             "required": false,
             "in": "query",
-            "description": "Part of the number, the phone number or the vehicle's name.",
+            "description": "Part of the number, the phone number or the vehicle's name. For a dispatcher, only the last 4 digits of the number count.",
             "schema": {
-              "description": "Part of the number, the phone number or the vehicle's name.",
+              "description": "Part of the number, the phone number or the vehicle's name. For a dispatcher, only the last 4 digits of the number count.",
               "type": "string",
               "maxLength": 100
             }
@@ -1703,7 +1703,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something or asks for the setup, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1769,7 +1769,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something or asks for the setup, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1845,7 +1845,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something or asks for the setup, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1929,7 +1929,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something or asks for the setup, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1997,7 +1997,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something or asks for the setup, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2064,7 +2064,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something or asks for the setup, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2161,7 +2161,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something or asks for the setup, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2257,7 +2257,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something or asks for the setup, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2334,7 +2334,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something or asks for the setup, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2410,7 +2410,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something or asks for the setup, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2512,7 +2512,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something or asks for the setup, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2670,7 +2670,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2736,7 +2736,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2826,7 +2826,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2882,7 +2882,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2967,7 +2967,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3035,7 +3035,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3102,7 +3102,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3214,7 +3214,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3316,7 +3316,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3401,7 +3401,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3478,7 +3478,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3588,7 +3588,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3718,7 +3718,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3820,7 +3820,7 @@
             }
           },
           "403": {
-            "description": "The code is ROLE_NOT_ALLOWED for a viewer who changes something or opens a paper, or NO_ACTIVE_COMPANY for a person in no company.",
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4011,6 +4011,7 @@
                       "AUTH_CODE_EXPIRED",
                       "NO_ACTIVE_COMPANY",
                       "ROLE_NOT_ALLOWED",
+                      "DEPOT_NOT_ALLOWED",
                       "INVITATION_NOT_VALID",
                       "INVITATION_SIGN_IN_REQUIRED",
                       "TRACKER_PHONE_TAKEN",
@@ -4167,15 +4168,46 @@
             "type": "string",
             "enum": [
               "owner",
-              "dispatcher",
-              "viewer"
+              "admin",
+              "manager",
+              "dispatcher"
+            ]
+          },
+          "depot": {
+            "description": "The only depot the person may change, or null for every depot.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Depot"
+              },
+              {
+                "type": "null"
+              }
             ]
           }
         },
         "required": [
           "user",
           "company",
-          "role"
+          "role",
+          "depot"
+        ],
+        "additionalProperties": false
+      },
+      "Depot": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
         "additionalProperties": false
       },
@@ -4194,9 +4226,9 @@
           "role": {
             "type": "string",
             "enum": [
-              "owner",
-              "dispatcher",
-              "viewer"
+              "admin",
+              "manager",
+              "dispatcher"
             ]
           },
           "hasAccount": {
@@ -4590,24 +4622,6 @@
         ],
         "additionalProperties": false
       },
-      "Depot": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name"
-        ],
-        "additionalProperties": false
-      },
       "Vehicle": {
         "type": "object",
         "properties": {
@@ -4887,8 +4901,12 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "number": {
+            "description": "Works like a key: whoever has it can send positions. Left out for a dispatcher.",
+            "type": "string"
+          },
+          "numberEnd": {
             "type": "string",
-            "description": "Works like a key: whoever has it can send positions."
+            "description": "The last 4 digits."
           },
           "phoneNumber": {
             "type": [
@@ -4915,6 +4933,15 @@
                 "type": "null"
               }
             ]
+          },
+          "depotId": {
+            "description": "The depot of its vehicle.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "lastSignal": {
             "description": "The newest report under the current number.",
@@ -4965,10 +4992,11 @@
         },
         "required": [
           "id",
-          "number",
+          "numberEnd",
           "phoneNumber",
           "status",
           "vehicle",
+          "depotId",
           "lastSignal"
         ],
         "additionalProperties": false
@@ -5344,13 +5372,18 @@
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
               },
               "number": {
-                "description": "Works like a key. Left out for a viewer.",
+                "description": "Works like a key. Left out for a dispatcher.",
                 "type": "string"
+              },
+              "numberEnd": {
+                "type": "string",
+                "description": "The last 4 digits."
               }
             },
             "required": [
               "id",
-              "lastSignalAt"
+              "lastSignalAt",
+              "numberEnd"
             ],
             "additionalProperties": false
           },
@@ -5449,14 +5482,14 @@
             ]
           },
           "phoneNumber": {
-            "description": "Left out for a viewer.",
             "type": "string"
           }
         },
         "required": [
           "id",
           "name",
-          "photoUrl"
+          "photoUrl",
+          "phoneNumber"
         ],
         "additionalProperties": false
       },
@@ -5733,13 +5766,18 @@
                 "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
               },
               "number": {
-                "description": "Works like a key. Left out for a viewer.",
+                "description": "Works like a key. Left out for a dispatcher.",
                 "type": "string"
+              },
+              "numberEnd": {
+                "type": "string",
+                "description": "The last 4 digits."
               }
             },
             "required": [
               "id",
-              "lastSignalAt"
+              "lastSignalAt",
+              "numberEnd"
             ],
             "additionalProperties": false
           },

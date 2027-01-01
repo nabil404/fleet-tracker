@@ -27,9 +27,14 @@ if (!input.success) {
 } else {
   const { slug, name, email, 'owner-name': ownerName } = input.data;
   await withTools(async (tools) => {
-    const { linkSent } = await createCompany(tools, { slug, name, ownerEmail: email, ownerName });
+    const created = await createCompany(tools, { slug, name, ownerEmail: email, ownerName });
+    if (created === 'has-owner') {
+      console.error('Somebody else owns this company. Nothing changed.');
+      process.exitCode = 1;
+      return;
+    }
     console.log(`${name} is ready.`);
-    if (!linkSent) {
+    if (!created.linkSent) {
       console.log('The owner already has a password and can sign in.');
     } else if ((await tools.mailer.finish()).failed === 0) {
       console.log('The owner was sent a link to choose a password. It works for 30 minutes.');

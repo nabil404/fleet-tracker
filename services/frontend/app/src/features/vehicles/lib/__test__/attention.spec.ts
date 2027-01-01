@@ -17,7 +17,7 @@ const position = (minutesAgo: number) => ({
   longitude: 90,
   speedKmh: 0,
 });
-const tracker = { id: 't', lastSignalAt: at(1) };
+const tracker = { id: 't', numberEnd: '0418', lastSignalAt: at(1) };
 
 it('says nothing about a vehicle in order', () => {
   expect(attentionOf(vehicle(1))).toBeUndefined();

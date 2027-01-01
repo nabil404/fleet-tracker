@@ -44,7 +44,7 @@ it('warns about an expired license, but still offers the driver', () => {
 
 const vehicle = (values: Partial<FleetVehicle> = {}) =>
   ({ id: 'v1', name: 'TRK-1042', maintenance: null, dayDriver: null, ...values }) as FleetVehicle;
-const dayDriver = { id: 'd2', name: 'Salam Mia', photoUrl: null };
+const dayDriver = { id: 'd2', name: 'Salam Mia', photoUrl: null, phoneNumber: '555-0102' };
 
 it('offers a vehicle without a day driver', () => {
   expect(dayVehicleChoice(vehicle(), 'd1')).toEqual({ id: 'v1', label: 'TRK-1042' });

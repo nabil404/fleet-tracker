@@ -6,6 +6,7 @@ import type { TrackerList, Vehicle } from '@tracker/types/trackers';
 import type { FleetVehicle, VehicleDriver, VehicleList } from '@tracker/types/vehicles';
 import i18n from '@/i18n';
 import { api } from './api';
+import { trackerNumber } from './tracker-number';
 import { DEPOTS, DRIVERS, MORE_SIZE, retry, TRACKERS, VEHICLES } from './fleet-cache';
 
 /** The most rows the API gives at once, for a list that must be filtered here. */
@@ -58,10 +59,10 @@ export const depotsQuery = (q: string) =>
     return choicesOf(await api<Page<DepotDetails>>('/depots', { query, signal }), depotChoice);
   });
 
-/** Vehicles without a tracker. */
-export const freeVehiclesQuery = (q: string) =>
-  choicesQuery([VEHICLES, 'free', q], async (signal) => {
-    const query = { q: q || undefined, hasTracker: false, limit: MORE_SIZE };
+/** Vehicles without a tracker. A `depotId` leaves out those of other depots, here and below. */
+export const freeVehiclesFor = (depotId?: string) => (q: string) =>
+  choicesQuery([VEHICLES, 'free', depotId ?? '', q], async (signal) => {
+    const query = { q: q || undefined, hasTracker: false, depotId, limit: MORE_SIZE };
     return choicesOf(await api<Page<Vehicle>>('/vehicles', { query, signal }), vehicleChoice);
   });
 
@@ -73,9 +74,9 @@ export const spareTrackersQuery = (q: string) =>
     const page = await api<TrackerList>('/trackers', { query, signal });
     const spare = page.data.filter(({ status }) => status !== 'faulty');
     return {
-      choices: spare.map(({ id, number, status }) => ({
+      choices: spare.map(({ id, status, ...number }) => ({
         id,
-        label: `${number} (${i18n.t(`trackers:status.${status}`)})`,
+        label: `${trackerNumber(number)} (${i18n.t(`trackers:status.${status}`)})`,
       })),
       more: page.pagination.total > page.data.length,
     };
@@ -98,9 +99,9 @@ export function driverChoice(driver: Driver, vehicleId: string | undefined): Cho
 }
 
 /** Free drivers. A search finds the others too, and says why they cannot be picked. */
-export const driversFor = (vehicleId?: string) => (q: string) =>
-  choicesQuery([DRIVERS, 'choices', vehicleId ?? '', q], async (signal) => {
-    const query = q ? { q, limit: MORE_SIZE } : { show: 'free', limit: MORE_SIZE };
+export const driversFor = (vehicleId?: string, depotId?: string) => (q: string) =>
+  choicesQuery([DRIVERS, 'choices', vehicleId ?? '', depotId ?? '', q], async (signal) => {
+    const query = { ...(q ? { q } : { show: 'free' }), depotId, limit: MORE_SIZE };
     const page = await api<DriverList>('/drivers', { query, signal });
     return choicesOf(page, (driver) => driverChoice(driver, vehicleId));
   });
@@ -117,11 +118,11 @@ export function dayVehicleChoice(vehicle: FleetVehicle, driverId: string | undef
 }
 
 /** Vehicles that `driverId` can drive by day. The others say why not. */
-export const dayVehiclesFor = (driverId?: string) => (q: string) =>
-  choicesQuery([VEHICLES, 'choices', driverId ?? '', q], async (signal) => {
+export const dayVehiclesFor = (driverId?: string, depotId?: string) => (q: string) =>
+  choicesQuery([VEHICLES, 'choices', driverId ?? '', depotId ?? '', q], async (signal) => {
     // The API cannot leave out those with a driver, so ask for many at once.
     const page = await api<VehicleList>('/vehicles', {
-      query: { q: q || undefined, limit: MOST },
+      query: { q: q || undefined, depotId, limit: MOST },
       signal,
     });
     return choicesOf(page, (vehicle) => dayVehicleChoice(vehicle, driverId));

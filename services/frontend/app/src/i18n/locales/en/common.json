@@ -1,9 +1,10 @@
 {
   "appName": "Fleet Tracker",
   "roles": {
-    "owner": "Owner",
-    "dispatcher": "Dispatcher",
-    "viewer": "Viewer"
+    "owner": "Fleet Admin, Owner",
+    "admin": "Fleet Admin",
+    "manager": "Transportation Manager",
+    "dispatcher": "Dispatcher"
   },
   "ago": {
     "now": "Just now",
@@ -72,7 +73,8 @@
     "gateway": "The GPS server did not answer, so there is no new number. Try again in a few minutes.",
     "gone": "It is no longer in your list. Someone may have removed it.",
     "changed": "Someone changed something here just now. Check it and try again.",
-    "notAllowed": "Your role does not allow this. Ask an owner of your company.",
+    "notAllowed": "Your role does not allow this. Ask your fleet admin.",
+    "depotNotAllowed": "You can only change your own depot. Ask your fleet admin.",
     "tooMany": "Too many tries. Wait a minute, then try again.",
     "noConnection": "No connection to Fleet Tracker. Check your internet and try again.",
     "unknown": "Something went wrong. Try again.",
@@ -102,7 +104,8 @@
     "vehicles_other": "{{count}} vehicles",
     "drivers_one": "{{count}} driver",
     "drivers_other": "{{count}} drivers",
-    "both": "{{vehicles}} and {{drivers}}",
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
     "text": "Move its {{things}} to another depot first"
   },
   "expiry": {
@@ -123,6 +126,12 @@
     "absent": "Absent",
     "licenseExpired": "License Expired",
     "inMaintenance": "In Maintenance"
+  },
+  "depotField": {
+    "label": "Depot",
+    "choose": "Choose Depot",
+    "own": "Your depot",
+    "locked": "Only a fleet admin can move it"
   },
   "depotFilter": {
     "label": "Depot",

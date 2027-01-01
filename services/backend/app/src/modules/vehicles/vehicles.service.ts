@@ -1,4 +1,5 @@
 import { Inject, Injectable, NotFoundException, type StreamableFile } from '@nestjs/common';
+import { mayEdit } from '@tracker/types/access';
 import type { Page } from '@tracker/types/pagination';
 import type {
   DriverOfVehicle,
@@ -49,6 +50,8 @@ import {
   vehicles,
 } from '@/db/schema';
 import { withCompany, type Transaction } from '@/db/with-company';
+import type { ActiveCompany } from '../company/memberships';
+import { requireOwnDepot } from '../company/own-depot';
 import { refuseRemovedDepot, requireDepot } from '../depots/depots.service';
 import {
   inMaintenance,
@@ -68,9 +71,6 @@ import type {
 import { isMoving, vehicleStatus } from './vehicle-status';
 
 type VehicleRow = typeof vehicles.$inferSelect;
-
-/** Who asks. A viewer gets no phone numbers and no tracker numbers. */
-export type Reader = { companyId: string; seesPrivate: boolean };
 
 const dayAssignment = alias(driverAssignments, 'day_assignment');
 const nightAssignment = alias(driverAssignments, 'night_assignment');
@@ -117,8 +117,8 @@ export class VehiclesService {
   }
 
   /** By name. `show` chooses the tab, which the counts leave out. */
-  list(reader: Reader, query: VehicleQuery): Promise<VehicleList> {
-    const { companyId } = reader;
+  list(company: ActiveCompany, query: VehicleQuery): Promise<VehicleList> {
+    const { id: companyId } = company;
     const { page, limit, q, hasTracker, type, depotId, show } = query;
     return withCompany(this.db, companyId, async (tx) => {
       const found = and(
@@ -183,15 +183,15 @@ export class VehiclesService {
         .offset(offsetOf(query));
       const data = await this.read(
         tx,
-        reader,
+        company,
         ids.map(({ id }) => id),
       );
       return { data, pagination: { page, limit, total }, counts };
     });
   }
 
-  get(reader: Reader, id: string): Promise<VehicleDetails> {
-    return withCompany(this.db, reader.companyId, (tx) => this.readOne(tx, reader, id));
+  get(company: ActiveCompany, id: string): Promise<VehicleDetails> {
+    return withCompany(this.db, company.id, (tx) => this.readOne(tx, company, id));
   }
 
   /** The ID to suggest for a new vehicle. Never one that a removed vehicle had. */
@@ -210,41 +210,45 @@ export class VehiclesService {
     return `${prefix}${Math.max(first, (last ?? 0) + 1)}`;
   }
 
-  create(reader: Reader, input: NewVehicle): Promise<VehicleDetails> {
-    const { companyId } = reader;
+  create(company: ActiveCompany, input: NewVehicle): Promise<VehicleDetails> {
+    const { id: companyId } = company;
     const { papers, dayDriverId, nightDriverId, trackerId, ...values } = input;
     return changeFleet(this.db, companyId, async (tx) => {
       await refuseTakenName(tx, companyId, values.name);
       await refuseTakenPlate(tx, companyId, values.plate);
+      requireOwnDepot(company, values.depotId);
       await requireDepot(tx, companyId, values.depotId);
       refuseEarlyService(values);
       const [{ id }] = await tx
         .insert(vehicles)
         .values({ companyId, ...values })
         .returning({ id: vehicles.id });
-      await this.link(tx, companyId, id, { papers, dayDriverId, nightDriverId, trackerId });
-      return this.readOne(tx, reader, id);
+      await this.link(tx, company, id, { papers, dayDriverId, nightDriverId, trackerId });
+      return this.readOne(tx, company, id);
     });
   }
 
-  update(reader: Reader, id: string, changes: VehicleChanges): Promise<VehicleDetails> {
-    const { companyId } = reader;
+  update(company: ActiveCompany, id: string, changes: VehicleChanges): Promise<VehicleDetails> {
+    const { id: companyId } = company;
     const { papers, dayDriverId, nightDriverId, trackerId, ...values } = changes;
     return changeFleet(this.db, companyId, async (tx) => {
-      const before = await requireVehicle(tx, companyId, id);
+      const before = await requireOwnVehicle(tx, company, id);
       if (values.plate) await refuseTakenPlate(tx, companyId, values.plate, id);
-      if (values.depotId) await requireDepot(tx, companyId, values.depotId);
+      if (values.depotId) {
+        requireOwnDepot(company, values.depotId);
+        await requireDepot(tx, companyId, values.depotId);
+      }
       const { odometerKm = before.odometerKm, nextServiceKm = before.nextServiceKm } = values;
       refuseEarlyService({ odometerKm, nextServiceKm });
       await updateVehicle(tx, id, values);
-      await this.link(tx, companyId, id, { papers, dayDriverId, nightDriverId, trackerId });
-      return this.readOne(tx, reader, id);
+      await this.link(tx, company, id, { papers, dayDriverId, nightDriverId, trackerId });
+      return this.readOne(tx, company, id);
     });
   }
 
-  async remove(companyId: string, id: string): Promise<void> {
-    await changeFleet(this.db, companyId, async (tx) => {
-      await requireVehicle(tx, companyId, id);
+  async remove(company: ActiveCompany, id: string): Promise<void> {
+    await changeFleet(this.db, company.id, async (tx) => {
+      await requireOwnVehicle(tx, company, id);
       const removedAt = await currentTime(tx);
       await unassignDrivers(tx, { vehicleId: id }, removedAt);
       await unlinkTracker(tx, { vehicleId: id }, removedAt);
@@ -253,10 +257,10 @@ export class VehiclesService {
   }
 
   /** Undoes remove(). Its drivers and tracker return unless they are somewhere else by now. */
-  restore(reader: Reader, id: string): Promise<VehicleDetails> {
-    const { companyId } = reader;
+  restore(company: ActiveCompany, id: string): Promise<VehicleDetails> {
+    const { id: companyId } = company;
     return changeFleet(this.db, companyId, async (tx) => {
-      const { removedAt, name, plate, depotId } = await requireVehicle(tx, companyId, id, {
+      const { removedAt, name, plate, depotId } = await requireOwnVehicle(tx, company, id, {
         evenRemoved: true,
       });
       if (removedAt) {
@@ -267,33 +271,37 @@ export class VehiclesService {
         await reassignDrivers(tx, { vehicleId: id }, removedAt);
         await relinkTracker(tx, { vehicleId: id }, removedAt);
       }
-      return this.readOne(tx, reader, id);
+      return this.readOne(tx, company, id);
     });
   }
 
   /** The vehicle loses its drivers, and keeps its tracker. */
-  sendToMaintenance(reader: Reader, id: string, input: NewMaintenance): Promise<VehicleDetails> {
-    const { companyId } = reader;
+  sendToMaintenance(
+    company: ActiveCompany,
+    id: string,
+    input: NewMaintenance,
+  ): Promise<VehicleDetails> {
+    const { id: companyId } = company;
     return changeFleet(this.db, companyId, async (tx) => {
-      await requireVehicle(tx, companyId, id);
+      await requireOwnVehicle(tx, company, id);
       const open = and(eq(vehicleMaintenance.vehicleId, id), isNull(vehicleMaintenance.endedAt));
       if (await tx.$count(vehicleMaintenance, open)) throw inMaintenance();
       const startedAt = await currentTime(tx);
       await unassignDrivers(tx, { vehicleId: id }, startedAt);
       await tx.insert(vehicleMaintenance).values({ companyId, vehicleId: id, startedAt, ...input });
-      return this.readOne(tx, reader, id);
+      return this.readOne(tx, company, id);
     });
   }
 
-  returnToService(reader: Reader, id: string): Promise<VehicleDetails> {
-    const { companyId } = reader;
+  returnToService(company: ActiveCompany, id: string): Promise<VehicleDetails> {
+    const { id: companyId } = company;
     return changeFleet(this.db, companyId, async (tx) => {
-      await requireVehicle(tx, companyId, id);
+      await requireOwnVehicle(tx, company, id);
       await tx
         .update(vehicleMaintenance)
         .set({ endedAt: await currentTime(tx) })
         .where(and(eq(vehicleMaintenance.vehicleId, id), isNull(vehicleMaintenance.endedAt)));
-      return this.readOne(tx, reader, id);
+      return this.readOne(tx, company, id);
     });
   }
 
@@ -352,23 +360,26 @@ export class VehiclesService {
   }
 
   async setPaperFile(
-    reader: Reader,
+    company: ActiveCompany,
     id: string,
     kind: PaperKind,
     bytes: Buffer,
   ): Promise<VehicleDetails> {
-    const { companyId } = reader;
-    // Checked first, so that nothing is stored for a vehicle that does not exist.
-    await withCompany(this.db, companyId, (tx) => requireVehicle(tx, companyId, id));
+    const { id: companyId } = company;
+    const check = (tx: Transaction) => requireOwnVehicle(tx, company, id);
+    // Checked before anything is stored, and again when it is saved.
+    await withCompany(this.db, companyId, check);
     return this.files.save(companyId, bytes, 'paper', async (tx, fileId) => {
+      await check(tx);
       await savePaper(tx, { companyId, vehicleId: id, kind, fileId });
-      return this.readOne(tx, reader, id);
+      return this.readOne(tx, company, id);
     });
   }
 
-  removePaperFile(companyId: string, id: string, kind: PaperKind): Promise<void> {
+  removePaperFile(company: ActiveCompany, id: string, kind: PaperKind): Promise<void> {
+    const { id: companyId } = company;
     return withCompany(this.db, companyId, async (tx) => {
-      await requireVehicle(tx, companyId, id);
+      await requireOwnVehicle(tx, company, id);
       await savePaper(tx, { companyId, vehicleId: id, kind, fileId: null });
     });
   }
@@ -393,19 +404,21 @@ export class VehiclesService {
   /** Saves the parts of the form that are in other tables. */
   private async link(
     tx: Transaction,
-    companyId: string,
+    company: ActiveCompany,
     vehicleId: string,
     input: Pick<VehicleChanges, 'papers' | 'dayDriverId' | 'nightDriverId' | 'trackerId'>,
   ): Promise<void> {
     for (const kind of paperKind.enumValues) {
       const expiresOn = input.papers?.[kind];
-      if (expiresOn !== undefined) await savePaper(tx, { companyId, vehicleId, kind, expiresOn });
+      if (expiresOn !== undefined) {
+        await savePaper(tx, { companyId: company.id, vehicleId, kind, expiresOn });
+      }
     }
     const at = await currentTime(tx);
     const wanted = { day: input.dayDriverId, night: input.nightDriverId };
-    await setDriversOfVehicle(tx, companyId, vehicleId, wanted, at);
+    await setDriversOfVehicle(tx, company, vehicleId, wanted, at);
     if (input.trackerId !== undefined) {
-      await setTrackerOfVehicle(tx, companyId, vehicleId, input.trackerId, at);
+      await setTrackerOfVehicle(tx, company, vehicleId, input.trackerId, at);
     }
   }
 
@@ -424,7 +437,11 @@ export class VehiclesService {
   }
 
   /** The vehicles with these IDs, by name. */
-  private async read(tx: Transaction, reader: Reader, ids: string[]): Promise<FleetVehicle[]> {
+  private async read(
+    tx: Transaction,
+    company: ActiveCompany,
+    ids: string[],
+  ): Promise<FleetVehicle[]> {
     if (ids.length === 0) return [];
     const rows = await tx
       .select({
@@ -434,6 +451,7 @@ export class VehiclesService {
         tracker: {
           id: trackers.id,
           number: trackers.uniqueId,
+          numberEnd: sql<string>`right(${trackers.uniqueId}, 4)`,
           lastSignalAt: trackers.lastSignalAt,
         },
         position: {
@@ -456,7 +474,7 @@ export class VehiclesService {
       .leftJoin(dayDriver, on.dayDriver)
       .leftJoin(nightAssignment, on.nightAssignment)
       .leftJoin(nightDriver, on.nightDriver)
-      .where(and(eq(vehicles.companyId, reader.companyId), inArray(vehicles.id, ids)))
+      .where(and(eq(vehicles.companyId, company.id), inArray(vehicles.id, ids)))
       .orderBy(asc(vehicles.name), asc(vehicles.id));
     const papers = await tx
       .select({
@@ -492,15 +510,16 @@ export class VehiclesService {
       tracker: tracker && {
         id: tracker.id,
         lastSignalAt: tracker.lastSignalAt?.toISOString() ?? null,
-        ...(reader.seesPrivate && { number: tracker.number }),
+        ...(mayEdit(company.role, 'fleet') && { number: tracker.number }),
+        numberEnd: tracker.numberEnd,
       },
       maintenance: maintenance && {
         reason: maintenance.reason,
         expectedBackOn: maintenance.expectedBackOn,
         since: maintenance.startedAt.toISOString(),
       },
-      dayDriver: toDriver(row.dayDriver, reader),
-      nightDriver: toDriver(row.nightDriver, reader),
+      dayDriver: toDriver(row.dayDriver),
+      nightDriver: toDriver(row.nightDriver),
       papers: paperKind.enumValues.map((kind): Paper => {
         const paper = papers.find((each) => each.vehicleId === vehicle.id && each.kind === kind);
         return {
@@ -513,11 +532,15 @@ export class VehiclesService {
     }));
   }
 
-  private async readOne(tx: Transaction, reader: Reader, id: string): Promise<VehicleDetails> {
-    await requireVehicle(tx, reader.companyId, id);
-    const [vehicle] = await this.read(tx, reader, [id]);
+  private async readOne(
+    tx: Transaction,
+    company: ActiveCompany,
+    id: string,
+  ): Promise<VehicleDetails> {
+    await requireVehicle(tx, company.id, id);
+    const [vehicle] = await this.read(tx, company, [id]);
     const ofVehicle = and(
-      eq(telemetry.companyId, reader.companyId),
+      eq(telemetry.companyId, company.id),
       eq(telemetry.vehicleId, id),
       isNotNull(telemetry.location),
     );
@@ -565,15 +588,12 @@ const contains = (text: string) =>
   sql`(strpos(lower(concat_ws(' ', ${vehicles.name}, ${vehicles.plate}, ${dayDriver.name}, ${nightDriver.name})), lower(${text})) > 0
     or strpos(${samePlate(vehicles.plate)}, nullif(${samePlate(text)}, '')) > 0)`;
 
-const toDriver = (
-  driver: typeof drivers.$inferSelect | null,
-  { seesPrivate }: Reader,
-): VehicleDriver | null =>
+const toDriver = (driver: typeof drivers.$inferSelect | null): VehicleDriver | null =>
   driver && {
     id: driver.id,
     name: driver.name,
     photoUrl: photoUrl(driver),
-    ...(seesPrivate && { phoneNumber: driver.phoneNumber }),
+    phoneNumber: driver.phoneNumber,
   };
 
 async function requireVehicle(
@@ -588,6 +608,18 @@ async function requireVehicle(
     .where(and(eq(vehicles.companyId, companyId), eq(vehicles.id, id)));
   if (!row || (row.removedAt && !evenRemoved)) throw new NotFoundException('No such vehicle');
   return row;
+}
+
+/** For a change, which the person may only make in their own depot. */
+async function requireOwnVehicle(
+  tx: Transaction,
+  company: ActiveCompany,
+  id: string,
+  found?: { evenRemoved: boolean },
+): Promise<VehicleRow> {
+  const vehicle = await requireVehicle(tx, company.id, id, found);
+  requireOwnDepot(company, vehicle.depotId);
+  return vehicle;
 }
 
 async function updateVehicle(tx: Transaction, id: string, values: Partial<VehicleRow>) {

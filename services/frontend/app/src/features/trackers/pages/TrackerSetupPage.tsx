@@ -7,15 +7,16 @@ import { SearchPicker } from '@/components/form/search-picker';
 import { FieldGrid } from '@/components/form/text-field';
 import { EmptyPanel, Panel, PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
+import { useAccess } from '@/features/auth';
 import { useSearchText } from '@/hooks/search-text';
-import { freeVehiclesQuery, vehicleChoice, type Choice } from '@/lib/choices';
+import { freeVehiclesFor, vehicleChoice, type Choice } from '@/lib/choices';
 import { problemText, showProblem } from '@/lib/fleet-problems';
 import { showDone } from '@/lib/toast';
 import { FirstSignal } from '../components/FirstSignal';
 import { SetupFrame } from '../components/SetupFrame';
 import { SetupGuide } from '../components/SetupGuide';
+import { useTrackerLock } from '../hooks/use-tracker-lock';
 import type { SetupStep } from '../lib/search';
-import { shortNumber } from '../lib/tracker-text';
 import { trackerQuery, useLinkTracker, vehicleForQuery } from '../queries';
 
 const route = getRouteApi('/_app/trackers/$trackerId/setup');
@@ -30,11 +31,15 @@ export function TrackerSetupPage() {
     ...vehicleForQuery(vehicleId ?? ''),
     enabled: !!vehicleId,
   });
-  if (!tracker || isLoading) {
+  const lockOf = useTrackerLock();
+  const depot = tracker && lockOf(tracker);
+  if (!tracker || isLoading || depot) {
     return (
       <SetupFrame step={step} actions={null}>
         <Panel>
-          <EmptyPanel text={error ? problemText(error) : t('common:loading')} />
+          <EmptyPanel
+            text={error ? problemText(error) : depot ? t('onlyIn', { depot }) : t('common:loading')}
+          />
         </Panel>
       </SetupFrame>
     );
@@ -55,6 +60,7 @@ function Steps({
   const { t } = useTranslation('trackers');
   const navigate = route.useNavigate();
   const { setText } = useSearchText();
+  const { ownDepot } = useAccess();
   const link = useLinkTracker(tracker.id);
   // Undefined until the person picks something. Null is Link Later.
   const [picked, setPicked] = useState<Choice | null>();
@@ -65,7 +71,7 @@ function Steps({
 
   /** Opens the list at this tracker, without filters that could hide it. */
   const finish = () => {
-    const number = shortNumber(tracker.number);
+    const number = tracker.numberEnd;
     showDone(t(tracker.lastSignal ? 'done.connected' : 'done.waiting', { number }));
     setText('');
     void navigate({ to: '/trackers', search: { tracker: tracker.id } });
@@ -114,7 +120,7 @@ function Steps({
               none={t('vehicle.later')}
               canPickNone
               disabled={link.isPending}
-              query={freeVehiclesQuery}
+              query={freeVehiclesFor(ownDepot?.id)}
               onPick={setPicked}
             />
           </FieldGrid>

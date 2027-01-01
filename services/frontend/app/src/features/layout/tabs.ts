@@ -14,15 +14,14 @@ import {
   WarehouseIcon,
   type LucideIcon,
 } from 'lucide-react';
-import type { CompanyRole } from '@tracker/types/company';
-import { managers } from '@/features/auth';
+import type { Area } from '@tracker/types/access';
 
 type TabOptions = {
   icon: LucideIcon;
   /** Shows data that updates by itself, so the header has the live pill. */
   live?: boolean;
-  /** Who has the tab. Everyone, when it is left out. */
-  roles?: readonly CompanyRole[];
+  /** Only for those who may see this area. Everyone has the tab when it is left out. */
+  area?: Area;
   /** The page draws the toolbar, and its own space around the content on a phone. */
   ownToolbar?: boolean;
 };
@@ -43,20 +42,8 @@ export const tabGroups = [
     label: 'groups.fleet',
     tabs: [
       { to: '/vehicles', label: 'tabs.vehicles', icon: TruckIcon, ownToolbar: true },
-      {
-        to: '/drivers',
-        label: 'tabs.drivers',
-        icon: SteeringWheelIcon,
-        roles: managers,
-        ownToolbar: true,
-      },
-      {
-        to: '/trackers',
-        label: 'tabs.trackers',
-        icon: SatelliteDishIcon,
-        roles: managers,
-        ownToolbar: true,
-      },
+      { to: '/drivers', label: 'tabs.drivers', icon: SteeringWheelIcon, ownToolbar: true },
+      { to: '/trackers', label: 'tabs.trackers', icon: SatelliteDishIcon, ownToolbar: true },
       { to: '/depots', label: 'tabs.depots', icon: WarehouseIcon, ownToolbar: true },
       { to: '/fleet-health', label: 'tabs.fleetHealth', icon: ActivityIcon },
     ],
@@ -71,7 +58,7 @@ export const tabGroups = [
   {
     label: 'groups.insights',
     tabs: [
-      { to: '/reports', label: 'tabs.reports', icon: ChartPieIcon },
+      { to: '/reports', label: 'tabs.reports', icon: ChartPieIcon, area: 'reports' },
       { to: '/ai-assistant', label: 'tabs.aiAssistant', icon: SparklesIcon },
     ],
   },

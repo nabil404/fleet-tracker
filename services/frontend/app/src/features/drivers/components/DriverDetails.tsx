@@ -5,11 +5,12 @@ import type { Driver, DriverAway, DriverVehicle } from '@tracker/types/drivers';
 import { useTranslation } from 'react-i18next';
 import { DriverPhoto } from '@/components/driver-photo';
 import { SelectField } from '@/components/form/select-field';
-import { DetailsBox, DetailsPanel } from '@/components/list/details-panel';
+import { DetailsBox, DetailsPanel, LockNote } from '@/components/list/details-panel';
 import { HistoryList, type HistoryLine } from '@/components/list/history-list';
 import { Tabs } from '@/components/list/tabs';
 import { EmptyPanel, Facts } from '@/components/panel';
 import { Button } from '@/components/ui/button';
+import { useAccess } from '@/features/auth';
 import { expiryTone, licenseText } from '@/lib/expiry';
 import { problemText, showProblem } from '@/lib/fleet-problems';
 import { periodText } from '@/lib/format';
@@ -74,6 +75,9 @@ const AVAILABLE = '';
 function Overview({ driver }: { driver: Driver }) {
   const { t } = useTranslation(['drivers', 'common']);
   const { id, name, phoneNumber, duty, assignment, license, emergencyContact } = driver;
+  const { mayEdit, lockedTo } = useAccess();
+  const depot = lockedTo(driver.depot.id);
+  const mayChange = mayEdit('fleet') && !depot;
   const update = useUpdateDriver(id);
   const away: DriverAway | null = duty === 'onLeave' || duty === 'absent' ? duty : null;
 
@@ -92,17 +96,19 @@ function Overview({ driver }: { driver: Driver }) {
         <Button asChild>
           <a href={callLink(phoneNumber)}>{t('common:call', { name: phoneNumber })}</a>
         </Button>
-        <SelectField
-          label={t('details.dutyToday')}
-          value={away ?? AVAILABLE}
-          disabled={update.isPending}
-          options={[
-            { id: AVAILABLE, label: t('details.available') },
-            { id: 'onLeave', label: t('duty.onLeave') },
-            { id: 'absent', label: t('duty.absent') },
-          ]}
-          onPick={(next) => setAway(next || null)}
-        />
+        {mayChange && (
+          <SelectField
+            label={t('details.dutyToday')}
+            value={away ?? AVAILABLE}
+            disabled={update.isPending}
+            options={[
+              { id: AVAILABLE, label: t('details.available') },
+              { id: 'onLeave', label: t('duty.onLeave') },
+              { id: 'absent', label: t('duty.absent') },
+            ]}
+            onPick={(next) => setAway(next || null)}
+          />
+        )}
         {assignment && (
           <Button variant="secondary" asChild>
             <Link to="/vehicles" search={{ vehicle: assignment.vehicle.id }}>
@@ -110,11 +116,14 @@ function Overview({ driver }: { driver: Driver }) {
             </Link>
           </Button>
         )}
-        <Button variant="secondary" asChild>
-          <Link to="/drivers/$driverId/edit" params={{ driverId: id }} search={true}>
-            {t('edit')}
-          </Link>
-        </Button>
+        {mayChange && (
+          <Button variant="secondary" asChild>
+            <Link to="/drivers/$driverId/edit" params={{ driverId: id }} search={true}>
+              {t('edit')}
+            </Link>
+          </Button>
+        )}
+        {depot && <LockNote>{t('onlyIn', { depot })}</LockNote>}
       </DetailsBox>
       <Facts
         facts={[

@@ -1,5 +1,5 @@
 import type { CompanyRole } from '@tracker/types/company';
-import type { DepotDetails } from '@tracker/types/depots';
+import type { Depot, DepotDetails } from '@tracker/types/depots';
 import type { Driver, DriverVehicle } from '@tracker/types/drivers';
 import type { Tracker } from '@tracker/types/trackers';
 import type {
@@ -75,7 +75,7 @@ export const vehicle = (n: number, values: Partial<VehicleDetails> = {}): Vehicl
     longitude: 90.43259,
     speedKmh: 0,
   },
-  tracker: { id: uuid(300 + n), lastSignalAt: new Date().toISOString(), number: `900${n}` },
+  tracker: { id: uuid(300 + n), lastSignalAt: new Date().toISOString(), number: `900${n}`, numberEnd: `900${n}` },
   maintenance: null,
   dayDriver: null,
   nightDriver: null,
@@ -90,7 +90,9 @@ type Body = Record<string, unknown>;
 
 /** Depots, drivers and vehicles in memory, behind the addresses of the API. */
 export class FakeFleet {
-  role: CompanyRole = 'dispatcher';
+  role: CompanyRole = 'admin';
+  /** The only depot the person may change. */
+  ownDepot: Depot | null = null;
   depots: DepotDetails[] = [];
   drivers: Driver[] = [];
   vehicles: VehicleDetails[] = [];
@@ -127,6 +129,7 @@ export class FakeFleet {
         user: { id: 'u', name: 'Ana Silva', email: 'ana@example.com' },
         company: { id: 'a', name: 'Acme' },
         role: this.role,
+        depot: this.ownDepot,
       });
     }
     if (path === '/vehicles/next-name') {

@@ -1,4 +1,4 @@
-import type { CompanyRole } from '@tracker/types/company';
+import type { InvitedRole } from '@tracker/types/company';
 import type { AppConfig } from '@/config/config';
 import type { Mailer } from '../mail/mail.service';
 import { invitationEmail } from '../mail/templates';
@@ -10,7 +10,7 @@ export function sendInvitation(
   invite: {
     id: string;
     email: string;
-    role: CompanyRole;
+    role: InvitedRole;
     companyName: string;
     inviterName: string;
   },

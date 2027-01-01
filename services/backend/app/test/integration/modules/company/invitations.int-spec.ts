@@ -1,14 +1,15 @@
 import type { INestApplication } from '@nestjs/common';
-import type { CompanyRole } from '@tracker/types/company';
+import type { InvitedRole } from '@tracker/types/company';
 import { eq } from 'drizzle-orm';
 import { invitation, member, user } from '@/db/schema';
 import { inviteTeammate } from '@/modules/company/invite-teammate';
+import { setRole } from '@/modules/company/set-role';
 import { createInvitationToken } from '@/modules/company/invitation-token';
 import { MailService } from '@/modules/mail/mail.service';
 import { testConfig } from '@test/utils/config';
-import { COMPANY, COMPANY_B, resetDb, testDb } from '@test/utils/database';
+import { COMPANY, COMPANY_B, resetDb, seedDriver, testDb } from '@test/utils/database';
 import type { Mailbox } from '@test/utils/mailbox';
-import { addPerson, Browser } from '@test/utils/people';
+import { addPerson, Browser, signedIn } from '@test/utils/people';
 import { startApi } from '@test/utils/start-api';
 
 const OWNER = 'owner@example.com';
@@ -35,8 +36,16 @@ afterAll(async () => {
   await db.$client.end();
 });
 
-const invite = (email = EMAIL, role: string = 'dispatcher', from = owner) =>
-  from.post('/auth/organization/invite-member', { email, role });
+const invite = (email = EMAIL, changes: Partial<Parameters<typeof inviteTeammate>[1]> = {}) =>
+  inviteTeammate(
+    { db, mailer: mailbox, settings: testConfig.auth },
+    { slug: COMPANY, email, role: 'dispatcher', ...changes },
+  );
+/** The ID of the invitation that can be accepted now. */
+async function openId(): Promise<string> {
+  const [{ id }] = await db.select().from(invitation).where(eq(invitation.status, 'pending'));
+  return id;
+}
 
 async function tokenFor(email = EMAIL): Promise<string> {
   const link = await mailbox.linkTo(email);
@@ -54,7 +63,7 @@ const expectNotValid = async (token: string) => {
 };
 
 it('brings a new person into the company, signed in', async () => {
-  expect((await invite()).status).toBe(200);
+  expect(await invite()).toBe('sent');
   const token = await tokenFor();
   const ana = new Browser(app);
   expect((await ana.get(`/invitations/${token}`)).body).toEqual({
@@ -96,15 +105,15 @@ it('names what is wrong with the form, and keeps the invitation open', async () 
 });
 
 it('refuses links that are out of date, cancelled, replaced or forged', async () => {
-  const { body } = await invite();
+  await invite();
   const first = await tokenFor();
-  // Everyone in the company can list invitation IDs.
-  await expectNotValid(body.id);
-  await expectNotValid(`${body.id}.${'x'.repeat(43)}`);
-  await expectNotValid(createInvitationToken(body.id, 'another-secret'));
+  const id = await openId();
+  await expectNotValid(id);
+  await expectNotValid(`${id}.${'x'.repeat(43)}`);
+  await expectNotValid(createInvitationToken(id, 'another-secret'));
 
   mailbox.clear();
-  await invite(EMAIL, 'viewer');
+  await invite(EMAIL, { role: 'manager' });
   await expectNotValid(first);
 
   const second = await tokenFor();
@@ -112,8 +121,8 @@ it('refuses links that are out of date, cancelled, replaced or forged', async ()
   await expectNotValid(second);
 
   mailbox.clear();
-  const { body: third } = await invite();
-  await owner.post('/auth/organization/cancel-invitation', { invitationId: third.id });
+  await invite();
+  await db.update(invitation).set({ status: 'canceled' });
   await expectNotValid(await tokenFor());
 });
 
@@ -145,61 +154,52 @@ describe('for an email that has an account', () => {
   });
 });
 
-describe('who may invite', () => {
-  it.each<CompanyRole>(['dispatcher', 'viewer'])('refuses a %s', async (role) => {
-    await addPerson(db, 'other@example.com', { role });
-    const other = new Browser(app);
-    await other.signIn('other@example.com');
-    expect((await invite(EMAIL, 'viewer', other)).status).toBe(403);
-    expect(await db.$count(invitation)).toBe(0);
-  });
-
-  it('refuses an owner of another company', async () => {
-    const response = await owner.post('/auth/organization/invite-member', {
-      email: EMAIL,
-      role: 'viewer',
-      organizationId: COMPANY_B,
-    });
-    expect(response.status).toBeGreaterThanOrEqual(400);
-    expect(await db.$count(invitation)).toBe(0);
-  });
-
-  it.each(['admin', 'member', 'owner,viewer', 'boss'])('refuses the role %s', async (role) => {
-    expect((await invite(EMAIL, role)).status).toBe(400);
-    expect(await db.$count(invitation)).toBe(0);
-  });
-});
-
-it('does not let a person change their own role', async () => {
-  await addPerson(db, EMAIL, { role: 'viewer' });
-  const [row] = await db.select().from(member).where(eq(member.role, 'viewer'));
-  const ana = new Browser(app);
-  await ana.signIn(EMAIL);
-  const change = { memberId: row.id, role: 'owner' };
-  expect((await ana.post('/auth/organization/update-member-role', change)).status).toBe(403);
-  expect((await ana.get('/me')).body.role).toBe('viewer');
-  const invalid = { memberId: row.id, role: 'admin' };
-  expect((await owner.post('/auth/organization/update-member-role', invalid)).status).toBe(400);
-});
-
-describe('the command line', () => {
-  const run = (slug: string, email = EMAIL) =>
-    inviteTeammate(
-      { db, mailer: mailbox, settings: testConfig.auth },
-      { slug, email, role: 'viewer' },
-    );
-
-  it('sends the same invitation', async () => {
-    expect(await run(COMPANY)).toBe('sent');
+describe('inviting', () => {
+  it('gives the role and the depot', async () => {
+    const { depotId } = await seedDriver(db, { name: 'Karim' });
+    await invite(EMAIL, { role: 'manager', depot: 'depot of karim' });
+    const [{ text }] = mailbox.messages;
+    expect(text).toContain('as Transportation Manager.');
     const ana = new Browser(app);
     expect((await accept(await tokenFor(), NEW_PERSON, ana)).status).toBe(204);
-    expect((await ana.get('/me')).body.role).toBe('viewer');
+    expect((await ana.get('/me')).body).toMatchObject({
+      role: 'manager',
+      depot: { id: depotId, name: 'Depot of Karim' },
+    });
   });
 
   it('explains why it cannot', async () => {
-    expect(await run('unknown')).toBe('no-company');
-    expect(await run(COMPANY_B)).toBe('no-owner');
-    expect(await run(COMPANY, OWNER)).toBe('already-member');
+    await seedDriver(db, { name: 'Karim', companyId: COMPANY_B });
+    expect(await invite(EMAIL, { slug: 'unknown' })).toBe('no-company');
+    expect(await invite(EMAIL, { slug: COMPANY_B })).toBe('no-owner');
+    expect(await invite(OWNER)).toBe('already-member');
+    expect(await invite(EMAIL, { depot: 'Depot of Karim' })).toBe('no-depot');
     expect(mailbox.messages).toEqual([]);
+    expect(await db.$count(invitation)).toBe(0);
+  });
+});
+
+describe('changing a role', () => {
+  const change = (access: { role: InvitedRole; depot?: string }, email = EMAIL, slug = COMPANY) =>
+    setRole(db, { slug, email, ...access });
+
+  it('applies from the next request', async () => {
+    const ana = await signedIn(db, app, EMAIL, { role: 'dispatcher' });
+    const { depotId } = await seedDriver(db, { name: 'Karim' });
+    expect(await change({ role: 'manager', depot: 'Depot of Karim' })).toBe('changed');
+    expect((await ana.get('/me')).body).toMatchObject({ role: 'manager', depot: { id: depotId } });
+    expect(await change({ role: 'admin' })).toBe('changed');
+    expect((await ana.get('/me')).body).toMatchObject({ role: 'admin', depot: null });
+  });
+
+  it('explains why it cannot', async () => {
+    await addPerson(db, EMAIL, { role: 'dispatcher' });
+    expect(await change({ role: 'admin' }, OWNER)).toBe('is-owner');
+    expect(await change({ role: 'admin' }, 'nobody@example.com')).toBe('no-member');
+    expect(await change({ role: 'admin' }, EMAIL, COMPANY_B)).toBe('no-member');
+    expect(await change({ role: 'admin' }, EMAIL, 'unknown')).toBe('no-company');
+    expect(await change({ role: 'manager', depot: 'Nowhere' })).toBe('no-depot');
+    const roles = await db.select({ role: member.role }).from(member);
+    expect(roles.map(({ role }) => role).sort()).toEqual(['dispatcher', 'owner']);
   });
 });

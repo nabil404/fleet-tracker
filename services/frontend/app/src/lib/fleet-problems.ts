@@ -39,12 +39,17 @@ const texts: Texts = {
   VEHICLE_HAS_TRACKER: problem('vehicleHasTracker'),
   GPS_GATEWAY_UNAVAILABLE: problem('gateway'),
   ROLE_NOT_ALLOWED: problem('notAllowed'),
+  DEPOT_NOT_ALLOWED: problem('depotNotAllowed'),
   VEHICLE_NAME_TAKEN: problem('nameTakenNow'),
   VEHICLE_PLATE_TAKEN: ({ vehicleName }) => say('plateTakenNow', { vehicle: vehicleName }),
   DRIVER_PHONE_TAKEN: ({ driverName }) => say('phoneTakenNow', { driver: driverName }),
   DEPOT_NAME_TAKEN: problem('depotNameTakenNow'),
-  DEPOT_IN_USE: ({ vehicleCount, driverCount }) =>
-    depotInUseText({ vehicleCount: Number(vehicleCount), driverCount: Number(driverCount) }),
+  DEPOT_IN_USE: ({ vehicleCount, driverCount, memberCount }) =>
+    depotInUseText({
+      vehicleCount: Number(vehicleCount),
+      driverCount: Number(driverCount),
+      memberCount: Number(memberCount),
+    }),
   DEPOT_REMOVED: ({ depotName }) => say('depotRemoved', { depot: depotName }),
   VEHICLE_HAS_DRIVER: ({ driverName }) => say('vehicleHasDriver', { driver: driverName }),
   DRIVER_HAS_VEHICLE: ({ vehicleName }) => say('driverHasVehicle', { vehicle: vehicleName }),
