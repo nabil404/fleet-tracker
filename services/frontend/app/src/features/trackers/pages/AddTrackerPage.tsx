@@ -1,13 +1,11 @@
-import { useId } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { SelectField } from '@/components/form/select-field';
 import { FieldGrid } from '@/components/form/text-field';
 import { Panel, PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { useDiscardCheck } from '@/hooks/use-discard-check';
 import { showRefusal } from '@/lib/fleet-problems';
 import { PhoneNumberField } from '../components/PhoneFields';
@@ -25,7 +23,6 @@ export function AddTrackerPage() {
   const { t } = useTranslation('trackers');
   const { vehicle } = route.useSearch();
   const navigate = useNavigate();
-  const deviceId = useId();
   const create = useCreateTracker();
   const { formState, handleSubmit, register, setError } = useForm({
     resolver: zodResolver(trackerForm),
@@ -61,17 +58,17 @@ export function AddTrackerPage() {
         <PanelHead title={t('form.phone')} note={t('form.phoneIntro')} />
         <form id={FORM} noValidate onSubmit={save}>
           <FieldGrid>
-            <Field>
-              <FieldLabel htmlFor={deviceId}>{t('form.device')}</FieldLabel>
-              <NativeSelect id={deviceId} defaultValue="traccar">
-                {DEVICES.map((device) => (
-                  <NativeSelectOption key={device} value={device} disabled={device !== 'traccar'}>
-                    {t(`form.devices.${device}`)}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-              <FieldDescription>{t('form.deviceHint')}</FieldDescription>
-            </Field>
+            <SelectField
+              label={t('form.device')}
+              value="traccar"
+              options={DEVICES.map((device) => ({
+                id: device,
+                label: t(`form.devices.${device}`),
+                disabled: device !== 'traccar',
+              }))}
+              hint={t('form.deviceHint')}
+              onPick={() => {}}
+            />
             <PhoneNumberField
               error={formState.errors.phoneNumber?.message}
               {...register('phoneNumber')}

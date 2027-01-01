@@ -53,7 +53,7 @@ const picked = (field: string) => screen.getByRole('combobox', { name: field }).
 
 async function fillIn() {
   await type('Plate number', 'TA 11-2045');
-  await type('Type', 'truck');
+  await pick('Type', 'Truck');
   await type('Model', 'Isuzu FVR');
   await type('Capacity (tonnes)', '3.5');
   await pick('Depot', 'Depot 2');
@@ -72,7 +72,7 @@ it('asks for the tab, the type, the depot and the search', async () => {
   await waitFor(() => expect(names()).toEqual(['TRK-1001']));
   expect(app.search()).toEqual({ show: 'available' });
   await click(/^All/);
-  await type('Type', 'coveredVan');
+  await pick('Type', 'Covered Van');
   await waitFor(() => expect(names()).toEqual(['TRK-1002']));
   await pick('Depot', 'Depot 2');
   await waitFor(() =>
@@ -269,12 +269,12 @@ it('adds a vehicle with drivers, papers and a scan', async () => {
 
 it('suggests an ID for the type until the person writes one', async () => {
   await open('/vehicles/new');
-  await type('Type', 'truck');
+  await pick('Type', 'Truck');
   await waitFor(() => expect(valueOf('Vehicle ID')).toBe('TRK-1001'));
-  await type('Type', 'coveredVan');
+  await pick('Type', 'Covered Van');
   await waitFor(() => expect(valueOf('Vehicle ID')).toBe('VAN-2001'));
   await type('Vehicle ID', 'BLUE-1');
-  await type('Type', 'truck');
+  await pick('Type', 'Truck');
   await screen.findByDisplayValue('BLUE-1');
   await new Promise((done) => setTimeout(done, 50));
   expect(valueOf('Vehicle ID')).toBe('BLUE-1');

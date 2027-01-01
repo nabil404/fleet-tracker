@@ -2,6 +2,8 @@ import * as React from "react"
 import { cn } from "cn"
 import { Popover as PopoverPrimitive } from "radix-ui"
 
+import { dropdownList } from "@/components/ui/dropdown"
+
 function Popover({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
@@ -26,10 +28,7 @@ function PopoverContent({
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
-        className={cn(
-          "z-50 w-72 rounded-md border border-input bg-popover p-4 text-popover-foreground shadow-md outline-none",
-          className
-        )}
+        className={cn(dropdownList, "w-72 p-4", className)}
         {...props}
       />
     </PopoverPrimitive.Portal>

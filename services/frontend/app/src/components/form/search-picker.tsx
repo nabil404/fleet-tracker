@@ -5,6 +5,7 @@ import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { DriverPhoto } from '@/components/driver-photo';
 import { Command, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { dropdownField } from '@/components/ui/dropdown';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useDebounced } from '@/hooks/use-debounced';
@@ -76,12 +77,16 @@ export function SearchPicker({
       disabled={choice?.disabled}
       onSelect={() => pick(choice)}
     >
-      <CheckIcon aria-hidden className={cn(choice?.id !== value?.id && 'invisible')} />
       {choice?.photoUrl !== undefined && <DriverPhoto url={choice.photoUrl} />}
-      <span className={cn('min-w-0 wrap-anywhere', !choice && 'text-muted-foreground')}>
+      <span
+        className={cn('min-w-0 flex-1 wrap-anywhere', choice?.id === value?.id && 'font-medium')}
+      >
         {choice?.label ?? none}
         {choice?.note && ` (${choice.note})`}
       </span>
+      {choice?.id === value?.id && (
+        <CheckIcon aria-hidden className="size-4.5 text-(--link)" strokeWidth={1.75} />
+      )}
     </CommandItem>
   );
   // What is picked now is not free, so the API does not list it.
@@ -114,7 +119,7 @@ export function SearchPicker({
             aria-invalid={!!wrong}
             aria-describedby={`${id}-problem ${id}-hint`}
             disabled={disabled}
-            className="body flex h-(--control-height) items-center justify-between gap-2 rounded-md border border-input bg-secondary px-3 text-left outline-offset-2 outline-ring focus-visible:outline-2 disabled:opacity-40 aria-invalid:border-destructive"
+            className={dropdownField}
           >
             {value?.photoUrl !== undefined && <DriverPhoto url={value.photoUrl} className="-ml-1" />}
             <span className="min-w-0 flex-1 truncate">{value?.label ?? none}</span>
@@ -141,7 +146,7 @@ export function SearchPicker({
             />
             <CommandList>{listed.map(item)}</CommandList>
             {note && (
-              <p role="status" className="caption border-t px-3 py-2 text-muted-foreground">
+              <p role="status" className="caption border-t border-divider px-3 py-2 text-muted-foreground">
                 {note}
               </p>
             )}

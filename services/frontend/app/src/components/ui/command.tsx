@@ -3,6 +3,8 @@ import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "cn"
 import { SearchIcon } from "lucide-react"
 
+import { dropdownOption } from "@/components/ui/dropdown"
+
 function Command({
   className,
   ...props
@@ -11,7 +13,7 @@ function Command({
     <CommandPrimitive
       data-slot="command"
       className={cn(
-        "flex w-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground",
+        "flex w-full flex-col overflow-hidden",
         className
       )}
       {...props}
@@ -26,9 +28,9 @@ function CommandInput({
   return (
     <div
       data-slot="command-input-wrapper"
-      className="flex h-11 items-center gap-2 border-b px-3 text-muted-foreground"
+      className="flex h-11 items-center gap-2 border-b border-divider px-3 text-muted-foreground"
     >
-      <SearchIcon aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
+      <SearchIcon aria-hidden className="size-4.5 shrink-0" strokeWidth={1.75} />
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(
@@ -48,7 +50,7 @@ function CommandList({
   return (
     <CommandPrimitive.List
       data-slot="command-list"
-      className={cn("max-h-72 scroll-py-1 overflow-y-auto p-1", className)}
+      className={cn("max-h-75 scroll-py-1 overflow-y-auto p-1", className)}
       {...props}
     />
   )
@@ -62,7 +64,8 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "body flex min-h-(--control-height) cursor-pointer items-center gap-2 rounded-md px-2 outline-none select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-40 data-[selected=true]:bg-accent [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        dropdownOption,
+        "data-[disabled=true]:pointer-events-none data-[disabled=true]:text-muted-foreground data-[disabled=true]:[&_.rounded-full]:opacity-50 data-[selected=true]:bg-option",
         className
       )}
       {...props}

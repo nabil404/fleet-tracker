@@ -41,6 +41,8 @@
   --brand: #e09146;
   --link: #a8480c;
   --divider: #e3e3e6;
+  /* The choice under the pointer in a dropdown. */
+  --option: #e3e3e6;
   --success: #3b8a43;
   --success-ink: #2a7033;
   --warning: #b58a00;
@@ -74,6 +76,7 @@
   --ring: #e09146;
   --link: #e07a3b;
   --divider: #3f3f3f;
+  --option: #222222;
   --success: #5ca962;
   --success-ink: #5ca962;
   --warning: #e9ce71;
@@ -115,6 +118,7 @@
   --color-brand: var(--brand);
   --color-link: var(--link);
   --color-divider: var(--divider);
+  --color-option: var(--option);
   --color-success: var(--success);
   --color-success-ink: var(--success-ink);
   --color-warning: var(--warning);

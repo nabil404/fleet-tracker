@@ -61,7 +61,7 @@ export const type = async (label: string, value: string) =>
   fireEvent.change(await screen.findByLabelText(label), { target: { value } });
 export const valueOf = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value;
 
-/** Opens a SearchPicker. */
+/** Opens a SearchPicker or a SelectField. */
 export const openPicker = async (field: string) =>
   fireEvent.click(await screen.findByRole('combobox', { name: field }));
 export const pick = async (field: string, option: string | RegExp) => {

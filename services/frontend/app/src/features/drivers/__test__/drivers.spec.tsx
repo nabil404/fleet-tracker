@@ -22,7 +22,6 @@ import {
   pick,
   problems,
   type,
-  valueOf,
   withWholeApp,
 } from '@/__test__/whole-app';
 
@@ -50,7 +49,7 @@ async function fillIn() {
   await type('Full name', 'Karim Uddin');
   await type('Phone', '555-0112');
   await pick('Depot', 'Depot 2');
-  await type('License type', 'heavy');
+  await pick('License type', 'Heavy');
   await type('License number', 'DL-2012');
   await type('Expiry date', inDays(6));
 }
@@ -127,11 +126,13 @@ it('shows a driver, with a link to call and one to the vehicle', async () => {
 it('sets who is on leave, and who is back', async () => {
   api.drivers = [driver(1, onVehicle())];
   await open(`/drivers?driver=${uuid(101)}`);
-  await type('Duty today', 'onLeave');
+  await pick('Duty today', 'On Leave');
   await screen.findByText('Driver 1 is on leave');
   expect(api.sent(`PATCH ${DRIVER}`)).toEqual({ away: 'onLeave' });
-  await waitFor(() => expect(valueOf('Duty today')).toBe('onLeave'));
-  await type('Duty today', '');
+  await waitFor(() =>
+    expect(screen.getByRole('combobox', { name: 'Duty today' }).textContent).toBe('On Leave'),
+  );
+  await pick('Duty today', 'Available');
   await screen.findByText('Driver 1 is available');
   expect(api.sent(`PATCH ${DRIVER}`)).toEqual({ away: null });
 });

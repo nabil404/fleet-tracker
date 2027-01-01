@@ -10,11 +10,10 @@ import { FormBar } from '@/components/form/form-bar';
 import { FormColumns, FormEnd, FormNote } from '@/components/form/form-page';
 import { FormPicker } from '@/components/form/form-picker';
 import { FormPlaceholder } from '@/components/form/form-placeholder';
-import { SelectField } from '@/components/form/select-field';
+import { FormSelect } from '@/components/form/form-select';
 import { FieldGrid, TextField } from '@/components/form/text-field';
 import { Panel, PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
-import { NativeSelectOption } from '@/components/ui/native-select';
 import { useSearchText } from '@/hooks/search-text';
 import { useDiscardCheck } from '@/hooks/use-discard-check';
 import { dayVehiclesFor, depotsQuery } from '@/lib/choices';
@@ -170,18 +169,15 @@ function DriverFormPage({ driver }: { driver?: Driver }) {
               <Panel aria-label={t('form.license')}>
                 <PanelHead title={t('form.license')} />
                 <FieldGrid>
-                  <SelectField
+                  <FormSelect
+                    control={form.control}
+                    name="licenseType"
                     label={t('form.licenseType')}
-                    error={errors.licenseType?.message}
-                    {...form.register('licenseType')}
-                  >
-                    <NativeSelectOption value="">{t('form.chooseType')}</NativeSelectOption>
-                    {LICENSE_TYPES.map((type) => (
-                      <NativeSelectOption key={type} value={type}>
-                        {t(`license.${type}`)}
-                      </NativeSelectOption>
-                    ))}
-                  </SelectField>
+                    options={[
+                      { id: '', label: t('form.chooseType') },
+                      ...LICENSE_TYPES.map((type) => ({ id: type, label: t(`license.${type}`) })),
+                    ]}
+                  />
                   <TextField
                     label={t('form.licenseNumber')}
                     maxLength={50}

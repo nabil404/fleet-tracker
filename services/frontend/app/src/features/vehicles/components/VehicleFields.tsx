@@ -5,10 +5,9 @@ import { useWatch, type Control, type UseFormReturn } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { FileButton } from '@/components/form/file-button';
 import { FormPicker } from '@/components/form/form-picker';
-import { SelectField } from '@/components/form/select-field';
+import { FormSelect } from '@/components/form/form-select';
 import { FieldGrid, TextField } from '@/components/form/text-field';
 import { Panel, PanelHead } from '@/components/panel';
-import { NativeSelectOption } from '@/components/ui/native-select';
 import { depotsQuery, driversFor, spareTrackersQuery, type Choice } from '@/lib/choices';
 import { expiryStatus, expiryTone, paperText } from '@/lib/expiry';
 import { toneText } from '@/lib/tone';
@@ -38,14 +37,15 @@ export function DetailsFields({ form, vehicle }: Props) {
           error={errors.plate?.message}
           {...register('plate')}
         />
-        <SelectField label={t('form.type')} error={errors.type?.message} {...register('type')}>
-          <NativeSelectOption value="">{t('form.chooseType')}</NativeSelectOption>
-          {VEHICLE_TYPES.map((type) => (
-            <NativeSelectOption key={type} value={type}>
-              {t(`types.${type}`)}
-            </NativeSelectOption>
-          ))}
-        </SelectField>
+        <FormSelect
+          control={control}
+          name="type"
+          label={t('form.type')}
+          options={[
+            { id: '', label: t('form.chooseType') },
+            ...VEHICLE_TYPES.map((type) => ({ id: type, label: t(`types.${type}`) })),
+          ]}
+        />
         <TextField
           label={t('form.model')}
           maxLength={100}

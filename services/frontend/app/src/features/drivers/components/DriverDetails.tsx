@@ -10,7 +10,6 @@ import { HistoryList, type HistoryLine } from '@/components/list/history-list';
 import { Tabs } from '@/components/list/tabs';
 import { EmptyPanel, Facts } from '@/components/panel';
 import { Button } from '@/components/ui/button';
-import { NativeSelectOption } from '@/components/ui/native-select';
 import { expiryTone, licenseText } from '@/lib/expiry';
 import { problemText, showProblem } from '@/lib/fleet-problems';
 import { periodText } from '@/lib/format';
@@ -97,12 +96,13 @@ function Overview({ driver }: { driver: Driver }) {
           label={t('details.dutyToday')}
           value={away ?? AVAILABLE}
           disabled={update.isPending}
-          onChange={({ target }) => setAway((target.value || null) as DriverAway | null)}
-        >
-          <NativeSelectOption value={AVAILABLE}>{t('details.available')}</NativeSelectOption>
-          <NativeSelectOption value="onLeave">{t('duty.onLeave')}</NativeSelectOption>
-          <NativeSelectOption value="absent">{t('duty.absent')}</NativeSelectOption>
-        </SelectField>
+          options={[
+            { id: AVAILABLE, label: t('details.available') },
+            { id: 'onLeave', label: t('duty.onLeave') },
+            { id: 'absent', label: t('duty.absent') },
+          ]}
+          onPick={(next) => setAway(next || null)}
+        />
         {assignment && (
           <Button variant="secondary" asChild>
             <Link to="/vehicles" search={{ vehicle: assignment.vehicle.id }}>

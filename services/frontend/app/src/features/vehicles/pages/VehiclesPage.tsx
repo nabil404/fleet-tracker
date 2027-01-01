@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
-import type { VehicleType } from '@tracker/types/vehicles';
 import { useTranslation } from 'react-i18next';
 import { useIsManager } from '@/features/auth';
 import { SelectField } from '@/components/form/select-field';
@@ -9,7 +8,6 @@ import { ListPanel } from '@/components/list/list-panel';
 import { AddButton, ListToolbar } from '@/components/list/list-toolbar';
 import { ListWithDetails } from '@/components/list/list-with-details';
 import { Tabs } from '@/components/list/tabs';
-import { NativeSelectOption } from '@/components/ui/native-select';
 import { useAddressSearch } from '@/hooks/use-address-search';
 import { VehicleDetails } from '../components/VehicleDetails';
 import { VehicleCards, VehicleTable } from '../components/VehicleRows';
@@ -48,17 +46,12 @@ export function VehiclesPage() {
               label={t('typeFilter.label')}
               hideLabel
               value={type ?? ''}
-              onChange={({ target }) =>
-                change({ type: (target.value || undefined) as VehicleType | undefined, page: undefined })
-              }
-            >
-              <NativeSelectOption value="">{t('typeFilter.all')}</NativeSelectOption>
-              {VEHICLE_TYPES.map((each) => (
-                <NativeSelectOption key={each} value={each}>
-                  {t(`types.${each}`)}
-                </NativeSelectOption>
-              ))}
-            </SelectField>
+              options={[
+                { id: '', label: t('typeFilter.all') },
+                ...VEHICLE_TYPES.map((each) => ({ id: each, label: t(`types.${each}`) })),
+              ]}
+              onPick={(id) => change({ type: id || undefined, page: undefined })}
+            />
             <DepotFilter
               depotId={depotId}
               onPick={(id) => change({ depotId: id, page: undefined })}
