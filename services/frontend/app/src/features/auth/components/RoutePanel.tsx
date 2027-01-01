@@ -193,7 +193,7 @@ export function RoutePanel({ stops, at, tone = 'accent', note: given }: RoutePan
                 {...place}
                 {...halo}
                 strokeWidth="8"
-                className="row-title"
+                className="row-title font-condensed"
                 fill={stop.now ? 'var(--foreground)' : 'var(--muted-foreground)'}
               >
                 {t(`stops.${name}`)}
@@ -203,7 +203,7 @@ export function RoutePanel({ stops, at, tone = 'accent', note: given }: RoutePan
                 y={place.y + 20}
                 {...halo}
                 strokeWidth="8"
-                className="caption"
+                className="caption font-condensed"
                 fill={stop.noteInk}
               >
                 {stop.note}
@@ -250,10 +250,10 @@ export function RoutePanel({ stops, at, tone = 'accent', note: given }: RoutePan
               )}
               {stop.now && (
                 <>
-                  <text {...place} y="36" className="row-title" fill="var(--foreground)">
+                  <text {...place} y="36" className="row-title font-condensed" fill="var(--foreground)">
                     {t(`stops.${name}`)}
                   </text>
-                  <text {...place} y="56" className="caption" fill={stop.noteInk}>
+                  <text {...place} y="56" className="caption font-condensed" fill={stop.noteInk}>
                     {note}
                   </text>
                 </>

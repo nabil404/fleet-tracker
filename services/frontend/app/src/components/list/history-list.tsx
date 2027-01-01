@@ -8,7 +8,7 @@ import type { historyOf } from '@/lib/history';
 
 export type HistoryLine = {
   key: string;
-  title: string;
+  title: ReactNode;
   /** Under the title. */
   note?: string;
   /** At the other end of the line. */

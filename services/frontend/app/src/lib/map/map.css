@@ -30,7 +30,14 @@
   height: var(--control-height);
 }
 .maplibregl-ctrl-group button + button {
-  border-top: 1px solid var(--divider);
+  border-top: 1px solid var(--border);
+}
+/* A phone keeps buttons that suit a thumb. */
+@media (width > 860px) {
+  .maplibregl-ctrl-group button {
+    width: 32px;
+    height: 32px;
+  }
 }
 .maplibregl-ctrl button:not(:disabled):is(:hover, :active) {
   background-color: var(--accent);
@@ -41,9 +48,8 @@
 
 .maplibregl-ctrl.maplibregl-ctrl-attrib {
   background-color: var(--card);
-  color: var(--muted-foreground);
-  font-size: 12px;
-  line-height: 20px;
+  color: var(--foreground);
+  font: 500 12px/20px var(--font-condensed);
 }
 .maplibregl-ctrl-attrib a {
   color: inherit;

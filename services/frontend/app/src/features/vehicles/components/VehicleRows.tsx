@@ -31,7 +31,7 @@ function ShowVehicle({
   const { t } = useTranslation('vehicles');
   return (
     <OpenButton
-      className={className}
+      className={cn('data', className ?? 'ui-label')}
       aria-label={t('open', { name: vehicle.name })}
       onClick={() => onOpen(vehicle.id)}
     >
@@ -69,17 +69,17 @@ export function VehicleTable({ rows, openId, onOpen }: RowsProps<FleetVehicle>) 
   const { t } = useTranslation(['vehicles', 'common']);
   const now = useNow();
   return (
-    <div className="hidden overflow-hidden wide:block">
-      <Table className="min-w-240">
+    <div className="@container hidden overflow-hidden wide:block">
+      <Table className="min-w-240 @max-[921px]:min-w-216">
         <TableHeader>
           <TableRow>
             <TableHead className="w-[11%]">{t('columns.vehicle')}</TableHead>
-            <TableHead className="w-[10%]">{t('columns.plate')}</TableHead>
+            <TableHead className="w-[11%]">{t('columns.plate')}</TableHead>
             <TableHead className="w-[10.5%]">{t('columns.type')}</TableHead>
-            <TableHead className="w-[13.5%]">{t('columns.status')}</TableHead>
-            <TableHead className="w-[14.5%]">{t('columns.location')}</TableHead>
-            <TableHead className="w-[10%]">{t('columns.updated')}</TableHead>
-            <TableHead className="w-[15%]">{t('columns.driver')}</TableHead>
+            <TableHead className="w-[12.5%]">{t('columns.status')}</TableHead>
+            <TableHead className="w-[16%]">{t('columns.location')}</TableHead>
+            <TableHead className="w-[9.5%] @max-[921px]:hidden">{t('columns.updated')}</TableHead>
+            <TableHead className="w-[14%]">{t('columns.driver')}</TableHead>
             <TableHead className="w-[15.5%]">{t('columns.attention')}</TableHead>
           </TableRow>
         </TableHeader>
@@ -91,7 +91,7 @@ export function VehicleTable({ rows, openId, onOpen }: RowsProps<FleetVehicle>) 
                 <TableCell role="rowheader">
                   <ShowVehicle vehicle={vehicle} onOpen={onOpen} />
                 </TableCell>
-                <TableCell className={cn(!plate && missing)}>
+                <TableCell className={cn(plate ? 'data' : missing)}>
                   {plate ?? t('common:notAdded')}
                 </TableCell>
                 <TableCell className={cn(!type && missing)}>
@@ -100,10 +100,15 @@ export function VehicleTable({ rows, openId, onOpen }: RowsProps<FleetVehicle>) 
                 <TableCell>
                   <VehicleStatusLabel status={status} />
                 </TableCell>
-                <TableCell className={cn(!lastPosition && missing)}>
+                <TableCell className={cn(lastPosition ? 'data' : missing)}>
                   {lastPosition ? formatPlace(lastPosition) : t('noLocation')}
                 </TableCell>
-                <TableCell className={status === 'offline' ? toneText.danger : missing}>
+                <TableCell
+                  className={cn(
+                    '@max-[921px]:hidden',
+                    status === 'offline' ? toneText.danger : missing,
+                  )}
+                >
                   {lastPosition && formatAgo(new Date(lastPosition.at), now)}
                 </TableCell>
                 <TableCell>
@@ -138,7 +143,6 @@ export function VehicleCards({ rows, onOpen }: Pick<RowsProps<FleetVehicle>, 'ro
       {rows.map((vehicle) => {
         const { id, plate, type, status, dayDriver, nightDriver } = vehicle;
         const driver = dayDriver ?? nightDriver;
-        const facts = [type && t(`types.${type}`), plate].filter(Boolean);
         return (
           <Card key={id}>
             <div>
@@ -146,7 +150,12 @@ export function VehicleCards({ rows, onOpen }: Pick<RowsProps<FleetVehicle>, 'ro
               <VehicleStatusLabel status={status} className="body" />
             </div>
             <div className="caption text-muted-foreground">
-              <span>{facts.length > 0 ? facts.join(', ') : t('common:notAdded')}</span>
+              <span>
+                {type && t(`types.${type}`)}
+                {type && plate && ', '}
+                {plate && <span className="data">{plate}</span>}
+                {!type && !plate && t('common:notAdded')}
+              </span>
               <span>{noteOf(vehicle)}</span>
             </div>
             <div className="body">

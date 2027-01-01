@@ -48,18 +48,18 @@ function CardName(props: OpenDriver) {
 export function DriverTable({ rows, openId, onOpen }: RowsProps<Driver>) {
   const { t } = useTranslation(['drivers', 'common']);
   return (
-    <div className="hidden overflow-hidden wide:block">
-      <Table className="min-w-240">
+    <div className="@container hidden overflow-hidden wide:block">
+      <Table className="min-w-240 @max-[921px]:min-w-216">
         <TableHeader>
           <TableRow>
             <TableHead className="w-[17.5%]">{t('columns.driver')}</TableHead>
             <TableHead className="w-[12%]">{t('columns.depot')}</TableHead>
-            <TableHead className="w-[10%]">{t('columns.phone')}</TableHead>
+            <TableHead className="w-[12.5%]">{t('columns.phone')}</TableHead>
             <TableHead className="w-[11.5%]">{t('columns.duty')}</TableHead>
-            <TableHead className="w-[12.5%]">{t('columns.vehicle')}</TableHead>
+            <TableHead className="w-[12%]">{t('columns.vehicle')}</TableHead>
             <TableHead className="w-[8%]">{t('columns.shift')}</TableHead>
-            <TableHead className="w-[10%]">{t('columns.license')}</TableHead>
-            <TableHead className="w-[18.5%]">{t('columns.licenseStatus')}</TableHead>
+            <TableHead className="w-[10%] @max-[921px]:hidden">{t('columns.license')}</TableHead>
+            <TableHead className="w-[16.5%]">{t('columns.licenseStatus')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -78,11 +78,13 @@ export function DriverTable({ rows, openId, onOpen }: RowsProps<Driver>) {
                 <TableCell>
                   <DutyLabel duty={duty} />
                 </TableCell>
-                <TableCell className={cn(!assignment && 'text-muted-foreground')}>
+                <TableCell className={assignment ? 'data' : 'text-muted-foreground'}>
                   {assignment?.vehicle.name ?? t('common:none')}
                 </TableCell>
                 <TableCell>{assignment && t(`common:shift.${assignment.shift}`)}</TableCell>
-                <TableCell>{t(`license.${license.type}`)}</TableCell>
+                <TableCell className="@max-[921px]:hidden">
+                  {t(`license.${license.type}`)}
+                </TableCell>
                 <TableCell className={cn(tone && toneText[tone])}>{licenseText(license)}</TableCell>
               </PickRow>
             );

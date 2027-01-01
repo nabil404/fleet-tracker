@@ -23,7 +23,7 @@ export function StatusLabel({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-2 font-medium whitespace-nowrap',
+        'inline-flex items-center gap-2 font-condensed font-medium whitespace-nowrap',
         toneText[tone],
         className,
       )}

@@ -32,6 +32,7 @@
 }
 .vehicle-name {
   fill: var(--foreground);
+  font-family: var(--font-condensed);
   stroke: var(--map-ground);
   stroke-width: 6;
   stroke-linejoin: round;

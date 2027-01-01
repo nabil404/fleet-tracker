@@ -60,9 +60,11 @@ export function VehicleDetails({
       head={
         vehicle && (
           <div className="min-w-0">
-            <h2 className="section-title wrap-anywhere">{vehicle.name}</h2>
+            <h2 className="data section-title wrap-anywhere">{vehicle.name}</h2>
             <p className="caption text-muted-foreground">
-              {[vehicle.model, vehicle.plate].filter(Boolean).join(', ')}
+              {vehicle.model}
+              {vehicle.model && vehicle.plate && ', '}
+              {vehicle.plate && <span className="data">{vehicle.plate}</span>}
             </p>
             <VehicleStatusLabel status={vehicle.status} className="body mt-2" />
           </div>
@@ -179,7 +181,11 @@ function VehicleFacts({
     nightDriver && { name: t('details.nightDriver'), value: nightDriver.name },
     {
       name: t('details.location'),
-      value: lastPosition ? formatPlace(lastPosition) : t('noLocation'),
+      value: lastPosition ? (
+        <span className="data">{formatPlace(lastPosition)}</span>
+      ) : (
+        t('noLocation')
+      ),
     },
     lastPosition && {
       name: t('details.updated'),
@@ -189,7 +195,11 @@ function VehicleFacts({
     status === 'active' &&
       lastPosition && {
         name: t('details.speed'),
-        value: t('speed', { speed: Math.round(lastPosition.speedKmh) }),
+        value: (
+          <span className="data">
+            {t('speed', { speed: Math.round(lastPosition.speedKmh) })}
+          </span>
+        ),
       },
     (status === 'idle' || status === 'parked') &&
       !!details?.lastMovedAt && {
@@ -198,7 +208,11 @@ function VehicleFacts({
       },
     details && {
       name: t('details.distance'),
-      value: t('details.km', { km: Math.round(details.distanceTodayKm) }),
+      value: (
+        <span className="data">
+          {t('details.km', { km: Math.round(details.distanceTodayKm) })}
+        </span>
+      ),
     },
     { name: t('details.nextService'), value: service() },
     {
@@ -208,7 +222,7 @@ function VehicleFacts({
     // A viewer has no number to see, because it works like a key.
     isManager && {
       name: t('details.tracker'),
-      value: tracker?.number ?? t('common:none'),
+      value: tracker ? <span className="data">{tracker.number}</span> : t('common:none'),
       tone: tracker ? undefined : 'accent',
     },
     { name: t('details.depot'), value: depot?.name ?? notAdded },

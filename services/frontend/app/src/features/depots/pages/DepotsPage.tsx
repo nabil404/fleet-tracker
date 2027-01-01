@@ -137,7 +137,7 @@ function DepotPanel({
         <DetailsBox>
           <h2 className="panel-title wrap-anywhere">{depot.name}</h2>
           <p className="body wrap-anywhere">{depot.address}</p>
-          <p className="caption text-muted-foreground">{formatPlace(depot.location)}</p>
+          <p className="data caption text-muted-foreground">{formatPlace(depot.location)}</p>
         </DetailsBox>
       )}
       {depot && mayChange && (

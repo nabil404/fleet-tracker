@@ -40,7 +40,7 @@ export function TrackerDetails({
       head={
         tracker && (
           <div className="min-w-0">
-            <h2 className="panel-title wrap-anywhere">{tracker.number}</h2>
+            <h2 className="data panel-title wrap-anywhere">{tracker.number}</h2>
             <p className="caption text-muted-foreground">
               {tracker.phoneNumber
                 ? t('details.phone', { phone: tracker.phoneNumber })

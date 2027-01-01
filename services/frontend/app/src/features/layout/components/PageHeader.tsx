@@ -60,7 +60,7 @@ export function PageHeader({
         <div className="ml-auto flex gap-3">
           <ClockBox />
           <div className={cn(boxClass, '@max-[840px]:px-3')}>
-            <Initials name={me.user.name} />
+            <Initials name={me.user.name} className="bg-secondary" />
             <div className="max-w-48 @max-[840px]:sr-only">
               <div className="ui-label truncate">{me.user.name}</div>
               <div className="caption text-muted-foreground">{t(roleKeys[me.role])}</div>
@@ -104,10 +104,10 @@ function Rule({ className }: { className?: string }) {
   );
 }
 
-function Initials({ name }: { name: string }) {
+function Initials({ name, className }: { name: string; className?: string }) {
   return (
     <Avatar aria-hidden className="size-9">
-      <AvatarFallback className="border bg-accent text-[13px] text-foreground">
+      <AvatarFallback className={cn('border bg-accent text-[13px] text-foreground', className)}>
         {initials(name)}
       </AvatarFallback>
     </Avatar>
@@ -166,7 +166,7 @@ function ClockBox() {
   return (
     <div className={cn(boxClass, 'row-title')}>
       <span>
-        {clock} <span className="caption">{half}</span>
+        <span className="data">{clock}</span> <span className="caption">{half}</span>
       </span>
       <Rule />
       <CalendarDaysIcon aria-hidden className="size-5.5 shrink-0" strokeWidth={1.75} />
@@ -177,5 +177,10 @@ function ClockBox() {
 
 function ClockLine() {
   const { time, date } = useClock();
-  return <div className="caption text-muted-foreground">{`${date}, ${time}`}</div>;
+  const [clock, half] = time.split(/\s/);
+  return (
+    <div className="caption text-muted-foreground">
+      {date}, <span className="data">{clock}</span> {half}
+    </div>
+  );
 }

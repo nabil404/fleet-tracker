@@ -95,7 +95,7 @@ function SetupValues({ setup }: { setup: TrackerSetup }) {
           <div key={key} className="flex items-center gap-3 rounded-lg bg-secondary py-2 pr-2 pl-3">
             <div className="min-w-0 flex-1">
               <dt className="caption text-muted-foreground">{name}</dt>
-              <dd className="body font-medium wrap-anywhere">{value}</dd>
+              <dd className="data body font-medium wrap-anywhere">{value}</dd>
             </div>
             <Button
               variant="secondary"

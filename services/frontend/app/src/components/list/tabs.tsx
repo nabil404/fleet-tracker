@@ -20,7 +20,8 @@ export function Tabs<T extends string>({
       aria-label={label}
       className={cn(
         'flex overflow-x-auto [scrollbar-width:none]',
-        small ? 'px-3.5 pb-2' : 'gap-1 p-2',
+        // The corners of the panel (radius-xl), inside its border.
+        small ? 'border-t' : 'rounded-t-[11px] border-b',
       )}
     >
       {tabs.map(({ id, name, count }) => (
@@ -30,9 +31,9 @@ export function Tabs<T extends string>({
           aria-pressed={id === current}
           onClick={() => onPick(id)}
           className={cn(
-            'flex h-(--control-height) shrink-0 items-center gap-2 rounded-md font-medium whitespace-nowrap text-muted-foreground -outline-offset-2 outline-ring hover:bg-accent hover:text-foreground focus-visible:outline-2',
-            'aria-pressed:bg-accent aria-pressed:text-foreground aria-pressed:shadow-[inset_0_-2px_0_var(--brand)]',
-            small ? 'caption px-1.5' : 'ui-label px-3',
+            'flex h-12 shrink-0 items-center gap-2 font-medium whitespace-nowrap text-muted-foreground -outline-offset-2 outline-ring hover:bg-accent hover:text-foreground focus-visible:outline-2',
+            'aria-pressed:bg-tab-selected aria-pressed:text-foreground aria-pressed:shadow-[inset_0_-3px_0_var(--brand)]',
+            small ? 'caption grow justify-center px-1.5' : 'ui-label px-4',
           )}
         >
           {/* The space is for screen readers. */}

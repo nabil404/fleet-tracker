@@ -41,7 +41,9 @@ export function DepotTable({ rows, openId, onOpen }: Props) {
                 <ShowDepot depot={depot} onOpen={onOpen} />
               </TableCell>
               <TableCell>{depot.address}</TableCell>
-              <TableCell className="text-muted-foreground">{formatPlace(depot.location)}</TableCell>
+              <TableCell className="data text-muted-foreground">
+                {formatPlace(depot.location)}
+              </TableCell>
             </PickRow>
           ))}
         </TableBody>

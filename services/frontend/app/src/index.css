@@ -41,6 +41,7 @@
   --brand: #e09146;
   --link: #a8480c;
   --divider: #e3e3e6;
+  --tab-selected: #fbe3d0;
   /* The choice under the pointer in a dropdown. */
   --option: #e3e3e6;
   --success: #3b8a43;
@@ -52,8 +53,8 @@
   --danger-solid: #c2372e;
   --map-ground: #eeeeef;
   --map-road: #cfcfd3;
-  --map-water: #d3dce3;
-  --map-park: #e2e9e0;
+  --map-water: #cfdae4;
+  --map-park: #dbe6d8;
   --map-building: #e5e5e7;
 
   --radius: 8px;
@@ -76,6 +77,7 @@
   --ring: #e09146;
   --link: #e07a3b;
   --divider: #3f3f3f;
+  --tab-selected: #222222;
   --option: #222222;
   --success: #5ca962;
   --success-ink: #5ca962;
@@ -84,8 +86,8 @@
   --danger: #cc4c44;
   --map-ground: #1b1b1b;
   --map-road: #3a3a3a;
-  --map-water: #10181e;
-  --map-park: #1a211b;
+  --map-water: #12181d;
+  --map-park: #1b211b;
   --map-building: #232323;
 }
 
@@ -118,6 +120,7 @@
   --color-brand: var(--brand);
   --color-link: var(--link);
   --color-divider: var(--divider);
+  --color-tab-selected: var(--tab-selected);
   --color-option: var(--option);
   --color-success: var(--success);
   --color-success-ink: var(--success-ink);
@@ -130,7 +133,10 @@
 }
 
 @theme {
-  --font-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-sans: 'IBM Plex Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  --font-condensed:
+    'Barlow Semi Condensed', 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif;
   --breakpoint-wide: 861px;
   /* Controls are md, messages lg and panels xl. */
   --radius-md: 4px;
@@ -157,6 +163,8 @@
   }
   body {
     @apply body bg-background text-foreground;
+    /* So a number keeps its width when it changes. */
+    font-variant-numeric: tabular-nums;
   }
   /* Tailwind gives buttons the default cursor. */
   button:not(:disabled) {
@@ -212,6 +220,16 @@
   font-size: 13px;
   line-height: 18px;
   letter-spacing: 0.02em;
+}
+/*
+ * For IDs, plates, license and tracker numbers, coordinates, speed, distance and the clock.
+ * Goes beside a type style, and the doubled class wins over its letter spacing.
+ */
+@utility data {
+  &.data {
+    font-family: var(--font-mono);
+    letter-spacing: 0;
+  }
 }
 @utility text-link {
   border-radius: 2px;

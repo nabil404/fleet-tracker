@@ -124,7 +124,7 @@ function Overview({ driver }: { driver: Driver }) {
             value: emergencyContact ?? t('common:notAdded'),
           },
           { name: t('details.license'), value: t(`license.${license.type}`) },
-          { name: t('details.licenseNumber'), value: license.number },
+          { name: t('details.licenseNumber'), value: <span className="data">{license.number}</span> },
           {
             name: t('details.licenseStatus'),
             value: licenseText(license),
@@ -149,7 +149,7 @@ function Vehicles({ id }: { id: string }) {
   const { t } = useTranslation(['drivers', 'common']);
   const line = ({ vehicle, shift, from, until }: DriverVehicle): HistoryLine => ({
     key: from,
-    title: vehicle.name,
+    title: <span className="data">{vehicle.name}</span>,
     note: t(`common:shift.${shift}`),
     end: periodText(from, until),
   });

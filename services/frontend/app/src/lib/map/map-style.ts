@@ -12,11 +12,11 @@ const TILES_URL = import.meta.env.VITE_MAP_TILES_URL || 'https://tiles.openfreem
 type Size = DataDrivenPropertyValueSpecification<number>;
 type Paint = { color: string; halo: string };
 
-// The style has no `glyphs`, so MapLibre draws labels with these fonts from the device.
-// It takes the weight and slant from the first name.
-const REGULAR = ['Helvetica Neue', 'Helvetica', 'Arial'];
-const MEDIUM = ['Helvetica Neue Medium', ...REGULAR];
-const ITALIC = ['Helvetica Neue Italic', ...REGULAR];
+// The style has no `glyphs`, so MapLibre draws labels with the page's fonts, and waits for them
+// to load. It takes the weight and slant from the first name.
+const CONDENSED = ['Barlow Semi Condensed', 'Roboto Condensed', 'Arial Narrow', 'Arial'];
+const MEDIUM = ['Barlow Semi Condensed Medium', ...CONDENSED];
+const ITALIC = ['Barlow Semi Condensed Medium Italic', ...CONDENSED];
 const NAME: ExpressionSpecification = [
   'coalesce',
   ['get', 'name:en'],
@@ -177,7 +177,7 @@ export function mapStyle(): StyleSpecification {
         layout: {
           'symbol-placement': 'line',
           'text-field': NAME,
-          'text-font': REGULAR,
+          'text-font': MEDIUM,
           'text-size': grow(13, 11, 18, 14),
         },
         paint: quietText,

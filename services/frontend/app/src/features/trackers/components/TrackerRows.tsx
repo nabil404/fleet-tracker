@@ -18,6 +18,7 @@ function OpenTracker({ tracker, onOpen }: { tracker: Tracker; onOpen: (id: strin
   const { t } = useTranslation('trackers');
   return (
     <OpenButton
+      className="data ui-label"
       aria-label={t('open', { number: tracker.number })}
       onClick={() => onOpen(tracker.id)}
     >
@@ -29,7 +30,7 @@ function OpenTracker({ tracker, onOpen }: { tracker: Tracker; onOpen: (id: strin
 function VehicleName({ tracker: { vehicle } }: { tracker: Tracker }) {
   const { t } = useTranslation('trackers');
   return vehicle ? (
-    <span className="truncate">{vehicle.name}</span>
+    <span className="data truncate">{vehicle.name}</span>
   ) : (
     <span className="text-muted-foreground">{t('notLinked')}</span>
   );

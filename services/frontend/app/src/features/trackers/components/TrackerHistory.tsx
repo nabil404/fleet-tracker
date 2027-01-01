@@ -16,7 +16,7 @@ export function TrackerHistory({ id }: { id: string }) {
         }
       : {
           key: event.from,
-          title: event.vehicle.name,
+          title: <span className="data">{event.vehicle.name}</span>,
           end: periodText(event.from, event.until),
         };
   return <HistoryList query={historyQuery(id)} empty={t('history.empty')} line={line} />;

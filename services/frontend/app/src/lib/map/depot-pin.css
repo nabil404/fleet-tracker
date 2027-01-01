@@ -46,6 +46,7 @@
   left: 100%;
   margin-left: 2px;
   color: var(--foreground);
+  font-family: var(--font-condensed);
   white-space: nowrap;
   text-shadow:
     0 0 2px var(--map-ground),

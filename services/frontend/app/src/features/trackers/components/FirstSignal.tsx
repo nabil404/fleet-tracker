@@ -87,9 +87,13 @@ function Received({ signal }: { signal: NonNullable<Tracker['lastSignal']> }) {
       facts={[
         {
           name: t('signal.location'),
-          value: location
-            ? `${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`
-            : t('signal.noLocation'),
+          value: location ? (
+            <span className="data">
+              {`${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`}
+            </span>
+          ) : (
+            t('signal.noLocation')
+          ),
         },
         { name: t('signal.received'), value: formatAgo(new Date(at), now) },
         {
