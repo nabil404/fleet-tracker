@@ -3,7 +3,7 @@ import type { FleetVehicle, PaperKind } from '@tracker/types/vehicles';
 import { z } from 'zod';
 import i18n from '@/i18n';
 import type { resources } from '@/i18n/resources';
-import { depotChoice, personChoice, type Choice } from '@/lib/choices';
+import { depotChoice, onlyDepot, personChoice, type Choice } from '@/lib/choices';
 import { problem as sharedProblem } from '@/lib/fleet-problems';
 import { changesOf } from '@/lib/form';
 import { trackerNumber } from '@/lib/tracker-number';
@@ -69,20 +69,19 @@ export const REFUSED_FIELDS = [
 const textOf = (value: number | null | undefined) => (value == null ? '' : String(value));
 const numberOf = (value: string) => (value === '' ? null : Number(value));
 
-/** A new vehicle starts in the person's own depot, if they have one. */
-export function formOf(vehicle?: FleetVehicle, ownDepot?: Depot | null): VehicleForm {
+/** A new vehicle starts in the person's own depot, if they have just one. */
+export function formOf(vehicle?: FleetVehicle, ownDepots?: Depot[] | null): VehicleForm {
   const dates = PAPER_KINDS.map((kind) => [
     kind,
     vehicle?.papers.find((paper) => paper.kind === kind)?.expiresOn ?? '',
   ]);
   const { dayDriver, nightDriver, tracker } = vehicle ?? {};
-  const depot = vehicle ? vehicle.depot : ownDepot;
   return {
     plate: vehicle?.plate ?? '',
     type: vehicle?.type ?? '',
     model: vehicle?.model ?? '',
     capacityTonnes: textOf(vehicle?.capacityTonnes),
-    depot: depot ? depotChoice(depot) : null,
+    depot: vehicle ? vehicle.depot && depotChoice(vehicle.depot) : onlyDepot(ownDepots),
     name: vehicle?.name ?? '',
     dayDriver: dayDriver ? personChoice(dayDriver) : null,
     nightDriver: nightDriver ? personChoice(nightDriver) : null,

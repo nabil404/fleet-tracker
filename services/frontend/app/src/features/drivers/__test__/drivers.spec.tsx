@@ -91,8 +91,8 @@ it('shows a dispatcher a driver, with a call and no changes', async () => {
 
 it('lets a manager change only the drivers of their own depot', async () => {
   api.role = 'manager';
-  api.ownDepot = { id: uuid(2), name: 'Depot 2' };
-  api.drivers = [driver(1), driver(2, { depot: api.ownDepot })];
+  api.ownDepots = [depot(2)];
+  api.drivers = [driver(1), driver(2, { depot: depot(2) })];
   await open(`/drivers?driver=${uuid(101)}`);
   await screen.findByText('You can only change drivers in Depot 2.');
   expect(screen.queryByRole('link', { name: 'Edit Driver' })).toBeNull();
@@ -105,9 +105,34 @@ it('lets a manager change only the drivers of their own depot', async () => {
   await waitFor(() => expect(api.lastAsked('/vehicles')).toContain(`depotId=${uuid(2)}`));
 });
 
+it('lets a manager of two depots move a driver between them', async () => {
+  api.role = 'manager';
+  api.depots = [depot(1), depot(2), depot(3)];
+  api.ownDepots = [depot(1), depot(2)];
+  api.drivers = [driver(1), driver(3, { depot: depot(3) })];
+  await open(`/drivers?driver=${uuid(103)}`);
+  await screen.findByText('You can only change drivers in Depot 1 or Depot 2.');
+  await openRow('Open Driver 1');
+  await follow('Edit Driver');
+  // The list has a picker with the same name.
+  await screen.findByRole('textbox', { name: 'Full name' });
+  await openPicker('Depot');
+  fireEvent.click(await screen.findByRole('option', { name: 'Depot 2' }));
+  await openPicker('Depot');
+  await screen.findByRole('option', { name: 'Depot 1' });
+  expect(screen.queryByRole('option', { name: 'Depot 3' })).toBeNull();
+  await openPicker('Day vehicle');
+  await waitFor(() =>
+    expect(api.lastAsked('/vehicles')).toContain(`depotId=${uuid(1)}&depotId=${uuid(2)}`),
+  );
+  await click('Save');
+  await screen.findByText('Driver 1 saved');
+  expect(api.sent(`PATCH ${DRIVER}`)).toEqual({ depotId: uuid(2) });
+});
+
 it('shows no form for a driver of another depot', async () => {
   api.role = 'manager';
-  api.ownDepot = { id: uuid(2), name: 'Depot 2' };
+  api.ownDepots = [depot(2)];
   api.drivers = [driver(1)];
   await open(`${DRIVER}/edit`);
   await screen.findByText('You can only change drivers in Depot 2.');

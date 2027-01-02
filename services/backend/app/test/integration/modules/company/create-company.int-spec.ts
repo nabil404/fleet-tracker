@@ -57,11 +57,14 @@ it('changes nothing twice and sends no link to an owner with a password', async 
   expect(mailbox.messages).toEqual([]);
 });
 
-it('gives the new owner every depot', async () => {
+it('gives the new owner every depot, and access if they had lost it', async () => {
   const { depotId } = await seedDriver(db);
-  await addPerson(db, 'ana@example.com', { role: 'manager', depotId });
+  await addPerson(db, 'ana@example.com', { role: 'manager', depotIds: [depotId] });
+  await db.update(member).set({ suspendedAt: new Date(), removedAt: new Date() });
   await createCompany(tools, input);
-  expect(await db.select().from(member)).toMatchObject([{ role: 'owner', depotId: null }]);
+  expect(await db.select().from(member)).toMatchObject([
+    { role: 'owner', depotIds: null, suspendedAt: null, removedAt: null },
+  ]);
 });
 
 it('refuses a second owner, and changes nothing', async () => {

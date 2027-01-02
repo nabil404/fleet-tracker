@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException, type StreamableFile } from '@nestjs/common';
 import type { Driver, DriverDuty, DriverList, DriverVehicle } from '@tracker/types/drivers';
 import type { Page } from '@tracker/types/pagination';
-import { and, asc, count, desc, eq, isNull, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
 import { CodedException } from '@/common/errors/coded.exception';
 import { offsetOf, type PageRequest } from '@/common/pagination/pagination';
 import { CONFIG, type AppConfig } from '@/config/config';
@@ -35,10 +35,10 @@ export class DriversService {
 
   /** By name. `show` chooses the tab, which the counts leave out. */
   list(companyId: string, query: DriverQuery): Promise<DriverList> {
-    const { page, limit, q, depotId, show } = query;
+    const { page, limit, q, depotId: depotIds, show } = query;
     const found = and(
       inUse(companyId),
-      depotId ? eq(drivers.depotId, depotId) : undefined,
+      depotIds && inArray(drivers.depotId, depotIds),
       q ? contains(q) : undefined,
     );
     const tabs = {

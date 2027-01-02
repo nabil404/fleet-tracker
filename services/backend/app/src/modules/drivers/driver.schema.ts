@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { pageQuery, pageSchema, searchText } from '@/common/pagination/pagination';
 import { phoneNumberSchema } from '@/common/phone-number';
 import { driverAway, licenseType, shift } from '@/db/schema';
-import { depotSchema } from '../depots/depot.schema';
+import { depotIdsQuery, depotSchema } from '../depots/depot.schema';
 import { vehicleSchema } from '../vehicles/vehicle.schema';
 
 const time = z.iso.datetime();
@@ -65,7 +65,7 @@ export const driverVehiclesSchema = pageSchema(
 export const driverQuerySchema = z.object({
   ...pageQuery,
   q: searchText.optional().describe("Part of the name, the phone number or the vehicle's name."),
-  depotId: z.uuid().optional(),
+  depotId: depotIdsQuery,
   show: z
     .enum(['onDuty', 'free', 'onLeave', 'absent', 'licenseExpiring'])
     .optional()

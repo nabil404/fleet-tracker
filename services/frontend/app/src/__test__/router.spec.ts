@@ -7,6 +7,7 @@ import { createAppRouter } from '../router';
 type Visitor =
   | 'signed out'
   | 'in a company'
+  | 'an admin'
   | 'a manager'
   | 'a dispatcher'
   | 'in no company'
@@ -25,9 +26,9 @@ function serve(visitor: Visitor) {
     }
     if (visitor === 'signed out') return failed(401, 'AUTH_UNAUTHENTICATED');
     if (visitor === 'in no company') return failed(403, 'NO_ACTIVE_COMPANY');
-    const role =
-      visitor === 'a manager' ? 'manager' : visitor === 'a dispatcher' ? 'dispatcher' : 'owner';
-    return json(200, { user: ana, company: { id: 'a', name: 'A' }, role, depot: null });
+    const roles = { 'an admin': 'admin', 'a manager': 'manager', 'a dispatcher': 'dispatcher' };
+    const role = visitor === 'in a company' ? 'owner' : roles[visitor];
+    return json(200, { user: ana, company: { id: 'a', name: 'A' }, role, depots: null });
   });
 }
 
@@ -79,6 +80,7 @@ const tabs = [
   '/transit',
   '/fleet-health',
   '/reports',
+  '/users',
   '/ai-assistant',
   '/help',
   '/settings',
@@ -123,6 +125,19 @@ it.each(depotForms)('sends a manager from %s to the dashboard', async (path) => 
 
 it.each(['/reports', ...fleetForms])('opens %s for a manager', async (path) => {
   expect((await open(path, 'a manager')).split('?')[0]).toBe(path);
+});
+
+const userPages = ['/users', '/users/new', `/users/${id}/edit`];
+
+it.each([...userPages, '/users/transfer'])('opens %s only for an admin', async (path) => {
+  expect(await open(path, 'in a company')).toBe(path);
+  expect(await open(path, 'a manager')).toBe('/');
+  expect(await open(path, 'a dispatcher')).toBe('/');
+});
+
+it('opens the transfer of ownership only for the owner', async () => {
+  for (const path of userPages) expect(await open(path, 'an admin')).toBe(path);
+  expect(await open('/users/transfer', 'an admin')).toBe('/');
 });
 
 it('opens the dashboard after sign-in without a redirect', async () => {

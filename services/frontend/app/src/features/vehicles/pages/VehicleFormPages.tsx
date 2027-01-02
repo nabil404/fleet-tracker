@@ -69,12 +69,12 @@ export function EditVehiclePage() {
 function VehicleFormPage({ vehicle }: { vehicle?: VehicleDetails }) {
   const { t } = useTranslation(['vehicles', 'common']);
   const navigate = useNavigate();
-  const { ownDepot } = useAccess();
+  const { ownDepots } = useAccess();
   const create = useCreateVehicle();
   const update = useUpdateVehicle(vehicle?.id ?? '');
   const uploadFiles = useUploadFiles();
   // What the person saw when the form opened, or saved since. The query can bring newer values.
-  const [before, setBefore] = useState(() => formOf(vehicle, ownDepot));
+  const [before, setBefore] = useState(() => formOf(vehicle, ownDepots));
   const form = useForm({ resolver: zodResolver(vehicleForm), defaultValues: before });
   const { errors, isDirty, isSubmitting } = form.formState;
   const discardCheck = useDiscardCheck(
@@ -128,7 +128,7 @@ function VehicleFormPage({ vehicle }: { vehicle?: VehicleDetails }) {
     });
   });
 
-  const fields = { form, vehicle, ownDepot };
+  const fields = { form, vehicle, ownDepots };
   return (
     <div className="flex flex-col wide:gap-3">
       <FormBar

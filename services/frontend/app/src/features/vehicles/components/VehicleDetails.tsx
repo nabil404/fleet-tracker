@@ -120,7 +120,7 @@ function DriverToday({ vehicle, mayChange }: { vehicle: FleetVehicle; mayChange:
   const { t } = useTranslation(['vehicles', 'common']);
   const { id, name, dayDriver, nightDriver, maintenance } = vehicle;
   const update = useUpdateVehicle(id);
-  const { ownDepot } = useAccess();
+  const { ownDepots } = useAccess();
   const toCall = dayDriver ?? nightDriver;
 
   const setDriver = (driver: Choice | null) =>
@@ -150,7 +150,7 @@ function DriverToday({ vehicle, mayChange }: { vehicle: FleetVehicle; mayChange:
           also={nightDriver ? [personChoice(nightDriver)] : []}
           disabled={!!maintenance || update.isPending}
           hint={maintenance && t('details.inMaintenance')}
-          query={driversFor(id, ownDepot?.id)}
+          query={driversFor(id, ownDepots)}
           onPick={setDriver}
         />
       )}

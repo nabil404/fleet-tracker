@@ -18,8 +18,14 @@ export type ErrorCode =
   | 'NO_ACTIVE_COMPANY'
   /** The person's role in the company does not allow this. */
   | 'ROLE_NOT_ALLOWED'
-  /** The person may only change their own depot, and this belongs to another one or to none. */
+  /** The person may only change their own depots, and this belongs to another one or to none. */
   | 'DEPOT_NOT_ALLOWED'
+  /** Only the owner may add, change, suspend or remove a fleet admin, and nobody the owner. */
+  | 'OWNER_ONLY'
+  /** Nobody may change their own role or depots, or suspend or remove themselves. */
+  | 'OWN_ACCESS_LOCKED'
+  /** Someone in the company, or with an invitation to it, has this email. Has `userName` in `params`. */
+  | 'USER_EMAIL_TAKEN'
   /** An invitation that is wrong, used, cancelled or out of date. */
   | 'INVITATION_NOT_VALID'
   /** The invited email has an account, so its owner must sign in to accept. */
@@ -42,7 +48,7 @@ export type ErrorCode =
    * `memberCount` in `params`. The last one includes open invitations.
    */
   | 'DEPOT_IN_USE'
-  /** The depot of a removed vehicle or driver was removed too. Has `depotName` in `params`. */
+  /** The depot of a removed vehicle, driver or user was removed too. Has `depotName` in `params`. */
   | 'DEPOT_REMOVED'
   /** The vehicle has another driver on this shift. Has `driverName` in `params`. */
   | 'VEHICLE_HAS_DRIVER'

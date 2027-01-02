@@ -27,7 +27,10 @@ beforeEach(async () => {
   const { body } = await owner.post('/depots', depotBody({ name: 'Port' }));
   port = new Fleet(owner, body.id as string);
   const { depotId } = north;
-  manager = await signedIn(db, app, 'manager@example.com', { role: 'manager', depotId });
+  manager = await signedIn(db, app, 'manager@example.com', {
+    role: 'manager',
+    depotIds: [depotId],
+  });
 });
 afterAll(async () => {
   await app.close();
@@ -196,4 +199,57 @@ it('leaves a manager without a depot free to change and move everything', async 
   const { id: dayDriverId } = await north.addDriver();
   const change = { depotId: north.depotId, dayDriverId };
   expect((await everywhere.patch(`/vehicles/${id}`, change)).status).toBe(200);
+});
+
+describe('a manager of two depots', () => {
+  let both: Browser;
+  let hill: Fleet;
+  beforeEach(async () => {
+    const depotIds = [north.depotId, port.depotId];
+    both = await signedIn(db, app, 'both@example.com', { role: 'manager', depotIds });
+    const { body } = await owner.post('/depots', depotBody({ name: 'Hill' }));
+    hill = new Fleet(owner, body.id as string);
+  });
+
+  it('changes records in both, moves them, and links across', async () => {
+    const { id: truck } = await north.addVehicle();
+    const { id: driver } = await port.addDriver();
+    const trackerId = await seedTracker(db, { uniqueId: 'free-1' });
+    const answers = [
+      await both.patch(`/vehicles/${truck}`, { dayDriverId: driver }),
+      await both.patch(`/vehicles/${truck}`, { depotId: port.depotId }),
+      await both.patch(`/drivers/${driver}`, { depotId: north.depotId }),
+      await both.put(`/trackers/${trackerId}/vehicle`, { vehicleId: truck }),
+      await both.post('/vehicles', port.vehicleBody()),
+    ];
+    expect(codes(answers)).toEqual(answers.map(() => undefined));
+    expect(await vehicle(truck)).toMatchObject({
+      depot: { id: port.depotId },
+      dayDriver: { id: driver },
+      tracker: { id: trackerId },
+    });
+  });
+
+  it('is refused in a third one', async () => {
+    const { id: truck } = await hill.addVehicle();
+    const { id: own } = await north.addVehicle();
+    expectRefused([
+      await both.patch(`/vehicles/${truck}`, { model: 'New' }),
+      await both.patch(`/vehicles/${own}`, { depotId: hill.depotId }),
+      await both.post('/drivers', hill.driverBody()),
+      await both.patch(`/drivers/${(await north.addDriver()).id}`, { dayVehicleId: truck }),
+    ]);
+  });
+
+  it('lists the vehicles and drivers of both, as the forms ask for them', async () => {
+    for (const fleet of [north, port, hill]) {
+      await fleet.addVehicle();
+      await fleet.addDriver();
+    }
+    const query = `?depotId=${north.depotId}&depotId=${port.depotId}`;
+    expect((await both.get(`/vehicles${query}`)).body.pagination.total).toBe(2);
+    expect((await both.get(`/drivers${query}`)).body.counts.all).toBe(2);
+    expect((await both.get(`/drivers?depotId=${hill.depotId}`)).body.counts.all).toBe(1);
+    expect((await both.get('/drivers?depotId=north')).status).toBe(400);
+  });
 });

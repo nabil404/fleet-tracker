@@ -6,7 +6,7 @@ import { lastPage } from '@/lib/last-page';
 import { pageNumbers } from '@/lib/page-numbers';
 
 /** What a list holds, for the words beside its pages. */
-export type Things = 'trackers' | 'vehicles' | 'drivers' | 'depots';
+export type Things = 'trackers' | 'vehicles' | 'drivers' | 'depots' | 'users';
 
 const stepClass = 'px-1 @max-[561px]/pages:size-11';
 

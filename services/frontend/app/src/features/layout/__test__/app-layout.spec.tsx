@@ -43,7 +43,7 @@ beforeEach(() => {
       user: { id: 'u', name: 'Ana Silva', email: 'ana@example.com' },
       company: { id: 'a', name: 'Acme' },
       role: 'admin',
-      depot: null,
+      depots: null,
     });
   });
 });

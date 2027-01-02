@@ -1,6 +1,6 @@
 # Frontend
 
-React app with the MapLibre live map, and the vehicles, drivers, trackers and depots, built with Vite. The code is in `app/`.
+React app with the MapLibre live map, and the vehicles, drivers, trackers, depots and users, built with Vite. The code is in `app/`.
 
 ## Folder structure
 
@@ -12,7 +12,7 @@ app/src/
 │   ├── ui/              # shadcn/ui components, restyled to the design. No data fetching, no app state
 │   ├── list/            # parts of a list page: toolbar, tabs, table rows, cards, pager, details, history
 │   ├── form/            # parts of a form page: bar, fields, SearchPicker, file button, popup that asks
-│   └── logo.tsx, panel.tsx, status-label.tsx, driver-photo.tsx
+│   └── logo.tsx, panel.tsx, status-label.tsx, driver-photo.tsx, initials.tsx
 ├── features/            # one folder for each domain
 │   ├── auth/            # sign-in, password and invitation screens
 │   ├── depots/          # Depots tab: the list with a map, Add and Edit
@@ -20,6 +20,7 @@ app/src/
 │   ├── fleet/           # Dashboard tab with the map, and the realtime connection
 │   ├── layout/          # side menu and page header around every tab. tabs.ts lists the tabs
 │   ├── trackers/        # Trackers tab: the list, details, Add Tracker and Edit
+│   ├── users/           # Users tab, for admins: the list, details, Invite, Edit and Transfer Ownership
 │   └── vehicles/        # Vehicles tab: the list, details, Add and Edit
 ├── hooks/               # hooks that several features use
 ├── routes/              # one file for each address
@@ -36,7 +37,7 @@ app/src/
 │   ├── api-error.ts     # ApiError, with the error's code and params
 │   ├── toast.ts         # messages at the bottom of the screen
 │   ├── fleet-cache.ts   # query keys, and refreshFleet after a change
-│   ├── fleet-problems.ts # text for the errors of trackers, vehicles, drivers and depots
+│   ├── fleet-problems.ts # text for the errors of trackers, vehicles, drivers, depots and users
 │   ├── choices.ts       # what a SearchPicker offers
 │   ├── expiry.ts        # text and colour for the dates of papers and licenses
 │   ├── files.ts         # uploads: which files, and their request body
@@ -94,13 +95,14 @@ pnpm --filter frontend exec vitest run src/features/fleet/lib/__test__/vehicle-s
 - Vite also passes `/api/v1`. Never widen it to `/api`. `/api/docs` has no login, and the Cloudflare tunnel would make it public.
 - To serve the map from another address, change `APP_URL` and `WEB_ORIGINS` in the root `.env` and `allowedHosts` in `app/vite.config.ts`.
 - Choose the text for an error from its `code` in `features/auth/lib/problems.ts`, which returns a key under `problems` in `auth.json`. Never show the API's `message`. The origin check and the rate limit have no code of ours and arrive as `HTTP_<status>`.
-- Never put a tracker number in this app's addresses. Whoever has it can send positions. The address has the tracker's `id`. On Trackers and Drivers the search text stays in `ListLayout`, because people paste tracker and phone numbers into it. Only Vehicles and Depots have it in the address, as `q`, with `useAddressSearch`.
-- The errors of trackers, vehicles, drivers, depots and files have their text in `lib/fleet-problems.ts` and `common.json`. After a failed save, `showRefusal` puts it under the field it is about.
-- Make every change to the fleet with `useFleetChange` or `useRemoval`. They refresh trackers, vehicles, drivers and depots together, because one change shows on several pages.
+- Never put a tracker number in this app's addresses. Whoever has it can send positions. The address has the tracker's `id`. On Trackers, Drivers and Users the search text stays in `ListLayout`, because people paste tracker numbers, phone numbers and emails into it. Only Vehicles and Depots have it in the address, as `q`, with `useAddressSearch`.
+- The errors of trackers, vehicles, drivers, depots, users and files have their text in `lib/fleet-problems.ts` and `common.json`. After a failed save, `showRefusal` puts it under the field it is about.
+- Make every change to the fleet with `useFleetChange` or `useRemoval`. They refresh trackers, vehicles, drivers, depots and users together, because one change shows on several pages. For a change that is not a removal but offers Undo, use `useUndoable`.
 - An edit sends only the fields that changed (`changesOf`), so it does not undo what someone else changed in the meantime.
 - A form uploads its files after it saves the record. When an upload fails, the record stays saved and Edit is open, so say which file failed.
 - `Button` is `type="button"` unless you say `type="submit"`.
-- `useAccess` says what the person may change. `mayEdit(area)` goes by the role. `lockedTo(depotId)` gives the name of their own depot when something is in another one, for the sentence that stands in place of the buttons. Use `useTrackerLock` for a tracker, and `DepotField` for the depot in a form.
+- `useAccess` says what the person may change. `mayEdit(area)` goes by the role. `ownDepots` is the list they may change, or null for every depot. `lockedTo(depotId)` names those depots when something is in another one, for the sentence that stands in place of the buttons. Use `useTrackerLock` for a tracker, and `DepotField` for the depot in a form.
+- On the Users page, `rightsOver(me, user)` says what the admin may do with a person. After a change to the signed-in person's own name or role, call `useRefreshMe`, or the header and the menu keep the old one.
 - A dispatcher gets no whole tracker number, so show it with `trackerNumber` from `lib/tracker-number.ts`.
 - Never put an email address in a URL. The screens pass it on through `features/auth/lib/tab-memory.ts`.
 - Pass a `redirect` from the address bar through `safeRedirect`. In `validateSearch`, set a refused value to `undefined`: the router puts back the raw value for a key you leave out.

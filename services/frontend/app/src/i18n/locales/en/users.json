@@ -1,0 +1,179 @@
+{
+  "title": "Users",
+  "add": "Invite User",
+  "edit": "Edit User",
+  "editTitle": "Edit {{name}}",
+  "search": "Search name or email",
+  "open": "Open {{name}}",
+  "noMatch": "No users match.",
+  "empty": "No users yet.",
+  "tabs": {
+    "all": "All",
+    "active": "Active",
+    "invited": "Invited",
+    "suspended": "Suspended"
+  },
+  "columns": {
+    "user": "User",
+    "email": "Email",
+    "role": "Role",
+    "depot": "Depot",
+    "status": "Status",
+    "lastActive": "Last Active"
+  },
+  "status": {
+    "active": "Active",
+    "invited": "Invited",
+    "inviteExpired": "Invite Expired",
+    "suspended": "Suspended"
+  },
+  "allRoles": "All Roles",
+  "depotAndMore": "{{depot}} +{{count}}",
+  "never": "Never",
+  "notAvailable": "Not available",
+  "locked": {
+    "owner": "This is the Owner. Nobody else can change, suspend or remove them.",
+    "admin": "Only the Owner can change a Fleet Admin."
+  },
+  "details": {
+    "label": "User details",
+    "access": "Access",
+    "email": "Work email",
+    "phone": "Phone",
+    "depot": "Depot",
+    "depots": "Depots",
+    "invitedBy": "Invited by",
+    "link": "Invite link",
+    "waiting": "Waiting for reply",
+    "expired": "Expired",
+    "lastActive": "Last active",
+    "twoStep": "Two-step code",
+    "on": "On",
+    "off": "Off",
+    "joined": "Joined",
+    "resend": "Resend Invite",
+    "transfer": "Transfer Ownership",
+    "needsHeir": "To transfer ownership, add another Fleet Admin first.",
+    "reset": "Send Password Reset",
+    "restore": "Restore Access"
+  },
+  "areas": {
+    "fleet": "Vehicles, Drivers and Trackers",
+    "depots": "Depots",
+    "reports": "Reports",
+    "users": "Users",
+    "admins": "Fleet Admins"
+  },
+  "levels": {
+    "edit": "Can Edit",
+    "view": "View Only",
+    "none": "No Access"
+  },
+  "form": {
+    "details": "Details",
+    "detailsIntro": "The invite link goes to their work email",
+    "name": "Full name",
+    "email": "Work email",
+    "emailLocked": "It is used to sign in, so it cannot change",
+    "phone": "Phone (optional)",
+    "roleAndDepot": "Role and Depot",
+    "role": "Role",
+    "chooseRole": "Choose Role",
+    "ownerRole": "Transfer ownership before changing your role",
+    "adminRole": "Only the Owner can change your role",
+    "ownerAdds": "Only the Owner can add a Fleet Admin",
+    "access": "What This Role Can Do",
+    "noRole": "Choose a role to see its access.",
+    "send": "Send Invite"
+  },
+  "about": {
+    "admin": "Everything, including depots and users",
+    "manager": "Everything except changing depots and users",
+    "dispatcher": "Views the fleet"
+  },
+  "depots": {
+    "label": "Depots",
+    "choose": "Choose Depot",
+    "add": "Add Another Depot",
+    "remove": "Remove {{depot}}",
+    "admin": "Admins can change every depot",
+    "all": "Can make changes in every depot",
+    "some_one": "Changes only in this depot, can view the rest",
+    "some_other": "Changes only in these depots, can view the rest"
+  },
+  "problems": {
+    "name": "Enter the full name",
+    "email": "Enter a work email",
+    "role": "Choose a role",
+    "depots": "Choose a depot",
+    "newOwner": "Choose the new Owner",
+    "password": "Enter your password",
+    "depotRemoved": "{{depot}} was removed. Choose another depot, then send the invite again."
+  },
+  "discard": {
+    "new": "This invite has not been sent yet.",
+    "edit": "Your changes to {{name}} have not been saved.",
+    "transfer": "Ownership has not been transferred yet."
+  },
+  "mail": "All admins get an email.",
+  "makeAdmin": {
+    "title": "Make {{name}} a Fleet Admin?",
+    "inviteTitle": "Invite {{name}} as a Fleet Admin?",
+    "text": "They will be able to change every depot, and every user except other admins. All admins get an email.",
+    "yes": "Make Fleet Admin",
+    "no": "Go Back"
+  },
+  "loseAdmin": {
+    "title": "Remove admin access for {{name}}?",
+    "text": "Their role will change to {{role}}. All admins get an email.",
+    "yes": "Change Role",
+    "no": "Go Back"
+  },
+  "suspend": {
+    "button": "Suspend User",
+    "title": "Suspend {{name}}?",
+    "text": "They will be signed out on every device until you restore access."
+  },
+  "remove": {
+    "button": "Remove User",
+    "title": "Remove {{name}}?",
+    "text": "They will be signed out and lose access. Their past work is kept."
+  },
+  "cancel": {
+    "button": "Cancel Invite",
+    "title": "Cancel invite?",
+    "text": "The link sent to {{name}} will stop working.",
+    "no": "Keep Invite"
+  },
+  "transfer": {
+    "title": "Transfer Ownership",
+    "newOwner": "New Owner",
+    "intro": "Only active Fleet Admins are listed",
+    "admin": "Fleet Admin",
+    "choose": "Choose Admin",
+    "password": "Your password",
+    "submit": "Transfer",
+    "changes": "What Changes",
+    "them": "Can add, remove, suspend and change Fleet Admins",
+    "you": "You",
+    "youText": "Stay a Fleet Admin, but can no longer change other admins",
+    "undo": "To Undo This",
+    "undoText": "{{name}} has to transfer it back to you",
+    "undoTextNobody": "The new Owner has to transfer it back to you",
+    "askTitle": "Make {{name}} the Owner?",
+    "askText": "You will stay a Fleet Admin, but only {{name}} can give ownership back. All admins get an email.",
+    "no": "Go Back"
+  },
+  "done": {
+    "invited": "Invite sent to {{name}}",
+    "saved": "{{name}} saved",
+    "reset": "Password reset sent to {{name}}",
+    "suspended": "{{name}} suspended",
+    "canSignIn": "{{name}} can sign in again",
+    "removed": "{{name}} removed",
+    "canceled": "Invite to {{name}} canceled",
+    "restored": "{{name}} is back",
+    "inviteRestored": "The invite to {{name}} works again",
+    "owner": "{{name}} is now the Owner"
+  }
+}

@@ -110,7 +110,11 @@ export const member = pgTable(
       .references(() => user.id, { onDelete: 'cascade' }),
     role: text('role').default('member').notNull(),
     createdAt: timestamp('created_at').notNull(),
-    depotId: text('depot_id'),
+    depotIds: text('depot_ids').array(),
+    phoneNumber: text('phone_number'),
+    suspendedAt: timestamp('suspended_at'),
+    removedAt: timestamp('removed_at'),
+    lastActiveAt: timestamp('last_active_at'),
   },
   (table) => [
     index('member_organizationId_idx').on(table.organizationId),
@@ -133,7 +137,9 @@ export const invitation = pgTable(
     inviterId: text('inviter_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
-    depotId: text('depot_id'),
+    depotIds: text('depot_ids').array(),
+    phoneNumber: text('phone_number'),
+    name: text('name').notNull(),
   },
   (table) => [
     index('invitation_organizationId_idx').on(table.organizationId),

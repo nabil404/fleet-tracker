@@ -4,7 +4,7 @@ import { AuthLayout } from '../components/AuthLayout';
 import { useSignOut } from '../queries';
 import { SIGN_IN_STOPS } from '../lib/stops';
 
-/** For a person who was removed from their company. The design has no screen for this. */
+/** For a person who was suspended, or removed from their company. The design has no screen for this. */
 export function NoCompanyPage() {
   const { t } = useTranslation('auth');
   const signOut = useSignOut();

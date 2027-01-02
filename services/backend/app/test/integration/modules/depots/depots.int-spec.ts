@@ -1,13 +1,11 @@
 import type { INestApplication } from '@nestjs/common';
 import type { DepotDetails } from '@tracker/types/depots';
 import type { Page } from '@tracker/types/pagination';
-import { invitation } from '@/db/schema';
-import { inviteTeammate } from '@/modules/company/invite-teammate';
-import { setRole } from '@/modules/company/set-role';
+import { eq } from 'drizzle-orm';
+import { invitation, member } from '@/db/schema';
 import { testConfig } from '@test/utils/config';
-import { COMPANY, COMPANY_B, resetDb, testDb } from '@test/utils/database';
+import { COMPANY_B, resetDb, testDb } from '@test/utils/database';
 import { depotBody, Fleet, UNKNOWN_ID } from '@test/utils/fleet';
-import { Mailbox } from '@test/utils/mailbox';
 import { addPerson, Browser, signedIn as signIn, type Person } from '@test/utils/people';
 import { startApi } from '@test/utils/start-api';
 
@@ -164,17 +162,21 @@ describe('removing and Undo', () => {
   });
 
   it('refuses while a person or an open invitation has it', async () => {
-    const { id: depotId, name } = await add();
-    await addPerson(db, 'north@example.com', { role: 'dispatcher', depotId });
-    const tools = { db, mailer: new Mailbox(), settings: testConfig.auth };
-    const invited = { slug: COMPANY, role: 'manager', depot: name } as const;
-    await inviteTeammate(tools, { ...invited, email: 'new@example.com' });
+    const { id: depotId } = await add();
+    const { id: other } = await add({ name: 'Port' });
+    const depotIds = [other, depotId];
+    await addPerson(db, 'north@example.com', { role: 'dispatcher', depotIds });
+    const person = { email: 'new@example.com', name: 'New', role: 'manager', depotIds };
+    expect((await owner.post('/users', person)).status).toBe(201);
     const used = (memberCount: number) =>
       conflict('DEPOT_IN_USE', { vehicleCount: 0, driverCount: 0, memberCount });
     expect(await owner.delete(`/depots/${depotId}`)).toMatchObject(used(2));
     await db.update(invitation).set({ expiresAt: new Date(Date.now() - 1000) });
     expect(await owner.delete(`/depots/${depotId}`)).toMatchObject(used(1));
-    await setRole(db, { slug: COMPANY, email: 'north@example.com', role: 'dispatcher' });
+    // A suspended person can return, but a removed one has no claim on the depot.
+    await db.update(member).set({ suspendedAt: new Date() }).where(eq(member.role, 'dispatcher'));
+    expect(await owner.delete(`/depots/${depotId}`)).toMatchObject(used(1));
+    await db.update(member).set({ removedAt: new Date() }).where(eq(member.role, 'dispatcher'));
     expect((await owner.delete(`/depots/${depotId}`)).status).toBe(204);
   });
 

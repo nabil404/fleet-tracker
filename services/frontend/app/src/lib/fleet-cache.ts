@@ -6,6 +6,7 @@ export const TRACKERS = 'trackers';
 export const VEHICLES = 'vehicles';
 export const DRIVERS = 'drivers';
 export const DEPOTS = 'depots';
+export const USERS = 'users';
 
 /** Rows in one page of a list. */
 export const LIST_SIZE = 10;
@@ -18,7 +19,7 @@ export const retry = (failures: number, error: Error): boolean =>
 
 /** One change shows on several pages. A new driver on a vehicle also changes the drivers. */
 export function refreshFleet(queryClient: QueryClient): void {
-  for (const key of [TRACKERS, VEHICLES, DRIVERS, DEPOTS]) {
+  for (const key of [TRACKERS, VEHICLES, DRIVERS, DEPOTS, USERS]) {
     void queryClient.invalidateQueries({ queryKey: [key] });
   }
 }

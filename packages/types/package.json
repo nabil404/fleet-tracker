@@ -13,6 +13,7 @@
     "./password": { "types": "./password.d.ts", "default": "./password.js" },
     "./realtime": { "types": "./realtime.d.ts" },
     "./trackers": { "types": "./trackers.d.ts" },
+    "./users": { "types": "./users.d.ts" },
     "./vehicles": { "types": "./vehicles.d.ts" }
   }
 }

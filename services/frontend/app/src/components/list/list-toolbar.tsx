@@ -99,7 +99,7 @@ export function AddButton({
   to,
   label,
 }: {
-  to: '/trackers/new' | '/vehicles/new' | '/drivers/new' | '/depots/new';
+  to: '/trackers/new' | '/vehicles/new' | '/drivers/new' | '/depots/new' | '/users/new';
   label: string;
 }) {
   return (

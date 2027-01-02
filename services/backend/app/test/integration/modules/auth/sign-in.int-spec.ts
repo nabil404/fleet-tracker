@@ -41,18 +41,23 @@ describe('GET /api/v1/me', () => {
       user: { id, name: `Name of ${EMAIL}`, email: EMAIL },
       company: { id: COMPANY, name: `Name of ${COMPANY}` },
       role: 'dispatcher',
-      depot: null,
+      depots: null,
     });
   });
 
-  it('names the only depot the person may change', async () => {
-    const depotId = (await seedDriver(db, { name: 'Karim' })).depotId;
-    await addPerson(db, EMAIL, { role: 'manager', depotId });
+  it('names the only depots the person may change', async () => {
+    const { depotId: second } = await seedDriver(db, { name: 'Rahim' });
+    const { depotId: first } = await seedDriver(db, { name: 'Karim' });
+    await seedDriver(db, { name: 'Salma' });
+    await addPerson(db, EMAIL, { role: 'manager', depotIds: [second, first] });
     const browser = new Browser(app);
     await browser.signIn(EMAIL);
     expect((await browser.get('/me')).body).toMatchObject({
       role: 'manager',
-      depot: { id: depotId, name: 'Depot of Karim' },
+      depots: [
+        { id: first, name: 'Depot of Karim' },
+        { id: second, name: 'Depot of Rahim' },
+      ],
     });
   });
 
@@ -65,6 +70,20 @@ describe('GET /api/v1/me', () => {
     expect(status).toBe(403);
     expect(body.error.code).toBe('NO_ACTIVE_COMPANY');
   });
+
+  it.each(['suspendedAt', 'removedAt'])(
+    'opens another company for a person with %s in the first one',
+    async (left) => {
+      const userId = await addPerson(db, EMAIL, { companyId: null });
+      const createdAt = new Date('2026-01-01');
+      await addMember(db, userId, COMPANY, 'dispatcher', { createdAt });
+      await db.update(member).set({ [left]: new Date() });
+      await addMember(db, userId, COMPANY_B, 'dispatcher');
+      const browser = new Browser(app);
+      await browser.signIn(EMAIL);
+      expect((await browser.get('/me')).body.company.id).toBe(COMPANY_B);
+    },
+  );
 
   it('opens the company a person joined first', async () => {
     const userId = await addPerson(db, EMAIL, { companyId: null });
@@ -163,6 +182,8 @@ describe('sign-in', () => {
     '/organization/update-member-role',
     '/organization/remove-member',
     '/organization/leave',
+    '/organization/update',
+    '/organization/set-active',
   ])('keeps %s closed', async (path) => {
     await addPerson(db, EMAIL);
     const browser = new Browser(app);
@@ -178,15 +199,20 @@ describe('sign-in', () => {
   });
 });
 
-it.each(['list-members', 'list-invitations', 'get-full-organization', 'get-active-member-role'])(
-  'shows nobody the other people through %s',
-  async (path) => {
-    await addPerson(db, EMAIL);
-    const browser = new Browser(app);
-    await browser.signIn(EMAIL);
-    expect((await browser.get(`/auth/organization/${path}`)).status).toBe(404);
-  },
-);
+it.each([
+  'list',
+  'list-members',
+  'list-invitations',
+  'get-organization',
+  'get-full-organization',
+  'get-active-member',
+  'get-active-member-role',
+])('shows nobody the other people through %s', async (path) => {
+  await addPerson(db, EMAIL);
+  const browser = new Browser(app);
+  await browser.signIn(EMAIL);
+  expect((await browser.get(`/auth/organization/${path}`)).status).toBe(404);
+});
 
 describe('lockout', () => {
   const wrong = (email = EMAIL) => new Browser(app).signIn(email, 'wrong-password-1!');

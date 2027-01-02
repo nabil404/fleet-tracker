@@ -11,7 +11,7 @@ import type {
 import { z } from 'zod';
 import { flag, pageQuery, pageSchema, searchText } from '@/common/pagination/pagination';
 import { paperKind, vehicleType } from '@/db/schema';
-import { depotSchema } from '../depots/depot.schema';
+import { depotIdsQuery, depotSchema } from '../depots/depot.schema';
 import { expiryStatusSchema, photoUrlSchema, shiftSchema } from '../drivers/driver.schema';
 import { VEHICLE_STATUSES } from './vehicle-status';
 import { vehicleSchema } from './vehicle.schema';
@@ -105,7 +105,7 @@ export const vehicleQuerySchema = z.object({
   q: searchText.optional().describe("Part of the name, the plate or a driver's name."),
   hasTracker: flag.optional().describe('Whether a tracker is on the vehicle now.'),
   type: typeSchema.optional(),
-  depotId: z.uuid().optional(),
+  depotId: depotIdsQuery,
   show: z
     .enum(TABS)
     .optional()

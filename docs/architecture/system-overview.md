@@ -41,16 +41,17 @@ People join by invitation, sign in, and see only their own company. The rules ar
 A request passes three checks:
 
 1. `SessionGuard` runs on every REST route and refuses a request without a session. A public route says so with `@AllowAnonymous()`.
-2. `CompanyGuard` reads the company from the session and checks that the person is still a member. The request never names the company.
+2. `CompanyGuard` reads the company from the session and checks that the person is still a member, and not suspended. The request never names the company.
 3. `withCompany()` sets the company for one database transaction. Row-level security then hides every other company's rows, even when a query forgets to filter.
 
 | Route | Work |
 | --- | --- |
 | `/api/v1/auth/*` | Better Auth: sign-in, sign-out, password reset and two-step sign-in |
-| `GET /api/v1/me` | The person, their company, their role, and the depot if they may change only one |
+| `GET /api/v1/me` | The person, their company, their role, and their depots if they may not change every one |
 | `POST /api/v1/session/activity` | Keeps an idle session open |
 | `GET /api/v1/invitations/:token` | What an invitation offers |
 | `POST /api/v1/invitations/:token/accept` | Joins the company, and creates the account if needed |
+| `/api/v1/users` | For fleet admins: members and open invitations as one list. Invites, changes, suspends and removes them, and transfers the ownership |
 
 The API sends mail through `SMTP_URL`. In development, Mailpit catches it.
 
@@ -72,7 +73,7 @@ The routes are in the [OpenAPI description](../contracts/openapi.json). Who may 
 
 - **Expiry:** a paper or license is expiring from 30 days before its date. `BUSINESS_TIME_ZONE` decides when a day starts.
 - **Removing** a vehicle or driver keeps the row, frees who and what was on it, and can be undone.
-- **Removing a depot** is refused while vehicles or drivers belong to it, and can be undone. A removed vehicle or driver cannot be restored while its depot is removed.
+- **Removing a depot** is refused while vehicles or drivers belong to it or a person is set to it, and can be undone. A removed vehicle or driver cannot be restored while its depot is removed.
 
 Photos and scans go through the API to a storage service with an S3 API. The reasons are in [ADR-004](adrs/ADR-004-s3-api-for-files.md).
 
@@ -131,7 +132,7 @@ The login tables have no policy, because they are read before the company is kno
 | Table | Contents |
 | --- | --- |
 | `user`, `account`, `session`, `verification`, `two_factor` | People, password hashes, sessions, reset links and two-step secrets |
-| `organization`, `member`, `invitation` | Companies, who belongs to them with which role and depot, and invitations |
+| `organization`, `member`, `invitation` | Companies, who belongs to them with which role and depots, and invitations. A removed member keeps the row, with `removed_at`, and a suspended one has `suspended_at`. |
 | `password_history` | The last passwords of each person, as hashes |
 | `sign_in_attempts` | Wrong passwords, counted for each email |
 

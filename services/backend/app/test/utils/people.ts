@@ -12,7 +12,7 @@ import { COMPANY } from './database';
 export const PASSWORD = 'first-password-1!';
 
 /** `companyId: null` is someone in no company. A company can have one owner. */
-export type Person = { companyId?: string | null; role?: CompanyRole; depotId?: string | null };
+export type Person = { companyId?: string | null; role?: CompanyRole; depotIds?: string[] | null };
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
@@ -20,7 +20,7 @@ type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 export async function addPerson(
   db: Database,
   email: string,
-  { companyId = COMPANY, role = 'owner', depotId = null }: Person = {},
+  { companyId = COMPANY, role = 'owner', depotIds = null }: Person = {},
 ): Promise<string> {
   const userId = randomUUID();
   await db
@@ -34,7 +34,7 @@ export async function addPerson(
     password: await hashPassword(PASSWORD),
   });
   await rememberPassword(db, userId);
-  if (companyId) await addMember(db, userId, companyId, role, { depotId });
+  if (companyId) await addMember(db, userId, companyId, role, { depotIds });
   return userId;
 }
 
@@ -43,14 +43,17 @@ export async function addMember(
   userId: string,
   companyId: string,
   role: CompanyRole = 'owner',
-  { depotId = null, createdAt = new Date() }: { depotId?: string | null; createdAt?: Date } = {},
+  {
+    depotIds = null,
+    createdAt = new Date(),
+  }: { depotIds?: string[] | null; createdAt?: Date } = {},
 ): Promise<void> {
   await db.insert(member).values({
     id: randomUUID(),
     userId,
     organizationId: companyId,
     role,
-    depotId,
+    depotIds,
     createdAt,
   });
 }

@@ -24,7 +24,7 @@ export function setUpAccountEmail(url: string): MailContent {
   });
 }
 
-const ROLE_NAMES: Record<InvitedRole, string> = {
+export const ROLE_NAMES: Record<InvitedRole, string> = {
   admin: 'Fleet Admin',
   manager: 'Transportation Manager',
   dispatcher: 'Dispatcher',
@@ -44,6 +44,21 @@ export function invitationEmail(invite: {
     button: 'Accept Invite',
     url: invite.url,
     footer: 'The link works once, for 7 days. If you did not expect this, ignore this email.',
+  });
+}
+
+/** Tells the admins that one of them came, went or changed. */
+export function adminsChangedEmail(change: {
+  companyName: string;
+  notice: string;
+  url: string;
+}): MailContent {
+  return render({
+    subject: `The Fleet Admins of ${change.companyName} changed`,
+    lines: [change.notice],
+    button: 'Open Users',
+    url: change.url,
+    footer: 'Every Fleet Admin gets this email. If you did not expect this, ask the Owner.',
   });
 }
 

@@ -36,6 +36,10 @@ export function formatAgo(date: Date, now: Date): string {
   return formatDate(date, now);
 }
 
+/** Such as North, Port or Hill. */
+export const orList = (names: string[]): string =>
+  new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(names);
+
 /** GPS numbers, such as 23.7544, 90.4326. Four decimals are about ten metres. */
 export const formatPlace = ({
   latitude,

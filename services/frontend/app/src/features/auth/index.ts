@@ -10,7 +10,7 @@ export { SessionTimedOutPage } from './pages/SessionTimedOutPage';
 export { SignInPage } from './pages/SignInPage';
 export { TwoStepPage } from './pages/TwoStepPage';
 export { guestsOnly, requireAccess, withRedirect } from './lib/guards';
-export { getInvitation, getSession, meQuery, useSignOut } from './queries';
+export { getInvitation, getSession, meQuery, useRefreshMe, useSignOut } from './queries';
 export { recall, remember } from './lib/tab-memory';
 export { useActivity } from './hooks/use-activity';
 export { useAccess } from './hooks/use-access';

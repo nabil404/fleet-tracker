@@ -88,7 +88,7 @@ function Overview({
 }) {
   const { t } = useTranslation('trackers');
   const now = useNow();
-  const { mayEdit, ownDepot } = useAccess();
+  const { mayEdit, ownDepots } = useAccess();
   const depot = useTrackerLock()(tracker);
   const mayChange = mayEdit('fleet') && !depot;
   const link = useLinkTracker(tracker.id);
@@ -121,7 +121,7 @@ function Overview({
             none={t('notLinked')}
             canPickNone
             disabled={link.isPending}
-            query={freeVehiclesFor(ownDepot?.id)}
+            query={freeVehiclesFor(ownDepots)}
             onPick={pickVehicle}
           />
           {status === 'waiting' && (

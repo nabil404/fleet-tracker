@@ -1,13 +1,14 @@
 # 004: Roles and company separation
 
-Status: login, roles, company separation and the management of trackers, vehicles, drivers and depots are built. Inviting people and changing their role works with scripts, and has no screen yet. The rules for shipments and geofences are not built, because those features do not exist yet.
+Status: login, roles, company separation and the management of users, trackers, vehicles, drivers and depots are built. The rules for shipments and geofences are not built, because those features do not exist yet.
 
 How the parts fit together is in the [system overview](../architecture/system-overview.md#login-and-companies). The reasons are in [ADR-003](../architecture/adrs/ADR-003-login-and-company-separation.md).
 
 ## Joining
 
 - Nobody can sign up or create a company themselves. The `company:create` script makes a company and its Owner.
-- The `company:invite` script invites a person by email, with one role and, for a manager or dispatcher, one depot or all of them. The link works once, for 7 days. A new invitation to the same address cancels the old one.
+- An admin invites a person by email on the Users page, with a name, one role and, for a manager or dispatcher, one or more depots or all of them. The link works once, for 7 days. Sending it again keeps the same link and gives it another 7 days.
+- An email that belongs to someone in the company, or to an open invitation, cannot be invited again.
 - The invited person chooses a name and a password and accepts the terms. If the email already has an account, they sign in first and then join.
 - Single sign-on is not built.
 
@@ -41,7 +42,7 @@ The roles come from the Start Here page of the design. The table is `ACCESS` in 
 | Depots | Edit | View | View | Yes |
 | Reports | Edit | Edit | No access | Empty page |
 | Daily Assignment | Edit | Edit | Edit | No |
-| Users | Edit | No access | No access | Scripts only |
+| Users | Edit, see [Users](#users) | No access | No access | Yes |
 
 - The codes of the roles are `owner`, `admin`, `manager` and `dispatcher`.
 - Nobody sees another company's data.
@@ -51,17 +52,35 @@ The roles come from the Start Here page of the design. The table is `ACCESS` in 
 
 ### The Owner
 
-One Fleet Admin is the Owner. The Owner has the same access as the other admins. Only the Owner may add, remove, suspend or change an admin. The Users page will enforce that, and will let the Owner pass the ownership on. Until then only the scripts manage people, and they never change the Owner.
+One Fleet Admin is the Owner. The Owner has the same access as the other admins. Only the Owner may add, remove, suspend or change an admin. Nobody can do that to the Owner.
 
-### A depot of their own
+The Owner can transfer the ownership to another active admin, with their password. Wrong passwords count toward the same lock as at sign-in. The old Owner stays an admin, and only the new one can give the ownership back.
 
-A manager or dispatcher can be set to one depot. They see every depot, and change only their own.
+### Users
 
-- They add vehicles and drivers only to that depot, and cannot move one to another depot.
+| Who acts | On a manager or dispatcher | On another admin | On the Owner | On themselves |
+|---|---|---|---|---|
+| Owner | Everything | Everything | | Name, phone number, transfer of the ownership |
+| Fleet Admin | Everything, except making them an admin | View | View | Name, phone number |
+
+"Everything" is edit, send a password reset, suspend, restore and remove. For an invitation it is edit, send again and cancel.
+
+- **The email never changes,** because it is the person's login. For a wrong address, cancel the invitation or remove the person, and invite the right one.
+- **Suspending** ends the person's sessions in this company until an admin restores the access. They can still sign in, and then see that they have no company to open.
+- **Removing** does the same, and takes the person off the list. Their past work is kept. It can be undone, but not once the email is invited again or one of their depots is removed.
+- **Cancelling an invitation** stops its link. Undo makes the same link work again.
+- **A new role or depot** applies from the person's next request.
+- **Every active admin gets an email** when an admin is invited, made, suspended, restored, removed or no longer one, and when the ownership moves.
+
+### Depots of their own
+
+A manager or dispatcher can be set to one or more depots. They see every depot, and change only their own.
+
+- They add vehicles and drivers only to those depots, and move them only between those.
 - A tracker is in the depot of its vehicle. Every manager may change one that is on no vehicle.
-- A new link between a vehicle and a driver or tracker needs both in the own depot. Ending a link needs only the record that the person changes.
+- A new link between a vehicle and a driver or tracker needs both in their own depots. Ending a link needs only the record that the person changes.
 - A vehicle without a depot is from before the fleet records. Only people with every depot may change it.
-- A depot cannot be removed while a person or an open invitation has it.
+- A depot cannot be removed while a person or an open invitation has it. A suspended person counts, because they can return.
 
 ## Drivers
 
@@ -79,7 +98,8 @@ Two companies, checked in `services/backend/app/test/integration/`:
 - `modules/realtime/realtime-gateway.int-spec.ts`: the live map shows only the person's own company.
 - `modules/trackers/trackers.int-spec.ts`: a dispatcher is refused on every route that changes something, never gets a whole tracker number, and IDs from the other company are not found.
 - `modules/vehicles/`, `modules/drivers/` and `modules/depots/`: the same for each of their routes.
-- `modules/company/own-depot.int-spec.ts`: a manager with one depot is refused on every change to the records of another one, and on links between the two.
+- `modules/company/own-depot.int-spec.ts`: a manager with one depot is refused on every change to the records of another one, and on links between the two. A manager with two depots can move and link between them, and is refused in a third.
+- `modules/users/users.int-spec.ts`: who may do what to whom, suspending, removing and undoing, the transfer of the ownership, and the emails to the admins.
 - `modules/company/` and `modules/auth/`: invitations, roles, sign-in, lockout, reset, idle sessions and two-step sign-in.
 
 Test each new route with an ID from the other company.

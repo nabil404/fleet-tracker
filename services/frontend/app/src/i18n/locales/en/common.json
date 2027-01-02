@@ -35,7 +35,9 @@
         "drivers_one": "<word>Showing </word>1 of 1<word> driver</word>",
         "drivers_other": "<word>Showing </word>{{from, number}}–{{to, number}} of {{total, number}}<word> drivers</word>",
         "depots_one": "<word>Showing </word>1 of 1<word> depot</word>",
-        "depots_other": "<word>Showing </word>{{from, number}}–{{to, number}} of {{total, number}}<word> depots</word>"
+        "depots_other": "<word>Showing </word>{{from, number}}–{{to, number}} of {{total, number}}<word> depots</word>",
+        "users_one": "<word>Showing </word>1 of 1<word> user</word>",
+        "users_other": "<word>Showing </word>{{from, number}}–{{to, number}} of {{total, number}}<word> users</word>"
       },
       "page": "Page {{number}}",
       "short": "Page {{page}} of {{last}}",
@@ -74,7 +76,14 @@
     "gone": "It is no longer in your list. Someone may have removed it.",
     "changed": "Someone changed something here just now. Check it and try again.",
     "notAllowed": "Your role does not allow this. Ask your fleet admin.",
-    "depotNotAllowed": "You can only change your own depot. Ask your fleet admin.",
+    "depotNotAllowed": "You can only change your own depots. Ask your fleet admin.",
+    "ownerOnly": "Only the Owner can change a Fleet Admin.",
+    "ownAccess": "You cannot change your own access.",
+    "wrongPassword": "This password is wrong",
+    "tooManyPasswords_one": "Too many wrong passwords. Try again in {{count}} minute.",
+    "tooManyPasswords_other": "Too many wrong passwords. Try again in {{count}} minutes.",
+    "emailInvalid": "Enter a work email",
+    "emailTakenNow": "{{user}} has this email now, so this person cannot come back.",
     "tooMany": "Too many tries. Wait a minute, then try again.",
     "noConnection": "No connection to Fleet Tracker. Check your internet and try again.",
     "unknown": "Something went wrong. Try again.",
@@ -135,7 +144,14 @@
   },
   "depotFilter": {
     "label": "Depot",
-    "all": "All Depots"
+    "all": "All Depots",
+    "any": "Any Depot"
+  },
+  "password": {
+    "show": "Show",
+    "showLabel": "Show password",
+    "hide": "Hide",
+    "hideLabel": "Hide password"
   },
   "file": {
     "tooLarge": "Choose a file smaller than {{size}} MB",

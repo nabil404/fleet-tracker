@@ -1,20 +1,23 @@
 import { getRouteApi } from '@tanstack/react-router';
 import { mayEdit, type Area } from '@tracker/types/access';
+import { orList } from '@/lib/format';
 
 const route = getRouteApi('/_app');
 
 /** What the person may change. The API refuses the rest too. */
 export function useAccess() {
-  const { role, depot: ownDepot } = route.useLoaderData();
+  const { role, depots: ownDepots } = route.useLoaderData();
   /**
-   * The name of the only depot they may change, for something in another one. Undefined when
+   * The names of the only depots they may change, for something in another one. Undefined when
    * the depot is no obstacle, also for a person who changes nothing in any depot.
    */
   const lockedTo = (depotId: string | null | undefined): string | undefined =>
-    mayEdit(role, 'fleet') && ownDepot && ownDepot.id !== depotId ? ownDepot.name : undefined;
+    mayEdit(role, 'fleet') && ownDepots && !ownDepots.some(({ id }) => id === depotId)
+      ? orList(ownDepots.map(({ name }) => name))
+      : undefined;
   return {
     /** Null is every depot. */
-    ownDepot,
+    ownDepots,
     mayEdit: (area: Area) => mayEdit(role, area),
     lockedTo,
   };

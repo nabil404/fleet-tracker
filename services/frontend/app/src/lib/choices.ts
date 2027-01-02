@@ -26,6 +26,12 @@ export type Choices = { choices: Choice[]; more: boolean };
 
 export const vehicleChoice = ({ id, name }: Vehicle): Choice => ({ id, label: name });
 export const depotChoice = ({ id, name }: Depot): Choice => ({ id, label: name });
+/** Stands for every depot, also in the API's filter of users. */
+export const ALL_DEPOTS = 'all';
+export const allDepots = (): Choice => ({ id: ALL_DEPOTS, label: i18n.t('common:depotFilter.all') });
+/** What a new record starts with: the person's own depot, when they have just one. */
+export const onlyDepot = (own?: Depot[] | null): Choice | null =>
+  own?.length === 1 ? depotChoice(own[0]) : null;
 /** Someone who drives now, for the value of a field. */
 export const personChoice = ({ id, name, photoUrl }: Omit<VehicleDriver, 'phoneNumber'>): Choice => ({
   id,
@@ -33,7 +39,7 @@ export const personChoice = ({ id, name, photoUrl }: Omit<VehicleDriver, 'phoneN
   photoUrl,
 });
 
-const choicesOf = <T>({ data, pagination }: Page<T>, choice: (row: T) => Choice): Choices => {
+export const choicesOf = <T>({ data, pagination }: Page<T>, choice: (row: T) => Choice): Choices => {
   const choices = data.map(choice);
   return {
     choices: [
@@ -45,7 +51,7 @@ const choicesOf = <T>({ data, pagination }: Page<T>, choice: (row: T) => Choice)
 };
 
 /** The options that every search field needs. */
-const choicesQuery = (key: string[], ask: (signal: AbortSignal) => Promise<Choices>) =>
+export const choicesQuery = (key: string[], ask: (signal: AbortSignal) => Promise<Choices>) =>
   queryOptions({
     queryKey: key,
     queryFn: ({ signal }) => ask(signal),
@@ -59,10 +65,19 @@ export const depotsQuery = (q: string) =>
     return choicesOf(await api<Page<DepotDetails>>('/depots', { query, signal }), depotChoice);
   });
 
-/** Vehicles without a tracker. A `depotId` leaves out those of other depots, here and below. */
-export const freeVehiclesFor = (depotId?: string) => (q: string) =>
-  choicesQuery([VEHICLES, 'free', depotId ?? '', q], async (signal) => {
-    const query = { q: q || undefined, hasTracker: false, depotId, limit: MORE_SIZE };
+/** The depots someone may change, without asking the API. Null is every depot, here and below. */
+export const ownDepotsQuery = (own: Depot[]) => (q: string) =>
+  choicesQuery([DEPOTS, 'own', ...idsOf(own)!, q], () => {
+    const found = own.filter(({ name }) => name.toLowerCase().includes(q.toLowerCase()));
+    return Promise.resolve({ choices: found.map(depotChoice), more: false });
+  });
+
+const idsOf = (depots: Depot[] | null) => depots?.map(({ id }) => id);
+
+/** Vehicles without a tracker, in `depots`. */
+export const freeVehiclesFor = (depots: Depot[] | null) => (q: string) =>
+  choicesQuery([VEHICLES, 'free', String(idsOf(depots)), q], async (signal) => {
+    const query = { q: q || undefined, hasTracker: false, depotId: idsOf(depots), limit: MORE_SIZE };
     return choicesOf(await api<Page<Vehicle>>('/vehicles', { query, signal }), vehicleChoice);
   });
 
@@ -98,10 +113,10 @@ export function driverChoice(driver: Driver, vehicleId: string | undefined): Cho
     : choice;
 }
 
-/** Free drivers. A search finds the others too, and says why they cannot be picked. */
-export const driversFor = (vehicleId?: string, depotId?: string) => (q: string) =>
-  choicesQuery([DRIVERS, 'choices', vehicleId ?? '', depotId ?? '', q], async (signal) => {
-    const query = { ...(q ? { q } : { show: 'free' }), depotId, limit: MORE_SIZE };
+/** Free drivers in `depots`. A search finds the others too, and says why they cannot be picked. */
+export const driversFor = (vehicleId: string | undefined, depots: Depot[] | null) => (q: string) =>
+  choicesQuery([DRIVERS, 'choices', vehicleId ?? '', String(idsOf(depots)), q], async (signal) => {
+    const query = { ...(q ? { q } : { show: 'free' }), depotId: idsOf(depots), limit: MORE_SIZE };
     const page = await api<DriverList>('/drivers', { query, signal });
     return choicesOf(page, (driver) => driverChoice(driver, vehicleId));
   });
@@ -117,12 +132,12 @@ export function dayVehicleChoice(vehicle: FleetVehicle, driverId: string | undef
     : choice;
 }
 
-/** Vehicles that `driverId` can drive by day. The others say why not. */
-export const dayVehiclesFor = (driverId?: string, depotId?: string) => (q: string) =>
-  choicesQuery([VEHICLES, 'choices', driverId ?? '', depotId ?? '', q], async (signal) => {
+/** Vehicles in `depots` that `driverId` can drive by day. The others say why not. */
+export const dayVehiclesFor = (driverId: string | undefined, depots: Depot[] | null) => (q: string) =>
+  choicesQuery([VEHICLES, 'choices', driverId ?? '', String(idsOf(depots)), q], async (signal) => {
     // The API cannot leave out those with a driver, so ask for many at once.
     const page = await api<VehicleList>('/vehicles', {
-      query: { q: q || undefined, depotId, limit: MOST },
+      query: { q: q || undefined, depotId: idsOf(depots), limit: MOST },
       signal,
     });
     return choicesOf(page, (vehicle) => dayVehicleChoice(vehicle, driverId));

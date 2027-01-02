@@ -3,13 +3,12 @@ import { createAccessControl } from 'better-auth/plugins/access';
 import { defaultStatements } from 'better-auth/plugins/organization/access';
 
 const access = createAccessControl(defaultStatements);
-const admin = access.newRole({ organization: ['update'] });
 const noPermission = access.newRole({});
 
-/** What each role may do through the /organization routes of Better Auth that are open. */
+/** Better Auth's own /organization routes are closed. Our roles are in @tracker/types/access. */
 export const roles = {
-  owner: admin,
-  admin,
+  owner: noPermission,
+  admin: noPermission,
   manager: noPermission,
   dispatcher: noPermission,
 } satisfies Record<CompanyRole, unknown>;

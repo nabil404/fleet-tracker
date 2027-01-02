@@ -60,7 +60,7 @@ function Steps({
   const { t } = useTranslation('trackers');
   const navigate = route.useNavigate();
   const { setText } = useSearchText();
-  const { ownDepot } = useAccess();
+  const { ownDepots } = useAccess();
   const link = useLinkTracker(tracker.id);
   // Undefined until the person picks something. Null is Link Later.
   const [picked, setPicked] = useState<Choice | null>();
@@ -120,7 +120,7 @@ function Steps({
               none={t('vehicle.later')}
               canPickNone
               disabled={link.isPending}
-              query={freeVehiclesFor(ownDepot?.id)}
+              query={freeVehiclesFor(ownDepots)}
               onPick={setPicked}
             />
           </FieldGrid>

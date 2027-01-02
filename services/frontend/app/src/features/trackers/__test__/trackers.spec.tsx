@@ -98,7 +98,7 @@ it('shows a dispatcher only the end of a number, and nothing to change', async (
 
 it('lets a manager change the trackers of their own depot, and those on no vehicle', async () => {
   api.role = 'manager';
-  api.ownDepot = { id: uuid(802), name: 'Port' };
+  api.ownDepots = [{ id: uuid(802), name: 'Port' }];
   api.trackers = [
     tracker(1, { vehicle: van, depotId: uuid(801) }),
     tracker(2, { vehicle: truck, depotId: uuid(802) }),

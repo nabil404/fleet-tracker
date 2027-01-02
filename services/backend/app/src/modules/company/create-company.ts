@@ -47,7 +47,7 @@ export async function createCompany(
       })
       .onConflictDoUpdate({
         target: [member.organizationId, member.userId],
-        set: { role: 'owner', depotId: null },
+        set: { role: 'owner', depotIds: null, suspendedAt: null, removedAt: null },
       });
     return { companyId: company.id, userId: owner.id };
   });

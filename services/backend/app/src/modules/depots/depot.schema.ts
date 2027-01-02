@@ -46,3 +46,10 @@ export const depotChangesSchema = newDepotSchema
   })
   .meta({ id: 'DepotChanges' });
 export type DepotChanges = z.infer<typeof depotChangesSchema>;
+
+/** Limits a list to one depot, or to several when the query repeats it. */
+export const depotIdsQuery = z
+  .union([z.uuid(), z.array(z.uuid()).max(100)])
+  .transform((ids) => [ids].flat())
+  .optional()
+  .describe('Repeat it for more than one depot.');

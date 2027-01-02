@@ -1,10 +1,10 @@
 import type { Depot } from '@tracker/types/depots';
 import type { Control, FieldValues, Path } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { depotsQuery } from '@/lib/choices';
+import { depotsQuery, ownDepotsQuery } from '@/lib/choices';
 import { FormPicker } from './form-picker';
 
-/** The depot of a vehicle or driver. Someone with a depot of their own cannot choose another. */
+/** The depot of a vehicle or driver. Someone with depots of their own can only choose those. */
 export function DepotField<T extends FieldValues>({
   control,
   name,
@@ -13,19 +13,21 @@ export function DepotField<T extends FieldValues>({
 }: {
   control: Control<T, unknown, unknown>;
   name: Path<T>;
-  own: Depot | null;
+  /** Null is every depot. */
+  own: Depot[] | null;
   isNew: boolean;
 }) {
   const { t } = useTranslation();
+  const onlyOne = own?.length === 1;
   return (
     <FormPicker
       control={control}
       name={name}
       label={t('depotField.label')}
       none={t('depotField.choose')}
-      disabled={!!own}
-      hint={own && t(isNew ? 'depotField.own' : 'depotField.locked')}
-      query={depotsQuery}
+      disabled={onlyOne}
+      hint={onlyOne && t(isNew ? 'depotField.own' : 'depotField.locked')}
+      query={own ? ownDepotsQuery(own) : depotsQuery}
     />
   );
 }

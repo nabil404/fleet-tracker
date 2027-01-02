@@ -3,13 +3,13 @@ import type { Me } from '@tracker/types/company';
 import { cn } from 'cn';
 import { CalendarDaysIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, RadioIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Initials } from '@/components/initials';
 import { Logo } from '@/components/logo';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useLiveFleet, type RealtimeStatus } from '@/features/fleet';
 import { roleKeys } from '@/i18n/status-keys';
-import { formatDay, formatTime, initials } from '@/lib/format';
+import { formatDay, formatTime } from '@/lib/format';
 import { Hint } from './Hint';
 import { PhoneMenu } from './SideMenu';
 
@@ -101,16 +101,6 @@ function Rule({ className }: { className?: string }) {
       orientation="vertical"
       className={cn('bg-input data-[orientation=vertical]:h-6', className)}
     />
-  );
-}
-
-function Initials({ name, className }: { name: string; className?: string }) {
-  return (
-    <Avatar aria-hidden className="size-9">
-      <AvatarFallback className={cn('border bg-accent text-[13px] text-foreground', className)}>
-        {initials(name)}
-      </AvatarFallback>
-    </Avatar>
   );
 }
 

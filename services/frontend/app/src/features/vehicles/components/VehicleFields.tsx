@@ -22,9 +22,9 @@ type Form = Pick<
   UseFormReturn<VehicleForm, unknown, unknown>,
   'register' | 'resetField' | 'setValue' | 'formState'
 > & { control: FormControl };
-type Props = { form: Form; vehicle: FleetVehicle | undefined; ownDepot: Depot | null };
+type Props = { form: Form; vehicle: FleetVehicle | undefined; ownDepots: Depot[] | null };
 
-export function DetailsFields({ form, vehicle, ownDepot }: Props) {
+export function DetailsFields({ form, vehicle, ownDepots }: Props) {
   const { t } = useTranslation('vehicles');
   const { control, register, formState } = form;
   const { errors } = formState;
@@ -60,7 +60,7 @@ export function DetailsFields({ form, vehicle, ownDepot }: Props) {
           error={errors.capacityTonnes?.message}
           {...register('capacityTonnes')}
         />
-        <DepotField control={control} name="depot" own={ownDepot} isNew={!vehicle} />
+        <DepotField control={control} name="depot" own={ownDepots} isNew={!vehicle} />
         <TextField
           label={t('form.id')}
           maxLength={50}
@@ -87,7 +87,7 @@ function SuggestedName({ form: { control, formState, resetField } }: { form: For
   return null;
 }
 
-export function DriverFields({ form: { control, setValue }, vehicle, ownDepot }: Props) {
+export function DriverFields({ form: { control, setValue }, vehicle, ownDepots }: Props) {
   const { t } = useTranslation(['vehicles', 'common']);
   const [day, night] = useWatch({ control, name: ['dayDriver', 'nightDriver'] });
   const inMaintenance = !!vehicle?.maintenance;
@@ -105,7 +105,7 @@ export function DriverFields({ form: { control, setValue }, vehicle, ownDepot }:
       also={other ? [other] : []}
       disabled={inMaintenance}
       hint={inMaintenance && t('form.inMaintenance')}
-      query={driversFor(vehicle?.id, ownDepot?.id)}
+      query={driversFor(vehicle?.id, ownDepots)}
       onPick={(picked) => {
         // One driver cannot have both shifts, so picking the other one swaps them.
         const otherName = name === 'dayDriver' ? 'nightDriver' : 'dayDriver';

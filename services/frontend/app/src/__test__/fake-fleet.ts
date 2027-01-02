@@ -86,13 +86,14 @@ export const vehicle = (n: number, values: Partial<VehicleDetails> = {}): Vehicl
 });
 
 type Row = { id: string; name: string };
-type Body = Record<string, unknown>;
+export type Body = Record<string, unknown>;
 
 /** Depots, drivers and vehicles in memory, behind the addresses of the API. */
 export class FakeFleet {
+  me = { id: 'u', name: 'Ana Silva', email: 'ana@example.com' };
   role: CompanyRole = 'admin';
-  /** The only depot the person may change. */
-  ownDepot: Depot | null = null;
+  /** The only depots the person may change. */
+  ownDepots: Depot[] | null = null;
   depots: DepotDetails[] = [];
   drivers: Driver[] = [];
   vehicles: VehicleDetails[] = [];
@@ -126,15 +127,17 @@ export class FakeFleet {
     if (path === '/auth/get-session') return Response.json(null);
     if (path === '/me') {
       return Response.json({
-        user: { id: 'u', name: 'Ana Silva', email: 'ana@example.com' },
+        user: this.me,
         company: { id: 'a', name: 'Acme' },
         role: this.role,
-        depot: this.ownDepot,
+        depots: this.ownDepots,
       });
     }
     if (path === '/vehicles/next-name') {
       return Response.json({ name: this.nextNames[query.get('type') as 'truck' | 'coveredVan'] });
     }
+    const more = this.more(method, path, query, body);
+    if (more) return more;
     const [, list, id, action = '', kind] = path.split('/');
     if (list === 'trackers' && !id) {
       return Response.json({ ...page(this.trackers, query), counts: {} });
@@ -143,6 +146,16 @@ export class FakeFleet {
     if (!id) return method === 'GET' ? this.list(list, query) : this.add(list, body);
     return this.one(list, method, id, action, kind as PaperKind, query, body);
   };
+
+  /** Answers the addresses of one feature, in a class of its own. */
+  protected more(
+    _method: string,
+    _path: string,
+    _query: URLSearchParams,
+    _body: Body,
+  ): Response | undefined {
+    return undefined;
+  }
 
   /** The last request to `request`, such as "PATCH /drivers/…". */
   sent = (request: string) => this.changes.findLast((change) => change.request === request)?.body;
@@ -160,7 +173,7 @@ export class FakeFleet {
     const found = rows.filter(
       (row) =>
         JSON.stringify(Object.values(row)).toLowerCase().includes(q) &&
-        (!query.get('depotId') || row.depot?.id === query.get('depotId')) &&
+        (!query.has('depotId') || query.getAll('depotId').includes(row.depot?.id ?? '')) &&
         (!query.get('type') || row.type === query.get('type')),
     );
     if (list === 'depots') return Response.json(page(found, query));
@@ -287,7 +300,7 @@ export class FakeFleet {
   }
 }
 
-function page<T>(all: T[], query: URLSearchParams) {
+export function page<T>(all: T[], query: URLSearchParams) {
   const [number, limit] = [Number(query.get('page') ?? 1), Number(query.get('limit') ?? 20)];
   const data = all.slice((number - 1) * limit, number * limit);
   return { data, pagination: { page: number, limit, total: all.length } };

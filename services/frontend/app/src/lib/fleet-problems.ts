@@ -25,6 +25,8 @@ const fieldTexts: Texts = {
   VEHICLE_PLATE_TAKEN: ({ vehicleName }) => say('takenBy', { name: vehicleName }),
   VEHICLE_NAME_TAKEN: problem('idTaken'),
   DEPOT_NAME_TAKEN: problem('depotNameTaken'),
+  USER_EMAIL_TAKEN: ({ userName }) => say('takenBy', { name: userName }),
+  AUTH_WRONG_PASSWORD: problem('wrongPassword'),
 };
 const fieldOf: Partial<Record<ErrorCode, string>> = {
   TRACKER_PHONE_TAKEN: 'phoneNumber',
@@ -32,6 +34,8 @@ const fieldOf: Partial<Record<ErrorCode, string>> = {
   VEHICLE_PLATE_TAKEN: 'plate',
   VEHICLE_NAME_TAKEN: 'name',
   DEPOT_NAME_TAKEN: 'name',
+  USER_EMAIL_TAKEN: 'email',
+  AUTH_WRONG_PASSWORD: 'password',
 };
 
 /** Whole sentences, for a message that stands alone. */
@@ -40,6 +44,13 @@ const texts: Texts = {
   GPS_GATEWAY_UNAVAILABLE: problem('gateway'),
   ROLE_NOT_ALLOWED: problem('notAllowed'),
   DEPOT_NOT_ALLOWED: problem('depotNotAllowed'),
+  OWNER_ONLY: problem('ownerOnly'),
+  OWN_ACCESS_LOCKED: problem('ownAccess'),
+  USER_EMAIL_TAKEN: ({ userName }) => say('emailTakenNow', { user: userName }),
+  AUTH_ACCOUNT_LOCKED: ({ retryAfterSeconds }) =>
+    i18n.t('common:problems.tooManyPasswords', {
+      count: Math.ceil(Number(retryAfterSeconds) / 60),
+    }),
   VEHICLE_NAME_TAKEN: problem('nameTakenNow'),
   VEHICLE_PLATE_TAKEN: ({ vehicleName }) => say('plateTakenNow', { vehicle: vehicleName }),
   DRIVER_PHONE_TAKEN: ({ driverName }) => say('phoneTakenNow', { driver: driverName }),
@@ -78,6 +89,7 @@ const invalidTexts: Record<string, ProblemKey> = {
   phoneNumber: 'phoneInvalid',
   emergencyContact: 'phoneInvalid',
   nextServiceKm: 'serviceTooLow',
+  email: 'emailInvalid',
 };
 
 function fieldProblems(error: Error): { field: string; text: string }[] {

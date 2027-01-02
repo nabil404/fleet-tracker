@@ -20,26 +20,40 @@ export function useFleetChange<T, R>(
   });
 }
 
+type UndoTexts<R> = { done: string; undone: (record: R) => string };
+
 /**
- * Removes the record at `path`. Its message offers to undo, and works without the page that
- * removed the record, which is closed by then.
+ * A change whose message offers to undo it. That works without the page that made the change,
+ * which can be closed by then.
  */
-export function useRemoval<R>(
-  path: string,
-  { removed, restored }: { removed: string; restored: (record: R) => string },
+export function useUndoable<R>(
+  change: () => Promise<unknown>,
+  undo: () => Promise<R>,
+  { done, undone }: UndoTexts<R>,
 ) {
   const queryClient = useQueryClient();
   const restore = async () => {
     try {
-      showDone(restored(await api<R>(`${path}/restore`, { method: 'POST' })));
+      showDone(undone(await undo()));
     } catch (error) {
       showProblem(error as Error);
     }
     refreshFleet(queryClient);
   };
   return useMutation({
-    mutationFn: () => api(path, { method: 'DELETE' }),
-    onSuccess: () => void showRemoved(removed, () => void restore()),
+    mutationFn: change,
+    onSuccess: () => void showRemoved(done, () => void restore()),
     onSettled: () => refreshFleet(queryClient),
   });
 }
+
+/** Removes the record at `path`. */
+export const useRemoval = <R>(
+  path: string,
+  { removed, restored }: { removed: string; restored: (record: R) => string },
+) =>
+  useUndoable<R>(
+    () => api(path, { method: 'DELETE' }),
+    () => api<R>(`${path}/restore`, { method: 'POST' }),
+    { done: removed, undone: restored },
+  );

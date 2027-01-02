@@ -3,7 +3,7 @@ import type { Driver, LicenseType } from '@tracker/types/drivers';
 import { z } from 'zod';
 import i18n from '@/i18n';
 import type { resources } from '@/i18n/resources';
-import { depotChoice, vehicleChoice, type Choice } from '@/lib/choices';
+import { depotChoice, onlyDepot, vehicleChoice, type Choice } from '@/lib/choices';
 import { optionalPhoneSchema, phoneNumberSchema } from '@/lib/phone-number';
 
 type ProblemKey = keyof (typeof resources)['en']['drivers']['problems'];
@@ -36,11 +36,11 @@ export const REFUSED_FIELDS = [
 ] as const;
 
 /** A new driver starts in the person's own depot, if they have one. */
-export const formOf = (driver?: Driver, ownDepot?: Depot | null): DriverForm => ({
+export const formOf = (driver?: Driver, ownDepots?: Depot[] | null): DriverForm => ({
   name: driver?.name ?? '',
   phoneNumber: driver?.phoneNumber ?? '',
   emergencyContact: driver?.emergencyContact ?? '',
-  depot: driver ? depotChoice(driver.depot) : ownDepot ? depotChoice(ownDepot) : null,
+  depot: driver ? depotChoice(driver.depot) : onlyDepot(ownDepots),
   licenseType: driver?.license.type ?? '',
   licenseNumber: driver?.license.number ?? '',
   licenseExpiresOn: driver?.license.expiresOn ?? '',

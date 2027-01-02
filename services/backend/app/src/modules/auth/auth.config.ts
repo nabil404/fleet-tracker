@@ -32,8 +32,12 @@ import {
 const DAY_S = 24 * 60 * 60;
 const SESSION_S = 30 * DAY_S;
 const RESET_LINK_S = 30 * 60;
-/** On a member and an invitation. See Me in @tracker/types/company. */
-const depotId = { type: 'string', required: false, input: false } as const;
+const optional = { required: false, input: false } as const;
+/** On a member and an invitation. Null is every depot. See User in @tracker/types/users. */
+const person = {
+  depotIds: { type: 'string[]', ...optional },
+  phoneNumber: { type: 'string', ...optional },
+} as const;
 export const IDLE_TIMEOUT_MS = 30 * 60_000;
 
 export type AuthDependencies = {
@@ -87,8 +91,8 @@ export function createAuth({ db, settings, mailer }: AuthDependencies) {
       '/organization/accept-invitation',
       '/organization/reject-invitation',
       '/organization/list-user-invitations',
-      // These know nothing about depots, or that only the owner manages admins. The lists
-      // would also show every member to every other one.
+      // These know nothing about depots, about who is suspended or removed, or that only the
+      // owner manages admins. The lists would also show every member to every other one.
       '/organization/invite-member',
       '/organization/cancel-invitation',
       '/organization/list-invitations',
@@ -98,6 +102,13 @@ export function createAuth({ db, settings, mailer }: AuthDependencies) {
       '/organization/update-member-role',
       '/organization/remove-member',
       '/organization/leave',
+      '/organization/update',
+      '/organization/set-active',
+      '/organization/list',
+      '/organization/get-organization',
+      '/organization/get-active-member',
+      '/organization/has-permission',
+      '/organization/check-slug',
     ],
     verification: { storeIdentifier: 'hashed' },
     user: {
@@ -139,8 +150,21 @@ export function createAuth({ db, settings, mailer }: AuthDependencies) {
         allowUserToCreateOrganization: false,
         disableOrganizationDeletion: true,
         schema: {
-          member: { additionalFields: { depotId } },
-          invitation: { additionalFields: { depotId } },
+          member: {
+            additionalFields: {
+              ...person,
+              suspendedAt: { type: 'date', ...optional },
+              // Removing keeps the row, so that it can be undone.
+              removedAt: { type: 'date', ...optional },
+              lastActiveAt: { type: 'date', ...optional },
+            },
+          },
+          invitation: {
+            additionalFields: {
+              ...person,
+              name: { type: 'string', required: true, input: false },
+            },
+          },
         },
       }),
       twoFactor({

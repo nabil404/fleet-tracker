@@ -22,6 +22,7 @@ const previewSchema = z
   .object({
     companyName: z.string(),
     inviterName: z.string(),
+    name: z.string().describe('What the inviter called the person, who can change it.'),
     email: z.string(),
     role: z.enum(INVITED_ROLES),
     hasAccount: z

@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import type { Response } from 'supertest';
 import { changeFleet } from '@/db/fleet-change';
 import { setDayVehicleOfDriver } from '@/modules/drivers/driver-links';
+import type { ActiveCompany } from '@/modules/company/memberships';
 import { testConfig } from '@test/utils/config';
 import { COMPANY, COMPANY_B, resetDb, testDb } from '@test/utils/database';
 import { depotBody, Fleet, inDays, jpeg, UNKNOWN_ID } from '@test/utils/fleet';
@@ -209,7 +210,13 @@ describe('the vehicle', () => {
     const { id: vehicleId } = await fleet.addVehicle();
     const first = await fleet.addDriver({ name: 'Karim' });
     const second = await fleet.addDriver({ name: 'Rahim' });
-    const everywhere = { id: COMPANY, name: '', role: 'owner', depotId: null } as const;
+    const everywhere: ActiveCompany = {
+      id: COMPANY,
+      name: '',
+      memberId: '',
+      role: 'owner',
+      depotIds: null,
+    };
     let answer: Promise<Response> | undefined;
     await changeFleet(db, COMPANY, async (tx) => {
       await setDayVehicleOfDriver(tx, everywhere, first.id, vehicleId, new Date());

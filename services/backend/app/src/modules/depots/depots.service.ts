@@ -1,7 +1,19 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { DepotDetails } from '@tracker/types/depots';
+import type { Depot, DepotDetails } from '@tracker/types/depots';
 import type { Page } from '@tracker/types/pagination';
-import { and, asc, count, eq, gt, isNull, ne, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  arrayContains,
+  asc,
+  count,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  ne,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { CodedException } from '@/common/errors/coded.exception';
 import { offsetOf } from '@/common/pagination/pagination';
 import { DB, type Database } from '@/db/database';
@@ -96,7 +108,15 @@ export async function requireDepot(
   return row;
 }
 
-/** For restoring a vehicle or driver, which must not return to a depot that nobody can see. */
+/** The names of depots, by name. Also of removed ones, which an expired invitation can have. */
+export const depotsNamed = (tx: Transaction, companyId: string, ids: string[]): Promise<Depot[]> =>
+  tx
+    .select({ id: depots.id, name: depots.name })
+    .from(depots)
+    .where(and(eq(depots.companyId, companyId), inArray(depots.id, ids)))
+    .orderBy(asc(depots.name), asc(depots.id));
+
+/** For restoring a vehicle, driver or user, which must not return to a depot that nobody can see. */
 export async function refuseRemovedDepot(
   tx: Transaction,
   companyId: string,
@@ -108,17 +128,24 @@ export async function refuseRemovedDepot(
   }
 }
 
-/** The people set to the depot, and those with an invitation that can still be accepted. */
+/**
+ * The people set to the depot, and those with an invitation that can still be accepted.
+ * Suspended people count, because they can return.
+ */
 async function countMembers(tx: Transaction, companyId: string, id: string): Promise<number> {
   const members = await tx.$count(
     member,
-    and(eq(member.organizationId, companyId), eq(member.depotId, id)),
+    and(
+      eq(member.organizationId, companyId),
+      arrayContains(member.depotIds, [id]),
+      isNull(member.removedAt),
+    ),
   );
   const invited = await tx.$count(
     invitation,
     and(
       eq(invitation.organizationId, companyId),
-      eq(invitation.depotId, id),
+      arrayContains(invitation.depotIds, [id]),
       eq(invitation.status, 'pending'),
       gt(invitation.expiresAt, new Date()),
     ),

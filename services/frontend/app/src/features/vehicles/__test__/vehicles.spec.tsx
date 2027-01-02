@@ -161,11 +161,11 @@ it('shows a dispatcher a vehicle with the end of the tracker number, and no chan
 describe('a manager with a depot of their own', () => {
   beforeEach(() => {
     api.role = 'manager';
-    api.ownDepot = { id: uuid(2), name: 'Depot 2' };
+    api.ownDepots = [depot(2)];
   });
 
   it('changes only the vehicles there', async () => {
-    api.vehicles = [vehicle(1), vehicle(2, { depot: api.ownDepot })];
+    api.vehicles = [vehicle(1), vehicle(2, { depot: depot(2) })];
     await open(`/vehicles?vehicle=${uuid(201)}`);
     await screen.findByText('You can only change vehicles in Depot 2.');
     expect(screen.queryByRole('link', { name: 'Edit Vehicle' })).toBeNull();
@@ -189,6 +189,14 @@ describe('a manager with a depot of their own', () => {
     await click('Add Vehicle');
     await screen.findByText('TRK-1001 added');
     expect(api.sent('POST /vehicles')).toMatchObject({ depotId: uuid(2) });
+  });
+
+  it('chooses the depot of a new vehicle when there are several', async () => {
+    api.ownDepots = [depot(1), depot(2)];
+    await open('/vehicles/new');
+    await waitFor(() => expect(picked('Depot')).toContain('Choose Depot'));
+    await pick('Depot', 'Depot 2');
+    expect(picked('Depot')).toContain('Depot 2');
   });
 
   it('gets no form for a vehicle elsewhere, or without a depot', async () => {

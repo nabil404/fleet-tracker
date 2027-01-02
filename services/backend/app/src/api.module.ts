@@ -17,6 +17,7 @@ import { RealtimeGateway } from './modules/realtime/realtime.gateway';
 import { TelemetryStore } from './modules/telemetry/telemetry-store';
 import { TelemetryController } from './modules/sources/telemetry.controller';
 import { TrackersModule } from './modules/trackers/trackers.module';
+import { UsersModule } from './modules/users/users.module';
 import { VehiclesModule } from './modules/vehicles/vehicles.module';
 import { SourcesModule } from './modules/sources/sources.module';
 
@@ -38,6 +39,7 @@ import { SourcesModule } from './modules/sources/sources.module';
     DepotsModule,
     DriversModule,
     TrackersModule,
+    UsersModule,
     VehiclesModule,
   ],
   controllers: [TelemetryController, SessionController],

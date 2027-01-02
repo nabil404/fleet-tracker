@@ -73,12 +73,12 @@ function DriverFormPage({ driver }: { driver?: Driver }) {
   const { t } = useTranslation(['drivers', 'common']);
   const navigate = useNavigate();
   const { setText } = useSearchText();
-  const { ownDepot } = useAccess();
+  const { ownDepots } = useAccess();
   const create = useCreateDriver();
   const update = useUpdateDriver(driver?.id ?? '');
   const savePhoto = useSavePhoto();
   // What the person saw when the form opened, or saved since. The query can bring newer values.
-  const [before, setBefore] = useState(() => formOf(driver, ownDepot));
+  const [before, setBefore] = useState(() => formOf(driver, ownDepots));
   const form = useForm({ resolver: zodResolver(driverForm), defaultValues: before });
   const { errors, isDirty, isSubmitting } = form.formState;
   const discardCheck = useDiscardCheck(
@@ -163,7 +163,7 @@ function DriverFormPage({ driver }: { driver?: Driver }) {
                   <DepotField
                     control={form.control}
                     name="depot"
-                    own={ownDepot}
+                    own={ownDepots}
                     isNew={!driver}
                   />
                   <TextField
@@ -235,7 +235,7 @@ function LicenseHint({ control }: { control: FormControl }) {
 /** Only a driver who is there, and does not drive at night, can get a vehicle for the day. */
 function DayVehicleField({ control, driver }: { control: FormControl; driver?: Driver }) {
   const { t } = useTranslation('drivers');
-  const { ownDepot } = useAccess();
+  const { ownDepots } = useAccess();
   const atNight = driver?.assignment?.shift === 'night' ? driver.assignment.vehicle.name : undefined;
   const away = driver && (driver.duty === 'onLeave' || driver.duty === 'absent');
   const why = atNight
@@ -250,7 +250,7 @@ function DayVehicleField({ control, driver }: { control: FormControl; driver?: D
       canPickNone
       disabled={!!why}
       hint={why}
-      query={dayVehiclesFor(driver?.id, ownDepot?.id)}
+      query={dayVehiclesFor(driver?.id, ownDepots)}
     />
   );
 }

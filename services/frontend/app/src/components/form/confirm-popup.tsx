@@ -17,6 +17,7 @@ export function ConfirmPopup({
   text,
   yes,
   no,
+  destructive = true,
   onYes,
   onNo,
 }: {
@@ -25,6 +26,8 @@ export function ConfirmPopup({
   text: string;
   yes: string;
   no: string;
+  /** False when Yes takes nothing away. */
+  destructive?: boolean;
   onYes: () => void;
   onNo: () => void;
 }) {
@@ -33,13 +36,17 @@ export function ConfirmPopup({
     <AlertDialog open={open} onOpenChange={onNo}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <CircleAlertIcon aria-hidden className="text-destructive" strokeWidth={1.75} />
+          <CircleAlertIcon
+            aria-hidden
+            className={destructive ? 'text-destructive' : 'text-(--link)'}
+            strokeWidth={1.75}
+          />
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{text}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>{no}</AlertDialogCancel>
-          <Button variant="destructive" onClick={onYes}>
+          <Button variant={destructive ? 'destructive' : 'default'} onClick={onYes}>
             {yes}
           </Button>
         </AlertDialogFooter>

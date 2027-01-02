@@ -173,7 +173,9 @@ it('serves two companies at once, each with its own vehicles', async () => {
 describe('recheck', () => {
   it.each([
     ['signs out', 4401, () => ana.post('/auth/sign-out')],
-    ['is removed from the company', 4403, () => db.delete(member)],
+    ['leaves the company', 4403, () => db.delete(member)],
+    ['is suspended', 4403, () => db.update(member).set({ suspendedAt: new Date() })],
+    ['is removed', 4403, () => db.update(member).set({ removedAt: new Date() })],
     [
       'has a session that ran out',
       4401,

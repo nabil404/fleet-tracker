@@ -12,6 +12,16 @@ export const meQuery = queryOptions({
   staleTime: Infinity,
 });
 
+/** Asks again who is signed in, after a change to their own name or role. */
+export function useRefreshMe(): () => Promise<void> {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  return async () => {
+    await queryClient.fetchQuery({ ...meQuery, staleTime: 0 });
+    await router.invalidate();
+  };
+}
+
 /** Who is signed in, or null. Unlike /me, it also answers for a person in no company. */
 export const getSession = (signal?: AbortSignal) =>
   api<{ user: Me['user'] } | null>('/auth/get-session', { signal });

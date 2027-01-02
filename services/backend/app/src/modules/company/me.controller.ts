@@ -8,7 +8,7 @@ import { DB, type Database } from '@/db/database';
 import { withCompany } from '@/db/with-company';
 import { SESSION_SCHEME } from '@/openapi';
 import { depotSchema } from '../depots/depot.schema';
-import { requireDepot } from '../depots/depots.service';
+import { depotsNamed } from '../depots/depots.service';
 import { CompanyGuard, CurrentCompany } from './company.guard';
 import type { ActiveCompany } from './memberships';
 import { COMPANY_ROLES } from './roles';
@@ -18,9 +18,10 @@ const meSchema = z
     user: z.object({ id: z.string(), name: z.string(), email: z.string() }),
     company: z.object({ id: z.string(), name: z.string() }),
     role: z.enum(COMPANY_ROLES),
-    depot: depotSchema
+    depots: z
+      .array(depotSchema)
       .nullable()
-      .describe('The only depot the person may change, or null for every depot.'),
+      .describe('The only depots the person may change, or null for every depot.'),
   })
   .meta({ id: 'Me' }) satisfies z.ZodType<Me>;
 
@@ -44,15 +45,12 @@ export class MeController {
       user: { id: user.id, name: user.name, email: user.email },
       company: { id: company.id, name: company.name },
       role: company.role,
-      depot: await this.depotOf(company),
+      depots: await this.depotsOf(company),
     };
   }
 
-  private async depotOf({ id: companyId, depotId }: ActiveCompany): Promise<Me['depot']> {
-    if (depotId === null) return null;
-    const { id, name } = await withCompany(this.db, companyId, (tx) =>
-      requireDepot(tx, companyId, depotId),
-    );
-    return { id, name };
+  private async depotsOf({ id: companyId, depotIds }: ActiveCompany): Promise<Me['depots']> {
+    if (depotIds === null) return null;
+    return withCompany(this.db, companyId, (tx) => depotsNamed(tx, companyId, depotIds));
   }
 }

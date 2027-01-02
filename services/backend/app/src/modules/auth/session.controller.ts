@@ -4,7 +4,7 @@ import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
 import { and, eq } from 'drizzle-orm';
 import { ApiErrorResponse } from '@/common/errors/api-error-response.decorator';
 import { DB, type Database } from '@/db/database';
-import { session as sessions } from '@/db/schema';
+import { member, session as sessions } from '@/db/schema';
 import { SESSION_SCHEME } from '@/openapi';
 import { IDLE_TIMEOUT_MS } from './auth.config';
 
@@ -20,7 +20,7 @@ export class SessionController {
     operationId: 'reportActivity',
     summary: 'Keep a session open while the person uses the app',
     description:
-      'Without "Keep me signed in", a session ends 30 minutes after the last call. Other sessions do not change.',
+      'Without "Keep me signed in", a session ends 30 minutes after the last call. It also sets when the person was last active, which the Users page shows.',
   })
   @ApiResponse({ status: 204, description: 'The session is open.' })
   @ApiErrorResponse(401, 'The session has ended. The code is AUTH_UNAUTHENTICATED.')
@@ -29,5 +29,11 @@ export class SessionController {
       .update(sessions)
       .set({ expiresAt: new Date(Date.now() + IDLE_TIMEOUT_MS) })
       .where(and(eq(sessions.id, session.id), eq(sessions.idleTimeout, true)));
+    const { userId, activeOrganizationId: companyId } = session;
+    if (!companyId) return;
+    await this.db
+      .update(member)
+      .set({ lastActiveAt: new Date() })
+      .where(and(eq(member.userId, userId), eq(member.organizationId, companyId)));
   }
 }

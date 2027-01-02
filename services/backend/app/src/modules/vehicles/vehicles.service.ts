@@ -119,13 +119,13 @@ export class VehiclesService {
   /** By name. `show` chooses the tab, which the counts leave out. */
   list(company: ActiveCompany, query: VehicleQuery): Promise<VehicleList> {
     const { id: companyId } = company;
-    const { page, limit, q, hasTracker, type, depotId, show } = query;
+    const { page, limit, q, hasTracker, type, depotId: depotIds, show } = query;
     return withCompany(this.db, companyId, async (tx) => {
       const found = and(
         inUse(companyId),
         q ? contains(q) : undefined,
         type ? eq(vehicles.type, type) : undefined,
-        depotId ? eq(vehicles.depotId, depotId) : undefined,
+        depotIds && inArray(vehicles.depotId, depotIds),
         hasTracker === undefined
           ? undefined
           : hasTracker

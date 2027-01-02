@@ -28,15 +28,29 @@ export function EmptyPanel({ text, children }: { text: string; children?: ReactN
 const lineClass =
   'flex items-center justify-between gap-3 border-t border-divider px-5 py-3 first:border-t-0';
 
-export type Fact = { name: string; value: ReactNode; tone?: Tone };
+export type Fact = {
+  name: string;
+  value: ReactNode;
+  tone?: Tone;
+  /** Puts a long value on its own line. */
+  below?: boolean;
+};
 
 export function Facts({ facts }: { facts: Fact[] }) {
   return (
     <dl className="body border-t border-divider">
-      {facts.map(({ name, value, tone }) => (
-        <div key={name} className={lineClass}>
-          <dt className="text-muted-foreground">{name}</dt>
-          <dd className={cn('min-w-0 text-right wrap-anywhere', tone && toneText[tone])}>{value}</dd>
+      {facts.map(({ name, value, tone, below }) => (
+        <div key={name} className={cn(lineClass, below && 'block')}>
+          <dt className={cn('text-muted-foreground', below && 'caption')}>{name}</dt>
+          <dd
+            className={cn(
+              'min-w-0 wrap-anywhere',
+              !below && 'text-right',
+              tone && toneText[tone],
+            )}
+          >
+            {value}
+          </dd>
         </div>
       ))}
     </dl>

@@ -3,9 +3,9 @@ import { Outlet } from '@tanstack/react-router';
 import { SearchTextContext } from '@/hooks/search-text';
 
 /**
- * Around the trackers or the drivers, and their forms. It keeps the search text while the
+ * Around the trackers, drivers or users, and their forms. It keeps the search text while the
  * person goes to a form and back. The text is not in the address, because people search these
- * lists for phone and tracker numbers. Other lists have it there: see useAddressSearch.
+ * lists for phone and tracker numbers, and emails. Other lists have it there: see useAddressSearch.
  */
 export function ListLayout() {
   const [text, setText] = useState('');

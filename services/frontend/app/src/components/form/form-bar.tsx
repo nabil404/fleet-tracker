@@ -12,7 +12,7 @@ export function FormBar({
   children,
 }: {
   /** The list that the form belongs to, and its name. */
-  to: '/trackers' | '/vehicles' | '/drivers' | '/depots';
+  to: '/trackers' | '/vehicles' | '/drivers' | '/depots' | '/users';
   list: string;
   title: string;
   children?: ReactNode;

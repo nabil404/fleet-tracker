@@ -3,10 +3,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { UserSession } from '@thallesp/nestjs-better-auth';
 import type { InvitationPreview } from '@tracker/types/company';
 import { hashPassword } from 'better-auth/crypto';
-import { and, eq } from 'drizzle-orm';
+import { eq, isNotNull } from 'drizzle-orm';
 import { CodedException } from '@/common/errors/coded.exception';
 import { CONFIG, type AppConfig } from '@/config/config';
 import { DB, type Database } from '@/db/database';
+import { changeFleet } from '@/db/fleet-change';
 import { account, invitation, member, session, user } from '@/db/schema';
 import type { Transaction } from '@/db/with-company';
 import { rememberPassword } from '../auth/password-policy';
@@ -27,9 +28,9 @@ export class InvitationsService {
   async preview(token: string): Promise<InvitationPreview> {
     const invite = await openInvitation(this.db, this.idFrom(token));
     if (!invite) throw notValid();
-    const { companyName, inviterName, email, role } = invite;
+    const { companyName, inviterName, name, email, role } = invite;
     const hasAccount = (await this.db.$count(user, eq(user.email, email))) > 0;
-    return { companyName, inviterName, email, role, hasAccount };
+    return { companyName, inviterName, name, email, role, hasAccount };
   }
 
   /** Lets a person who is signed in with the invited email join the company. */
@@ -71,33 +72,35 @@ export class InvitationsService {
     return invite.email;
   }
 
-  private accept(
+  private async accept(
     token: string,
     findPerson: (tx: Transaction, invite: OpenInvitation) => Promise<string>,
   ): Promise<OpenInvitation> {
     const id = this.idFrom(token);
-    return this.db.transaction(async (tx) => {
+    const found = await openInvitation(this.db, id);
+    if (!found) throw notValid();
+    // A fleet change, so that an admin cannot change the role or depots in the meantime. Of two
+    // requests at once, the second waits here and then finds no open invitation.
+    return changeFleet(this.db, found.companyId, async (tx) => {
       const invite = await openInvitation(tx, id);
       if (!invite) throw notValid();
-      // Of two requests at once, the second waits here and then changes nothing.
-      const claimed = await tx
-        .update(invitation)
-        .set({ status: 'accepted' })
-        .where(and(eq(invitation.id, id), eq(invitation.status, 'pending')))
-        .returning();
-      if (claimed.length === 0) throw notValid();
+      await tx.update(invitation).set({ status: 'accepted' }).where(eq(invitation.id, id));
       const userId = await findPerson(tx, invite);
+      const access = {
+        role: invite.role,
+        depotIds: invite.depotIds,
+        phoneNumber: invite.phoneNumber,
+        createdAt: new Date(),
+      };
       await tx
         .insert(member)
-        .values({
-          id: randomUUID(),
-          organizationId: invite.companyId,
-          userId,
-          role: invite.role,
-          depotId: invite.depotId,
-          createdAt: new Date(),
-        })
-        .onConflictDoNothing({ target: [member.organizationId, member.userId] });
+        .values({ id, organizationId: invite.companyId, userId, ...access })
+        // Someone who was removed earlier still has a row.
+        .onConflictDoUpdate({
+          target: [member.organizationId, member.userId],
+          set: { ...access, suspendedAt: null, removedAt: null },
+          setWhere: isNotNull(member.removedAt),
+        });
       return invite;
     });
   }

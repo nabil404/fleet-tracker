@@ -4,12 +4,13 @@ import type { CompanyRole, InvitationPreview } from '@tracker/types/company';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { PasswordField } from '@/components/form/password-field';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { roleKeys } from '@/i18n/status-keys';
 import { ApiError } from '@/lib/api-error';
 import { AuthLayout } from '../components/AuthLayout';
-import { CheckField, PasswordField, TextField } from '../components/Fields';
+import { CheckField, TextField } from '../components/Fields';
 import { ProblemMessage, SuccessMessage } from '../components/Message';
 import { PasswordRules } from '../components/PasswordRules';
 import { newPasswordSchema } from '../lib/new-password-schema';
@@ -118,7 +119,7 @@ function NewPersonForm({
   const { t } = useTranslation('auth');
   const { control, formState, handleSubmit, register } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { name: '', password: '', acceptTerms: false },
+    defaultValues: { name: invite.name, password: '', acceptTerms: false },
   });
   const password = useWatch({ control, name: 'password' });
   const { errors } = formState;

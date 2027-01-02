@@ -3,8 +3,8 @@ import { ApiError, errorBody } from './api-error';
 type Request = {
   /** POST when there is a body, otherwise GET. */
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
-  /** Leaves out what is undefined. */
-  query?: Record<string, string | number | boolean | undefined>;
+  /** Leaves out what is undefined, and repeats the name for each value of a list. */
+  query?: Record<string, string | number | boolean | string[] | undefined>;
   /** Sent as JSON, or as it is when it is FormData. */
   body?: object;
   signal?: AbortSignal;
@@ -18,8 +18,11 @@ export async function api<T = void>(
   path: string,
   { method, query = {}, body, signal }: Request = {},
 ): Promise<T> {
-  const given = Object.entries(query).filter(([, value]) => value !== undefined);
-  const search = new URLSearchParams(given.map(([name, value]) => [name, String(value)]));
+  const search = new URLSearchParams(
+    Object.entries(query).flatMap(([name, value]) =>
+      value === undefined ? [] : [value].flat().map((each) => [name, String(each)]),
+    ),
+  );
   const response = await fetch(`${apiUrl(path)}${search.size > 0 ? `?${search}` : ''}`, {
     method: method ?? (body ? 'POST' : 'GET'),
     signal,
