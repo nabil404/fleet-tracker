@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { TextField } from '@/components/form/text-field';
 import { Panel, PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
+import { MapBoundary } from '@/lib/map/map-boundary';
 import { depotForm, type DepotForm } from '../lib/depot-form';
 import { DepotMap } from './DepotMap';
 
@@ -60,15 +61,17 @@ export function LocationFields({ form }: { form: UseFormReturn<DepotForm> }) {
       <PanelHead title={t('location')} note={t('form.tapMap')} />
       <div className="grid grid-cols-2 gap-4 px-4 pb-4 wide:px-5 wide:pt-1 wide:pb-5">
         <div className="col-span-2 overflow-hidden rounded-lg border border-input">
-          <DepotMap
-            label={t('placeMap')}
-            pins={pins}
-            chosen={PIN}
-            onPlace={(place) => {
-              stopFinding();
-              setPlace(place);
-            }}
-          />
+          <MapBoundary>
+            <DepotMap
+              label={t('placeMap')}
+              pins={pins}
+              chosen={PIN}
+              onPlace={(place) => {
+                stopFinding();
+                setPlace(place);
+              }}
+            />
+          </MapBoundary>
         </div>
         <div className="col-span-2 flex flex-col gap-1">
           <Button

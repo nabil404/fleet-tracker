@@ -20,6 +20,7 @@
   "loading": "Loading…",
   "loadingPage": "Loading {{name}}",
   "tryAgain": "Try Again",
+  "noMap": "This browser cannot draw the map. Restart the browser. If that does not help, turn on graphics acceleration in its settings.",
   "notAdded": "Not added",
   "list": {
     "show": "Show",

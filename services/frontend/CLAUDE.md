@@ -44,7 +44,7 @@ app/src/
 │   ├── address-depots.ts # the depot filter in the address
 │   ├── expiry.ts        # text and colour for the dates of papers and licenses
 │   ├── files.ts         # uploads: which files, and their request body
-│   ├── map/             # createMap, the base map's style and map.css. Brings MapLibre
+│   ├── map/             # createMap, MapBoundary, the base map's style and map.css. Brings MapLibre
 │   ├── truck.ts         # the truck on the live map and the sign-in pages, with truck.css
 │   └── form.ts, format.ts, theme.ts
 ├── index.css            # Tailwind entry and design variables
@@ -135,4 +135,5 @@ pnpm --filter frontend exec vitest run src/features/fleet/lib/__test__/vehicle-s
 - The maps follow them too. `lib/map/map-style.ts` reads the variables for the base map, and `lib/map/map.css` styles the controls and popups. The live map's `map.css` has its markers, and `lib/map/depot-pin.css` the depots' signs on both maps. To change the tile provider, set `VITE_MAP_TILES_URL` to a TileJSON address with OpenMapTiles-schema tiles.
 - MapLibre reports a bad style only in the browser console, and the map is then blank with its markers. After a change to `map-style.ts`, open the live map and the Depots page in both themes. In a hidden browser window the streets take many seconds to appear.
 - Show a missing value as missing, never as a default. For example, unknown ignition shows as "Not available".
+- Put `MapBoundary` from `lib/map/` around every map. In a browser without WebGL2, MapLibre throws, and without the boundary the whole page is replaced by Could Not Open.
 - MapLibre needs the explicit `setWorkerUrl` call in `lib/map/create-map.ts`. Without it the map is blank under Vite.
