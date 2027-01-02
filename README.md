@@ -138,11 +138,13 @@ Files that are already in another storage do not move by themselves. Copy them u
 
 ## Browse the API
 
-While `pnpm dev` is running, open <http://localhost:3000/api/docs>. The same description is in [openapi.json](docs/contracts/openapi.json). Both are generated from the code. After you change a route or its schema, update the file:
+While `pnpm dev` is running, open <http://localhost:3000/api/docs>. The description of our own routes is also in [openapi.json](docs/contracts/openapi.json). Both are generated from the code. After you change a route or its schema, update the file:
 
 ```bash
 pnpm --filter backend openapi:generate
 ```
+
+The page also has the routes of Better Auth, such as sign-in, password reset and two-step sign-in. They are not in `openapi.json`, and they show Better Auth's own errors, not the codes in `@tracker/types/errors`. "Try it out" works for their `GET` routes only, because Better Auth refuses changes from addresses that are not in `WEB_ORIGINS`.
 
 ## Track a phone
 

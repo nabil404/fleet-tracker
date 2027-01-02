@@ -21,7 +21,7 @@ mountBullBoard(
   config.bullBoardLogin,
 );
 // The page has no login.
-if (process.env.NODE_ENV !== 'production') serveOpenApi(app);
+if (process.env.NODE_ENV !== 'production') await serveOpenApi(app);
 app.enableShutdownHooks();
 // Only this Mac can connect. The tunnel reaches the API through the web app.
 await app.listen(config.apiPort, '127.0.0.1');

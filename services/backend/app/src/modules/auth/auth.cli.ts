@@ -2,7 +2,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import * as schema from '@/db/schema';
 import { createAuth } from './auth.config';
 
-/** Only for `pnpm --filter backend db:auth-schema`, which never connects or sends mail. */
+/** For `pnpm --filter backend db:auth-schema` and unit tests. Never connects or sends mail. */
 export const auth = createAuth({
   db: drizzle.mock({ schema }) as unknown as Parameters<typeof createAuth>[0]['db'],
   settings: {
