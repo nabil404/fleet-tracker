@@ -3,18 +3,22 @@ import { createDatabase } from './database';
 import { organization, trackerAssignments, trackers, vehicles } from './schema';
 import { withCompany } from './with-company';
 
-const { DATABASE_URL, DEMO_COMPANY_ID: companyId, PHONE_DEVICE_ID: uniqueId } = process.env;
-if (!DATABASE_URL || !companyId || !uniqueId) {
-  throw new Error('DATABASE_URL, DEMO_COMPANY_ID and PHONE_DEVICE_ID must be set');
-}
+const { DATABASE_URL, PHONE_DEVICE_ID: uniqueId } = process.env;
+if (!DATABASE_URL || !uniqueId) throw new Error('DATABASE_URL and PHONE_DEVICE_ID must be set');
 
+// The same slug as in README.md, whose next step adds an owner to this company.
+const slug = 'demo-company';
 const name = 'Demo vehicle 1';
 const db = createDatabase(DATABASE_URL);
 try {
   await db
     .insert(organization)
-    .values({ id: companyId, name: 'Demo Company', slug: companyId, createdAt: new Date() })
-    .onConflictDoNothing();
+    .values({ name: 'Demo Company', slug, createdAt: new Date() })
+    .onConflictDoNothing({ target: organization.slug });
+  const [{ id: companyId }] = await db
+    .select({ id: organization.id })
+    .from(organization)
+    .where(eq(organization.slug, slug));
   await withCompany(db, companyId, async (tx) => {
     await tx
       .insert(trackers)

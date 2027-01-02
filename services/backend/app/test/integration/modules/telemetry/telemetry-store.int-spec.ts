@@ -57,7 +57,7 @@ describe('save', () => {
     const { vehicleId } = await seedVehicle(db, { uniqueId: 'phone-1' });
     expect(await store.save(at('10:00:00'))).toMatchObject({
       latest: {
-        companyId: 'test-company',
+        companyId: COMPANY,
         vehicleId,
         vehicleName: 'Vehicle of phone-1',
         fixTime: '2026-12-28T10:00:00.000Z',
@@ -85,9 +85,7 @@ describe('save', () => {
       outcome: 'saved',
       latest: null,
     });
-    expect((await store.latestForCompany('test-company'))[0].fixTime).toBe(
-      '2026-12-28T10:00:10.000Z',
-    );
+    expect((await store.latestForCompany(COMPANY))[0].fixTime).toBe('2026-12-28T10:00:10.000Z');
     expect(await countReports()).toBe(2);
   });
 
@@ -96,9 +94,7 @@ describe('save', () => {
     const seconds = Array.from({ length: 20 }, (_, i) => (i * 7) % 20);
     await Promise.all(seconds.map((s) => store.save(at(`10:00:${String(s).padStart(2, '0')}`))));
     expect(await countReports()).toBe(20);
-    expect((await store.latestForCompany('test-company'))[0].fixTime).toBe(
-      '2026-12-28T10:00:19.000Z',
-    );
+    expect((await store.latestForCompany(COMPANY))[0].fixTime).toBe('2026-12-28T10:00:19.000Z');
   });
 
   it('skips a tracker that is not registered', async () => {
@@ -148,9 +144,7 @@ describe('save', () => {
       ignition: false,
       batteryPercent: 70,
     });
-    expect((await store.latestForCompany('test-company'))[0].fixTime).toBe(
-      '2026-12-28T10:00:00.000Z',
-    );
+    expect((await store.latestForCompany(COMPANY))[0].fixTime).toBe('2026-12-28T10:00:00.000Z');
   });
 
   it('keeps a position that has the same time as a report without a location', async () => {

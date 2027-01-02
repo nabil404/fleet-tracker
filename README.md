@@ -52,7 +52,7 @@ You need Docker, Node 22 and pnpm 11. To track a phone you also need ngrok, set 
 4. The GPS gateway runs Traccar, an open-source GPS tracking server. Open it at <http://localhost:8082> and register. The first account becomes the administrator.
 5. In Traccar, add a device whose identifier is `PHONE_DEVICE_ID` from `.env`.
 6. In your Traccar account settings, create a token and save it as `TRACCAR_TOKEN` in `.env`. Without it, new trackers cannot be added, and positions missed during an outage are not recovered.
-7. Start Mailpit, which catches all mail in development, and create your account. Use the value of `DEMO_COMPANY_ID` as the slug:
+7. Start Mailpit, which catches all mail in development, and create your account. Keep the slug, which is the one that `db:seed` uses:
 
    ```bash
    docker compose --profile dev up -d mailpit
@@ -114,10 +114,10 @@ Open <http://localhost:5050> and sign in as `admin@example.com` with `PGADMIN_PA
 | Backend (all companies) | `POSTGRES_PASSWORD` | Every company |
 | GPS gateway | `TRACCAR_DB_PASSWORD` | Traccar's own data |
 
-To choose a company in **Backend**, run this first in the same Query Tool tab, with the company's ID:
+To choose a company in **Backend**, run this first in the same Query Tool tab, with the company's slug:
 
 ```sql
-SELECT set_config('app.current_company', 'demo-company', false);
+SELECT set_config('app.current_company', id::text, false) FROM organization WHERE slug = 'demo-company';
 ```
 
 **Backend (all companies)** signs in as `postgres`, which can change or delete anything. Use it only to look. Never put that login in `DATABASE_URL`, because the app would stop keeping companies apart.

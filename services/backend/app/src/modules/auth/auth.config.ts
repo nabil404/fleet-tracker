@@ -76,6 +76,7 @@ export function createAuth({ db, settings, mailer }: AuthDependencies) {
     // Set here because Better Auth otherwise turns it on only when NODE_ENV is production.
     rateLimit: { enabled: settings.rateLimit },
     advanced: {
+      database: { generateId: 'uuid' },
       // The defaults, but Better Auth turns both checks off when it sees a test runner.
       disableOriginCheck: false,
       disableCSRFCheck: false,
@@ -119,7 +120,15 @@ export function createAuth({ db, settings, mailer }: AuthDependencies) {
       // SessionController extends idle sessions. Better Auth would turn one into a
       // 30-day session after "Skip the code on this device".
       disableSessionRefresh: true,
-      additionalFields: { idleTimeout: { type: 'boolean', required: false, input: false } },
+      additionalFields: {
+        idleTimeout: { type: 'boolean', ...optional },
+        // The organization plugin's own field, which without `references` would be text.
+        activeOrganizationId: {
+          type: 'string',
+          ...optional,
+          references: { model: 'organization', field: 'id', onDelete: 'set null' },
+        },
+      },
     },
     emailAndPassword: {
       enabled: true,

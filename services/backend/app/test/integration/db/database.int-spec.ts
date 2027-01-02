@@ -74,3 +74,19 @@ it('connects as a user that owns no tables', async () => {
   );
   expect(owned.rows).toHaveLength(0);
 });
+
+it('stores every ID as a uuid, except counters and the IDs of other systems', async () => {
+  const { rows } = await db.execute<{ name: string }>(sql`
+    select table_name || '.' || column_name as name from information_schema.columns
+    where table_schema = 'public' and (column_name = 'id' or column_name like '%\\_id')
+      and data_type <> 'uuid'
+    order by 1`);
+  expect(rows.map(({ name }) => name)).toEqual([
+    'account.account_id',
+    'account.provider_id',
+    'password_history.id',
+    'telemetry.id',
+    'trackers.unique_id',
+    'vehicle_latest_positions.telemetry_id',
+  ]);
+});

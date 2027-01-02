@@ -8,7 +8,7 @@ import { depotSchema } from '../depots/depot.schema';
 const time = z.iso.datetime();
 
 const person = {
-  id: z.string().describe('Stays the same when the person accepts their invitation.'),
+  id: z.uuid().describe('Stays the same when the person accepts their invitation.'),
   name: z.string(),
   email: z.string().describe('What they sign in with. It never changes.'),
   phoneNumber: z.string().nullable(),

@@ -33,7 +33,7 @@ export function peopleOf(tx: Transaction, companyId: string) {
   const invitations = tx
     .select({
       id: invitation.id,
-      userId: sql<string | null>`null::text`.as('user_id'),
+      userId: sql<string | null>`null::uuid`.as('user_id'),
       name: invitation.name,
       email: invitation.email,
       phoneNumber: invitation.phoneNumber,

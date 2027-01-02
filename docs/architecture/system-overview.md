@@ -123,7 +123,7 @@ Two roles use the backend's server. `app_owner` owns the tables and runs migrati
 | `telemetry` | Every report, with its `source`. The location is empty when the device had no GPS fix. Unique by tracker, time, and whether it has a location. |
 | `vehicle_latest_positions` | One row for each vehicle, pointing to its newest position |
 
-Each of these tables has a `company_id` and a row-level security policy that compares it with the company `withCompany()` set. With no company set, they return nothing. The policies are forced, so they apply to `app_owner` too.
+Each of these tables has a `company_id` and a row-level security policy that compares it with the company `withCompany()` set. With no company set, they return nothing, and a company that is not a UUID is an error. The policies are forced, so they apply to `app_owner` too.
 
 The worker starts from a tracker, not a company. Four database functions, `app_registered_tracker`, `app_tracker_assignment`, `app_active_tracker_ids` and `app_tracker_companies`, answer only which company and vehicle a tracker belongs to.
 
@@ -135,6 +135,8 @@ The login tables have no policy, because they are read before the company is kno
 | `organization`, `member`, `invitation` | Companies, who belongs to them with which role and depots, and invitations. A removed member keeps the row, with `removed_at`, and a suspended one has `suspended_at`. |
 | `password_history` | The last passwords of each person, as hashes |
 | `sign_in_attempts` | Wrong passwords, counted for each email |
+
+Every ID is a `uuid`, in both groups of tables, except the counters `telemetry.id` and `password_history.id`. `trackers.unique_id`, `account.account_id` and `account.provider_id` are text, because another system can choose them.
 
 The definitions are in `services/backend/app/src/db/schema.ts` and `auth-schema.ts`.
 

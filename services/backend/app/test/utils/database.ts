@@ -12,8 +12,8 @@ import {
 } from '@/db/schema';
 import { withCompany } from '@/db/with-company';
 
-export const COMPANY = 'test-company';
-export const COMPANY_B = 'test-company-B';
+export const COMPANY = 'aaaaaaaa-0000-4000-8000-000000000000';
+export const COMPANY_B = 'bbbbbbbb-0000-4000-8000-000000000000';
 
 export function testDb(): Database {
   return createDatabase(process.env.TEST_DATABASE_URL!);

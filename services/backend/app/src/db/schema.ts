@@ -28,7 +28,7 @@ export * from './auth-schema';
 const time = (name: string) => timestamp(name, { withTimezone: true });
 
 const companyId = () =>
-  text('company_id')
+  uuid('company_id')
     .notNull()
     .references(() => organization.id);
 
@@ -341,7 +341,7 @@ export const passwordHistory = pgTable(
   'password_history',
   {
     id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
-    userId: text('user_id')
+    userId: uuid('user_id')
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     hash: text('hash').notNull(),

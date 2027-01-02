@@ -15,8 +15,8 @@ import { COMPANY_ROLES } from './roles';
 
 const meSchema = z
   .object({
-    user: z.object({ id: z.string(), name: z.string(), email: z.string() }),
-    company: z.object({ id: z.string(), name: z.string() }),
+    user: z.object({ id: z.uuid(), name: z.string(), email: z.string() }),
+    company: z.object({ id: z.uuid(), name: z.string() }),
     role: z.enum(COMPANY_ROLES),
     depots: z
       .array(depotSchema)

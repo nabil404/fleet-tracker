@@ -84,7 +84,7 @@ it('sends new positions as they happen', async () => {
   const { messages } = connect();
   await received(messages, 1);
   const { companyId: _, ...visible } = await save('10:00:00', 'phone-1');
-  await app.get(RealtimeEvents).publish({ companyId: 'test-company', ...visible });
+  await app.get(RealtimeEvents).publish({ companyId: COMPANY, ...visible });
   await received(messages, 2);
   expect(messages[1]).toEqual({ type: 'position', vehicle: visible });
 });

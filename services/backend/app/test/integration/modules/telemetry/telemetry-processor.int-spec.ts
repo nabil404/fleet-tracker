@@ -12,6 +12,8 @@ import type { VehiclePosition } from '@/modules/telemetry/telemetry-store';
 import { WorkerModule } from '@/worker.module';
 import { testConfig } from '@test/utils/config';
 import {
+  COMPANY,
+  COMPANY_B,
   countReports as countAllReports,
   resetDb,
   seedVehicle,
@@ -43,7 +45,7 @@ beforeEach(async () => {
   await resetDb(db);
   received = [];
   unsubscribe = await realtime.subscribe(
-    'test-company',
+    COMPANY,
     (vehicle) => received.push(vehicle),
     () => {},
   );
@@ -115,9 +117,9 @@ it('finishes jobs from unknown trackers and carries on', async () => {
 
 it('sends a message only to its own company', async () => {
   await seedVehicle(db, { uniqueId: 'phone-1' });
-  await seedVehicle(db, { uniqueId: 'phone-B', companyId: 'test-company-B' });
+  await seedVehicle(db, { uniqueId: 'phone-B', companyId: COMPANY_B });
   await process({}, 'phone-B');
   await process();
   await arrived(1);
-  expect(received[0].companyId).toBe('test-company');
+  expect(received[0].companyId).toBe(COMPANY);
 });
