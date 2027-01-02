@@ -29,6 +29,7 @@ import type {
   Maintenance,
   VehicleDetails,
   VehicleList,
+  VehicleTrip,
 } from '@tracker/types/vehicles';
 import { z } from 'zod';
 import { ApiErrorResponse } from '@/common/errors/api-error-response.decorator';
@@ -48,6 +49,7 @@ import {
   vehicleChangesSchema,
   vehicleDetailsSchema,
   vehicleDriversSchema,
+  vehicleTripsSchema,
   vehicleListSchema,
   vehicleQuerySchema,
 } from './fleet-vehicle.schema';
@@ -61,8 +63,7 @@ const INVALID = 'The body is invalid. The code is VALIDATION_FAILED.';
 const NOT_FOUND = 'The company has no such vehicle.';
 const NOTHING_NAMED = 'The company has no such vehicle, depot, driver or tracker.';
 const PLATE_TAKEN = 'VEHICLE_PLATE_TAKEN, with vehicleName in params';
-const LINK_REFUSED =
-  'DRIVER_HAS_VEHICLE, with vehicleName, DRIVER_AWAY or VEHICLE_IN_MAINTENANCE. A tracker that is not free has no code of its own.';
+const TRACKER_TAKEN = 'A tracker that is not free has no code of its own.';
 const Id = () => Param('id', ParseUUIDPipe);
 
 @ApiTags('Vehicles')
@@ -95,12 +96,12 @@ export class VehiclesController {
   @ApiOperation({
     operationId: 'createVehicle',
     summary: 'Add a vehicle',
-    description: 'Can also set its papers, drivers and tracker. Saves everything or nothing.',
+    description: 'Can also set its papers, usual driver and tracker. Saves everything or nothing.',
   })
   @ApiResponse({ status: 201, description: 'Added.', standardSchema: vehicleDetailsSchema })
   @ApiErrorResponse(400, INVALID)
   @ApiErrorResponse(404, 'The company has no such depot, driver or tracker.')
-  @ApiErrorResponse(409, `The code is VEHICLE_NAME_TAKEN, ${PLATE_TAKEN}, ${LINK_REFUSED}`)
+  @ApiErrorResponse(409, `The code is VEHICLE_NAME_TAKEN, or ${PLATE_TAKEN}. ${TRACKER_TAKEN}`)
   create(
     @CurrentCompany() company: ActiveCompany,
     @Body({ schema: newVehicleSchema }) body: unknown,
@@ -133,13 +134,13 @@ export class VehiclesController {
   @AllowRoles(ACCESS.fleet.edit)
   @ApiOperation({
     operationId: 'updateVehicle',
-    summary: 'Change the details, papers, drivers or tracker',
+    summary: 'Change the details, papers, usual driver or tracker',
     description: 'Saves everything or nothing. The name cannot be changed.',
   })
   @ApiResponse({ status: 200, description: 'Changed.', standardSchema: vehicleDetailsSchema })
   @ApiErrorResponse(400, INVALID)
   @ApiErrorResponse(404, NOTHING_NAMED)
-  @ApiErrorResponse(409, `The code is ${PLATE_TAKEN}, ${LINK_REFUSED}`)
+  @ApiErrorResponse(409, `The code is ${PLATE_TAKEN}. ${TRACKER_TAKEN}`)
   update(
     @CurrentCompany() company: ActiveCompany,
     @Id() id: string,
@@ -154,7 +155,8 @@ export class VehiclesController {
   @ApiOperation({
     operationId: 'removeVehicle',
     summary: 'Remove a vehicle',
-    description: 'Its drivers and tracker become free. Past positions are kept.',
+    description:
+      'Its tracker becomes free, and its open trips need another vehicle. Past positions and trips are kept.',
   })
   @ApiResponse({ status: 204, description: 'Removed. It can be restored.' })
   @ApiErrorResponse(404, NOT_FOUND)
@@ -168,7 +170,7 @@ export class VehiclesController {
   @ApiOperation({
     operationId: 'restoreVehicle',
     summary: 'Undo removing a vehicle',
-    description: 'Its drivers and tracker return, unless they are on another vehicle by now.',
+    description: 'Its tracker returns, unless it is on another vehicle by now.',
   })
   @ApiResponse({ status: 200, description: 'In use again.', standardSchema: vehicleDetailsSchema })
   @ApiErrorResponse(404, NOT_FOUND)
@@ -180,9 +182,30 @@ export class VehiclesController {
     return this.vehicles.restore(company, id);
   }
 
+  @Get(':id/trips')
+  @ApiOperation({ operationId: 'getVehicleTrips', summary: 'The trips of the vehicle' })
+  @ApiResponse({
+    status: 200,
+    description: 'The planned ones, the next first, then those that have left, the latest first.',
+    standardSchema: vehicleTripsSchema,
+  })
+  @ApiErrorResponse(400, INVALID_QUERY)
+  @ApiErrorResponse(404, NOT_FOUND)
+  trips(
+    @CurrentCompany() company: ActiveCompany,
+    @Id() id: string,
+    @Query({ schema: historyQuerySchema }) query: unknown,
+  ): Promise<Page<VehicleTrip>> {
+    return this.vehicles.trips(company.id, id, parseInput(historyQuerySchema, query));
+  }
+
   @Get(':id/drivers')
   @ApiOperation({ operationId: 'getVehicleDrivers', summary: 'Who drove the vehicle' })
-  @ApiResponse({ status: 200, description: 'Newest first.', standardSchema: vehicleDriversSchema })
+  @ApiResponse({
+    status: 200,
+    description: 'One row for each trip that has left: the one on the road, then the latest.',
+    standardSchema: vehicleDriversSchema,
+  })
   @ApiErrorResponse(400, INVALID_QUERY)
   @ApiErrorResponse(404, NOT_FOUND)
   drivers(
@@ -212,7 +235,7 @@ export class VehiclesController {
   @ApiOperation({
     operationId: 'sendVehicleToMaintenance',
     summary: 'Send the vehicle to the workshop',
-    description: 'Its drivers become free. Its tracker stays on.',
+    description: 'Its tracker stays on. Its trips do not change.',
   })
   @ApiResponse({
     status: 200,
@@ -237,7 +260,7 @@ export class VehiclesController {
   @ApiOperation({
     operationId: 'returnVehicleToService',
     summary: 'The vehicle is back from the workshop',
-    description: 'It has no drivers yet. Does nothing for a vehicle that was not there.',
+    description: 'Does nothing for a vehicle that was not there.',
   })
   @ApiResponse({ status: 200, description: 'In service.', standardSchema: vehicleDetailsSchema })
   @ApiErrorResponse(404, NOT_FOUND)

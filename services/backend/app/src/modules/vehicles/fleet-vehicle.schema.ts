@@ -7,12 +7,19 @@ import type {
   VehicleDetails,
   VehicleDriver,
   VehicleList,
+  VehicleTrip,
 } from '@tracker/types/vehicles';
 import { z } from 'zod';
 import { flag, pageQuery, pageSchema, searchText } from '@/common/pagination/pagination';
 import { paperKind, vehicleType } from '@/db/schema';
 import { depotIdsQuery, depotSchema } from '../depots/depot.schema';
-import { expiryStatusSchema, photoUrlSchema, shiftSchema } from '../drivers/driver.schema';
+import { expiryStatusSchema, photoUrlSchema } from '../drivers/driver.schema';
+import {
+  drivenTripSchema,
+  listedTripSchema,
+  openTripsSchema,
+  tripSchema,
+} from '../trips/trip.schema';
 import { VEHICLE_STATUSES } from './vehicle-status';
 import { vehicleSchema } from './vehicle.schema';
 
@@ -31,9 +38,8 @@ const paperSchema = z
   })
   .meta({ id: 'Paper' }) satisfies z.ZodType<Paper>;
 
-const driverSchema = z.object({ id: z.uuid(), name: z.string(), photoUrl: photoUrlSchema });
-const vehicleDriverSchema = driverSchema
-  .extend({ phoneNumber: z.string() })
+const vehicleDriverSchema = z
+  .object({ id: z.uuid(), name: z.string(), photoUrl: photoUrlSchema, phoneNumber: z.string() })
   .meta({ id: 'VehicleDriver' }) satisfies z.ZodType<VehicleDriver>;
 
 const fleetVehicleSchema = vehicleSchema
@@ -70,8 +76,16 @@ const fleetVehicleSchema = vehicleSchema
       .object({ reason: z.string(), expectedBackOn: z.iso.date(), since: time })
       .nullable()
       .describe('Null when the vehicle is not in the workshop.'),
-    dayDriver: vehicleDriverSchema.nullable(),
-    nightDriver: vehicleDriverSchema.nullable(),
+    usualDriver: vehicleDriverSchema
+      .nullable()
+      .describe('Who normally drives it. Filled in for a new trip.'),
+    trip: tripSchema
+      .extend({
+        driver: vehicleDriverSchema.nullable().describe('Null while the trip needs a driver.'),
+      })
+      .nullable()
+      .describe('The one on the road now, or else the next one.'),
+    openTrips: openTripsSchema,
     papers: z.array(paperSchema).describe('One of each kind.'),
   })
   .meta({ id: 'FleetVehicle' }) satisfies z.ZodType<FleetVehicle>;
@@ -102,7 +116,9 @@ export const vehicleListSchema = pageSchema(fleetVehicleSchema)
 
 export const vehicleQuerySchema = z.object({
   ...pageQuery,
-  q: searchText.optional().describe("Part of the name, the plate or a driver's name."),
+  q: searchText
+    .optional()
+    .describe('Part of the name, the plate, or the name of a driver on its open trips.'),
   hasTracker: flag.optional().describe('Whether a tracker is on the vehicle now.'),
   type: typeSchema.optional(),
   depotId: depotIdsQuery,
@@ -117,7 +133,6 @@ export const nextNameQuerySchema = z.object({ type: typeSchema });
 export const nextNameSchema = z.object({ name: z.string() }).meta({ id: 'NextVehicleName' });
 
 const km = z.int().min(0).max(10_000_000);
-const driverOnShift = z.uuid().nullable().optional();
 const details = z.object({
   plate: z.string().trim().min(1).max(30),
   type: typeSchema,
@@ -130,8 +145,11 @@ const details = z.object({
     .partialRecord(paperKindSchema, z.iso.date().nullable())
     .optional()
     .describe('When each paper expires. Null clears the date. A kind left out does not change.'),
-  dayDriverId: driverOnShift.describe('Drives from now on. Null leaves the shift empty.'),
-  nightDriverId: driverOnShift.describe('Drives from now on. Null leaves the shift empty.'),
+  usualDriverId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe('Can be the usual driver of other vehicles too. Null leaves it without one.'),
   trackerId: z
     .uuid()
     .nullable()
@@ -164,22 +182,20 @@ export const newMaintenanceSchema = z
   .meta({ id: 'NewMaintenance' });
 export type NewMaintenance = z.infer<typeof newMaintenanceSchema>;
 
-const until = time.nullable();
 export const maintenanceListSchema = pageSchema(
   z.object({
     id: z.uuid(),
     reason: z.string(),
     expectedBackOn: z.iso.date(),
     from: time,
-    until: until.describe('Null while the vehicle is in the workshop.'),
+    until: time.nullable().describe('Null while the vehicle is in the workshop.'),
   }),
 ).meta({ id: 'MaintenanceList' }) satisfies z.ZodType<Page<Maintenance>>;
 
+export const vehicleTripsSchema = pageSchema(
+  listedTripSchema.extend({ driver: vehicleDriverSchema.nullable() }),
+).meta({ id: 'VehicleTripList' }) satisfies z.ZodType<Page<VehicleTrip>>;
+
 export const vehicleDriversSchema = pageSchema(
-  z.object({
-    driver: driverSchema,
-    shift: shiftSchema,
-    from: time,
-    until: until.describe('Null while the driver has the vehicle.'),
-  }),
+  drivenTripSchema.extend({ driver: vehicleDriverSchema }),
 ).meta({ id: 'VehicleDriverList' }) satisfies z.ZodType<Page<DriverOfVehicle>>;

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { driverAssignments, files, vehicleMaintenance, vehiclePapers, vehicles } from '@/db/schema';
+import { files, vehicleMaintenance, vehiclePapers, vehicles } from '@/db/schema';
 import { withCompany } from '@/db/with-company';
 import { TelemetryStore } from '@/modules/telemetry/telemetry-store';
 import {
@@ -8,6 +8,7 @@ import {
   executeAs,
   resetDb,
   seedDriver,
+  seedTrip,
   seedVehicle,
   testDb,
 } from '@test/utils/database';
@@ -15,12 +16,13 @@ import { trackerTelemetry } from '@test/utils/payload';
 
 const TABLES = [
   'depots',
-  'driver_assignments',
   'drivers',
   'files',
   'telemetry',
   'tracker_assignments',
   'trackers',
+  'trip_stops',
+  'trips',
   'vehicle_latest_positions',
   'vehicle_maintenance',
   'vehicle_papers',
@@ -47,9 +49,12 @@ beforeEach(async () => {
     await tx
       .insert(vehicleMaintenance)
       .values({ ...own, reason: 'Brakes', expectedBackOn: '2027-01-05', startedAt: startsAt });
-    await tx
-      .insert(driverAssignments)
-      .values({ ...own, driverId: driverOfB, shift: 'day', startsAt });
+  });
+  await seedTrip(db, {
+    companyId: COMPANY_B,
+    vehicleId: vehicleOfB,
+    driverId: driverOfB,
+    places: ['North Depot'],
   });
 });
 afterAll(() => db.$client.end());
@@ -100,11 +105,14 @@ it("refuses to link another company's vehicle", async () => {
   await expect(executeAs(db, COMPANY, link)).rejects.toMatchObject({ cause: { code: '23503' } });
 });
 
-it("refuses to put another company's driver on a vehicle", async () => {
+it("refuses another company's driver or vehicle on a trip, and as the usual driver", async () => {
   const { vehicleId } = await seedVehicle(db, { uniqueId: 'phone-1' });
-  const assign = sql`insert into driver_assignments (company_id, vehicle_id, driver_id, shift, starts_at)
-    values (${COMPANY}, ${vehicleId}, ${driverOfB}, 'day', '2030-01-01')`;
-  await expect(executeAs(db, COMPANY, assign)).rejects.toMatchObject({ cause: { code: '23503' } });
+  const refused = { cause: { code: '23503' } };
+  await expect(seedTrip(db, { vehicleId, driverId: driverOfB })).rejects.toMatchObject(refused);
+  await expect(seedTrip(db, { vehicleId: vehicleOfB })).rejects.toMatchObject(refused);
+  await expect(
+    executeAs(db, COMPANY, sql`update vehicles set usual_driver_id = ${driverOfB}`),
+  ).rejects.toMatchObject(refused);
 });
 
 it('does not leave the company set for the next query', async () => {

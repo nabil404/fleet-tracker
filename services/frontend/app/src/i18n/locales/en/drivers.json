@@ -8,7 +8,7 @@
   "searchLabel": "Search name, phone or vehicle",
   "tabs": {
     "all": "All",
-    "onDuty": "On Duty",
+    "onTheRoad": "On the Road",
     "free": "Free",
     "onLeave": "On Leave",
     "absent": "Absent",
@@ -19,13 +19,12 @@
     "depot": "Depot",
     "phone": "Phone",
     "duty": "Duty",
-    "vehicle": "Vehicle Today",
-    "shift": "Shift",
+    "trip": "Trip",
     "license": "License",
     "licenseStatus": "License Status"
   },
   "duty": {
-    "onDuty": "On Duty",
+    "onTheRoad": "On the Road",
     "free": "Free",
     "onLeave": "On Leave",
     "absent": "Absent"
@@ -37,8 +36,6 @@
     "warning": "License {{text}}"
   },
   "open": "Open {{name}}",
-  "noVehicle": "No vehicle today",
-  "vehicleLine": "{{vehicle}}, {{shift}}",
   "noMatch": "No drivers match.",
   "emptyViewer": "No drivers yet.",
   "empty": "No drivers yet. Add your first one to give a vehicle a driver.",
@@ -47,16 +44,16 @@
     "vehicles": "Vehicles",
     "dutyToday": "Duty today",
     "available": "Available",
-    "openVehicle": "Open {{vehicle}}",
     "phone": "Phone",
     "emergencyContact": "Emergency contact",
     "license": "License",
     "licenseNumber": "License number",
     "licenseStatus": "License status",
-    "vehicleToday": "Vehicle today"
+    "usualVehicle": "Usual vehicle",
+    "awayNote": "Has a trip today at {{time}}. Change the driver in Transit."
   },
   "history": {
-    "empty": "No vehicles yet."
+    "empty": "Has not driven any vehicle yet."
   },
   "form": {
     "photo": "Photo",
@@ -74,11 +71,10 @@
     "chooseType": "Choose Type",
     "licenseNumber": "License number",
     "expiry": "Expiry date",
-    "vehicleToday": "Vehicle Today",
-    "dayVehicle": "Day vehicle",
-    "noVehicle": "No Vehicle",
-    "nightDriver": "Drives {{vehicle}} at night",
-    "away": "{{duty}} today"
+    "usualVehicle": "Usual Vehicle",
+    "noVehicle": "No Usual Vehicle",
+    "vehicle": "Vehicle",
+    "vehicleHint": "This driver is filled in when it gets a trip"
   },
   "problems": {
     "name": "Enter the full name",
@@ -95,11 +91,8 @@
     "button": "Remove Driver",
     "title": "Remove {{name}}?",
     "text": "Past trips are kept.",
-    "textAssigned": "{{vehicle}} will have no {{shift}} driver. Past trips are kept."
-  },
-  "shifts": {
-    "day": "day",
-    "night": "night"
+    "trips_one": "{{count}} trip in Transit will need another driver. Past trips are kept.",
+    "trips_other": "{{count}} trips in Transit will need another driver. Past trips are kept."
   },
   "done": {
     "added": "{{name}} added",
@@ -107,9 +100,11 @@
     "photoFailed": "{{name}} is saved, but the photo is not. {{why}}",
     "removed": "{{name}} removed",
     "restored": "{{name}} is back",
-    "restoredFree": "{{name}} is back, but is not on {{vehicle}} now",
+    "restoredFree": "{{name}} is back, but is not the usual driver of {{vehicle}} now",
     "onLeave": "{{name}} is on leave",
     "absent": "{{name}} is absent",
     "available": "{{name}} is available"
-  }
+  },
+  "tripTo": "{{vehicle}} to {{place}}",
+  "tripAt": "{{vehicle}}, {{when}}"
 }

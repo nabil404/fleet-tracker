@@ -1,7 +1,8 @@
 import type { Depot } from './depots';
-import type { ExpiryStatus, Shift } from './drivers';
+import type { ExpiryStatus } from './drivers';
 import type { Page } from './pagination';
 import type { Vehicle } from './trackers';
+import type { DrivenTrip, ListedTrip, TripOfVehicle } from './trips';
 
 export type VehicleType = 'truck' | 'coveredVan';
 export type PaperKind = 'registration' | 'fitness' | 'insurance' | 'routePermit';
@@ -29,7 +30,7 @@ export type Paper = {
   hasFile: boolean;
 };
 
-/** The driver on one shift. */
+/** A driver, as a vehicle and its trips show them. */
 export type VehicleDriver = {
   id: string;
   name: string;
@@ -60,8 +61,12 @@ export type FleetVehicle = Vehicle & {
   } | null;
   /** The current time in the workshop. Expected back on a date, such as 2027-05-31. */
   maintenance: { reason: string; expectedBackOn: string; since: string } | null;
-  dayDriver: VehicleDriver | null;
-  nightDriver: VehicleDriver | null;
+  /** Who normally drives it. Filled in for a new trip. */
+  usualDriver: VehicleDriver | null;
+  /** The one on the road now, or else the next one. */
+  trip: TripOfVehicle | null;
+  /** How many trips have not ended. */
+  openTrips: number;
   /** Always one of each kind, in the same order. */
   papers: Paper[];
 };
@@ -81,14 +86,11 @@ export type VehicleDetails = FleetVehicle & {
   distanceTodayKm: number;
 };
 
+/** GET /api/v1/vehicles/:id/trips has a Page of these. */
+export type VehicleTrip = ListedTrip & { driver: VehicleDriver | null };
+
 /** GET /api/v1/vehicles/:id/drivers has a Page of these. */
-export type DriverOfVehicle = {
-  driver: Omit<VehicleDriver, 'phoneNumber'>;
-  shift: Shift;
-  from: string;
-  /** Null while the driver has the vehicle. */
-  until: string | null;
-};
+export type DriverOfVehicle = DrivenTrip & { driver: VehicleDriver };
 
 /** GET /api/v1/vehicles/:id/maintenance has a Page of these. */
 export type Maintenance = {

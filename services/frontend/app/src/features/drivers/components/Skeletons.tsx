@@ -43,7 +43,7 @@ export function DriverFormSkeleton() {
         right={
           <>
             <FieldsSkeleton title={70} fields={[84, 98, 76]} hintUnder={76} />
-            <FieldsSkeleton title={120} fields={[46]} />
+            <FieldsSkeleton title={104} fields={[46]} hintUnder={46} />
           </>
         }
       />

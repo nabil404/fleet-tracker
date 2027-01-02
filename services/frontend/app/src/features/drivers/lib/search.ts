@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { addressDepots } from '@/lib/address-depots';
 
 /** The list's tabs, by their names in the API's counts. */
-export const SHOW = ['all', 'onDuty', 'free', 'onLeave', 'absent', 'licenseExpiring'] as const;
+export const SHOW = ['all', 'onTheRoad', 'free', 'onLeave', 'absent', 'licenseExpiring'] as const;
 export type Show = (typeof SHOW)[number];
 
 /** What the address says about the list. The search text is not here: see ListLayout. */

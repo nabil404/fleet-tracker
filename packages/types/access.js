@@ -4,6 +4,7 @@ const ADMINS = ['owner', 'admin'];
 
 export const ACCESS = {
   fleet: { view: EVERYONE, edit: MANAGERS },
+  transit: { view: EVERYONE, edit: EVERYONE },
   depots: { view: EVERYONE, edit: ADMINS },
   reports: { view: MANAGERS, edit: MANAGERS },
   users: { view: ADMINS, edit: ADMINS },

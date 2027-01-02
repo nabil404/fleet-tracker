@@ -4,7 +4,7 @@ import { StatusLabel } from '@/components/status-label';
 import type { Tone } from '@/lib/tone';
 
 const tones: Record<DriverDuty, Tone> = {
-  onDuty: 'success',
+  onTheRoad: 'success',
   free: 'muted',
   onLeave: 'warning',
   absent: 'danger',

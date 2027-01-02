@@ -50,12 +50,6 @@ export type ErrorCode =
   | 'DEPOT_IN_USE'
   /** The depot of a removed vehicle, driver or user was removed too. Has `depotName` in `params`. */
   | 'DEPOT_REMOVED'
-  /** The vehicle has another driver on this shift. Has `driverName` in `params`. */
-  | 'VEHICLE_HAS_DRIVER'
-  /** A driver has one vehicle and shift at a time. Has `vehicleName` in `params`. */
-  | 'DRIVER_HAS_VEHICLE'
-  /** The driver is on leave or absent. */
-  | 'DRIVER_AWAY'
   | 'VEHICLE_IN_MAINTENANCE'
   /** Has `maxBytes` in `params`. */
   | 'FILE_TOO_LARGE'

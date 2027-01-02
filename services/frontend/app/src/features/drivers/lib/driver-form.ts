@@ -19,7 +19,7 @@ export const driverForm = z.object({
   licenseType: z.enum(['', ...LICENSE_TYPES]).refine((type) => type !== '', problem('licenseType')),
   licenseNumber: z.string().trim().min(1, problem('licenseNumber')),
   licenseExpiresOn: z.string().min(1, problem('expiry')),
-  dayVehicle: z.custom<Choice | null>(),
+  usualVehicle: z.custom<Choice | null>(),
   /** A new photo, or `remove` for the one there is. */
   photo: z.custom<File | 'remove' | null>(),
 });
@@ -44,8 +44,7 @@ export const formOf = (driver?: Driver, ownDepots?: Depot[] | null): DriverForm 
   licenseType: driver?.license.type ?? '',
   licenseNumber: driver?.license.number ?? '',
   licenseExpiresOn: driver?.license.expiresOn ?? '',
-  dayVehicle:
-    driver?.assignment?.shift === 'day' ? vehicleChoice(driver.assignment.vehicle) : null,
+  usualVehicle: driver?.usualVehicle ? vehicleChoice(driver.usualVehicle) : null,
   photo: null,
 });
 
@@ -58,6 +57,6 @@ export const bodyOf = (form: DriverForm) => ({
   licenseType: form.licenseType,
   licenseNumber: form.licenseNumber,
   licenseExpiresOn: form.licenseExpiresOn,
-  dayVehicleId: form.dayVehicle?.id ?? null,
+  usualVehicleId: form.usualVehicle?.id ?? null,
 });
 export type DriverBody = ReturnType<typeof bodyOf>;

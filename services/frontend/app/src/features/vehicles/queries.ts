@@ -5,6 +5,7 @@ import type {
   PaperKind,
   VehicleDetails,
   VehicleList,
+  VehicleTrip,
   VehicleType,
 } from '@tracker/types/vehicles';
 import i18n from '@/i18n';
@@ -75,6 +76,9 @@ export const nextNameQuery = (type: VehicleType) =>
 export const maintenanceQuery = (id: string) =>
   historyOf<Maintenance>([VEHICLES, 'maintenance', id], `${pathOf(id)}/maintenance`);
 
+export const vehicleTripsQuery = (id: string) =>
+  historyOf<VehicleTrip>([VEHICLES, 'trips', id], `${pathOf(id)}/trips`);
+
 export const vehicleDriversQuery = (id: string) =>
   historyOf<DriverOfVehicle>([VEHICLES, 'drivers', id], `${pathOf(id)}/drivers`);
 
@@ -110,7 +114,7 @@ export const useRemoveVehicle = (vehicle: VehicleDetails) => {
   return useRemoval<VehicleDetails>(pathOf(id), {
     removed: i18n.t('vehicles:done.removed', { name }),
     restored: (back) => {
-      const lost = (['dayDriver', 'nightDriver', 'tracker'] as const).some(
+      const lost = (['usualDriver', 'tracker'] as const).some(
         (link) => vehicle[link] && !back[link],
       );
       return i18n.t(lost ? 'vehicles:done.restoredLess' : 'vehicles:done.restored', { name });

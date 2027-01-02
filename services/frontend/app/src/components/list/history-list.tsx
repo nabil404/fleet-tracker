@@ -16,7 +16,7 @@ export type HistoryLine = {
   end: ReactNode;
 };
 
-/** The history in a row's details, newest first. */
+/** A list in a row's details, such as its history. */
 export function HistoryList<T>({
   query,
   empty,

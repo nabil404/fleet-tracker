@@ -64,9 +64,6 @@ const texts: Texts = {
       memberCount: Number(memberCount),
     }),
   DEPOT_REMOVED: ({ depotName }) => say('depotRemoved', { depot: depotName }),
-  VEHICLE_HAS_DRIVER: ({ driverName }) => say('vehicleHasDriver', { driver: driverName }),
-  DRIVER_HAS_VEHICLE: ({ vehicleName }) => say('driverHasVehicle', { vehicle: vehicleName }),
-  DRIVER_AWAY: problem('driverAway'),
   VEHICLE_IN_MAINTENANCE: problem('inMaintenance'),
   FILE_TOO_LARGE: ({ maxBytes }) =>
     say('fileTooLarge', { size: Math.floor(Number(maxBytes) / 1024 / 1024) }),

@@ -11,18 +11,19 @@ let api: FakeFleet;
 /** Requests for this path get no answer until the test releases them. */
 let held: string | undefined;
 let release: () => void;
+let released: Promise<void>;
 
 beforeEach(() => {
   api = new FakeFleet();
   api.depots = [depot(1)];
   api.vehicles = [vehicle(1)];
   held = undefined;
+  // Made here, because a page can show its skeleton before it sends the request.
+  released = new Promise((resolve) => (release = resolve));
 });
 withWholeApp(() => async (url, init) => {
   const { pathname } = new URL(String(url), 'http://x');
-  if (`${init?.method ?? 'GET'} ${pathname}` === held) {
-    await new Promise<void>((resolve) => (release = resolve));
-  }
+  if (`${init?.method ?? 'GET'} ${pathname}` === held) await released;
   return api.fetch(url as string, init);
 });
 

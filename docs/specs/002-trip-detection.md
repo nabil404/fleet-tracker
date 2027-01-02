@@ -4,6 +4,8 @@ Status: draft, not built
 
 A trip is one journey by a vehicle, from when it starts moving until it stops for long enough. The development plan asks for moving, idle and offline states and for route history in milestone 4. It does not mention trips or set any thresholds.
 
+This is not the same as a planned trip. The tables `trips` and `trip_stops` hold the trips that people plan, with a driver and stops. See the [system overview](../architecture/system-overview.md#vehicles-drivers-and-files). A detected trip comes only from positions.
+
 ## Inputs available today
 
 All of these are columns of `telemetry`:
@@ -34,5 +36,6 @@ All of these are columns of `telemetry`:
 | How long without positions before a vehicle is offline | Not decided |
 | Whether a long gap ends a trip | Not decided |
 | Worst accuracy a position can have and still count | Not decided |
+| How a detected trip is linked to a planned one | Not decided |
 
 Record real drives before setting these values. A phone and a wired tracker report at different rates and with different accuracy.

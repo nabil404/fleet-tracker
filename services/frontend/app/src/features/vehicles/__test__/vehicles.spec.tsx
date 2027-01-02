@@ -1,14 +1,18 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import type { VehicleDriver } from '@tracker/types/vehicles';
+import type { VehicleDetails, VehicleDriver } from '@tracker/types/vehicles';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  at,
   depot,
+  driven,
   driver,
   failed,
   FakeFleet,
   inDays,
+  listed,
   paper,
+  trip,
   uuid,
   vehicle,
 } from '@/__test__/fake-fleet';
@@ -27,6 +31,7 @@ import {
   valueOf,
   withWholeApp,
 } from '@/__test__/whole-app';
+import { formatDate } from '@/lib/format';
 
 let api: FakeFleet;
 beforeEach(() => {
@@ -43,6 +48,14 @@ const person = (n: number): VehicleDriver => ({
   name: `Driver ${n}`,
   photoUrl: null,
   phoneNumber: `555-010${n}`,
+});
+const onTheRoad = (by: VehicleDriver | null = person(1)): Partial<VehicleDetails> => ({
+  trip: { ...trip({ stage: 'onTheRoad', dueAt: at(10, 5) }), driver: by },
+  openTrips: 1,
+});
+const scheduled = (departsAt: string, by: VehicleDriver | null = null): Partial<VehicleDetails> => ({
+  trip: { ...trip({ departsAt }), driver: by },
+  openTrips: 1,
 });
 const details = () => within(screen.getByRole('complementary', { name: 'Vehicle details' }));
 const factOf = (name: string) =>
@@ -182,17 +195,18 @@ it('shows a dispatcher a vehicle with the end of the tracker number, and no chan
   api.role = 'dispatcher';
   api.vehicles = [
     vehicle(1, {
-      dayDriver: person(1),
+      ...onTheRoad(),
+      usualDriver: person(2),
       tracker: { id: uuid(301), lastSignalAt: new Date().toISOString(), numberEnd: '0418' },
       papers: [paper('insurance', { hasFile: true })],
     }),
   ];
   await open(`/vehicles?vehicle=${uuid(201)}`);
-  await waitFor(() => expect(factOf('Day driver')).toBe('Driver 1'));
+  await waitFor(() => expect(factOf('Usual driver')).toBe('Driver 2'));
   expect(factOf('Tracker')).toBe('•••• 0418');
   expect(details().getByRole('link', { name: 'Call Driver 1' })).toBeTruthy();
   expect(screen.queryByRole('link', { name: /Add Vehicle|Edit Vehicle|Set Up/ })).toBeNull();
-  expect(screen.queryByRole('combobox', { name: "Today's driver" })).toBeNull();
+  expect(details().getByRole('link', { name: 'New Trip' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Send to Maintenance' })).toBeNull();
   expect(screen.queryByText(/You can only change/)).toBeNull();
   fireEvent.click(details().getByRole('button', { name: 'Papers' }));
@@ -209,12 +223,13 @@ describe('a manager with a depot of their own', () => {
     api.vehicles = [vehicle(1), vehicle(2, { depot: depot(2) })];
     await open(`/vehicles?vehicle=${uuid(201)}`);
     await screen.findByText('You can only change vehicles in Depot 2.');
-    expect(screen.queryByRole('link', { name: 'Edit Vehicle' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Edit Vehicle|New Trip/ })).toBeNull();
     await openRow('Open TRK-1002');
-    await openPicker("Today's driver");
-    await waitFor(() => expect(api.lastAsked('/drivers')).toContain(`depotId=${uuid(2)}`));
+    await waitFor(() => expect(details().getByText('Edit Vehicle')).toBeTruthy());
     expect(screen.queryByText(/You can only change/)).toBeNull();
-    expect(details().getByText('Edit Vehicle')).toBeTruthy();
+    await follow('Edit Vehicle');
+    await openPicker('Driver');
+    await waitFor(() => expect(api.lastAsked('/drivers')).toContain(`depotId=${uuid(2)}`));
   });
 
   it('adds a vehicle to that depot', async () => {
@@ -258,6 +273,10 @@ it('shows papers, service and drivers', async () => {
   api.maintenance = [
     { id: 'm', reason: 'Brake repair', expectedBackOn: '2026-12-31', from: '2026-12-28T06:00:00Z', until: null },
   ];
+  api.vehicleDrivers = [
+    driven(1, { driver: person(2), drivingNow: true }),
+    driven(2, { driver: person(1), startedAt: at(13) }),
+  ];
   await open(`/vehicles?vehicle=${uuid(201)}`);
   await waitFor(() => details().getByRole('button', { name: 'Papers' }));
   fireEvent.click(details().getByRole('button', { name: 'Papers' }));
@@ -269,32 +288,84 @@ it('shows papers, service and drivers', async () => {
   fireEvent.click(details().getByRole('button', { name: 'Service' }));
   await details().findByText('Brake repair');
   fireEvent.click(details().getByRole('button', { name: 'Drivers' }));
-  await details().findByText('No drivers yet.');
+  await details().findByText('Driving Now');
+  expect(details().getByText(person(2).name)).toBeTruthy();
+  expect(details().getAllByText('North Depot to Port Depot')).toHaveLength(2);
+  expect(details().getByText('Today, 1:00 PM')).toBeTruthy();
 });
 
-it('picks the driver of today, and swaps with the night driver', async () => {
-  api.vehicles = [vehicle(1, { nightDriver: person(2) })];
-  api.drivers = [
-    driver(1),
-    driver(3, { duty: 'onDuty', assignment: { vehicle: { id: 'x', name: 'TRK-9' }, shift: 'day' } }),
+it('says where each vehicle is going, or when its next trip leaves', async () => {
+  const now = new Date();
+  const later = at(9, 30, 40);
+  api.vehicles = [
+    vehicle(1, onTheRoad()),
+    vehicle(2, scheduled(at(13))),
+    vehicle(3, scheduled(at(7, 0, 1))),
+    vehicle(4, scheduled(later)),
+    vehicle(5),
+  ];
+  await open('/vehicles');
+  await waitFor(() => expect(names()).toHaveLength(5));
+  const rows = within(screen.getByRole('table')).getAllByRole('row');
+  const date = formatDate(new Date(later), now);
+  expect(rows.map((row) => row.children[6].textContent)).toEqual([
+    'Trip',
+    'To Port Depot',
+    'Today, 1:00 PM',
+    'Tomorrow, 7:00 AM',
+    `${date}, 9:30 AM`,
+    'No trips',
+  ]);
+  // The cards of a phone.
+  for (const text of [
+    'To Port Depot, Driver 1',
+    'Next trip today, 1:00 PM',
+    'Next trip tomorrow, 7:00 AM',
+    `Next trip ${date}, 9:30 AM`,
+  ]) {
+    expect(screen.getByText(text)).toBeTruthy();
+  }
+  expect(screen.getAllByRole('link', { name: /^Call/ })).toHaveLength(1);
+});
+
+it('shows the trip, and calls its driver only on the road', async () => {
+  api.vehicles = [vehicle(1, onTheRoad()), vehicle(2, scheduled(at(13), person(2))), vehicle(3, scheduled(at(13)))];
+  await open(`/vehicles?vehicle=${uuid(201)}`);
+  await waitFor(() => expect(details().getByText('On the road now')).toBeTruthy());
+  expect(details().getByText('North Depot to Port Depot')).toBeTruthy();
+  expect(details().getByText('Driver 1, due 10:05 AM')).toBeTruthy();
+  expect(details().getByRole('link', { name: 'Call Driver 1' })).toBeTruthy();
+  const link = details().getByRole('link', { name: 'Open Trip' });
+  expect(link.getAttribute('href')).toBe('/transit');
+  await openRow('Open TRK-1002');
+  await waitFor(() => expect(details().getByText('Driver 2, Today, 1:00 PM')).toBeTruthy());
+  expect(details().getByText('Next trip')).toBeTruthy();
+  expect(details().queryByRole('link', { name: /^Call/ })).toBeNull();
+  await openRow('Open TRK-1003');
+  await waitFor(() => expect(details().getByText('No driver, Today, 1:00 PM')).toBeTruthy());
+});
+
+it('offers a new trip unless the vehicle is in maintenance or offline', async () => {
+  api.vehicles = [
+    vehicle(1),
+    vehicle(2, { status: 'offline' }),
+    vehicle(3, {
+      status: 'inMaintenance',
+      maintenance: { reason: 'Brakes', expectedBackOn: inDays(1), since: at(8) },
+    }),
   ];
   await open(`/vehicles?vehicle=${uuid(201)}`);
-  await pick("Today's driver", 'Driver 1');
-  await screen.findByText('Driver 1 drives TRK-1001 today');
-  expect(api.sent(PATCH)).toEqual({ dayDriverId: uuid(101) });
-  await waitFor(() => expect(picked("Today's driver")).toBe('Driver 1'));
-  await pick("Today's driver", 'Driver 2');
-  await waitFor(() =>
-    expect(api.sent(PATCH)).toEqual({ dayDriverId: uuid(102), nightDriverId: uuid(101) }),
-  );
-  await openPicker("Today's driver");
-  fireEvent.change(await screen.findByPlaceholderText('Search'), { target: { value: 'Driver 3' } });
-  const busy = await screen.findByRole('option', { name: 'Driver 3 (on TRK-9)' });
-  expect(busy.getAttribute('aria-disabled')).toBe('true');
+  await waitFor(() => expect(details().getByRole('link', { name: 'New Trip' })).toBeTruthy());
+  expect(details().getByText('No trips planned')).toBeTruthy();
+  for (const n of [2, 3]) {
+    await openRow(`Open TRK-100${n}`);
+    await waitFor(() => expect(details().getByText(`TRK-100${n}`)).toBeTruthy());
+    expect(details().queryByRole('link', { name: 'New Trip' })).toBeNull();
+  }
 });
 
 it('sends a vehicle to maintenance and back', async () => {
-  api.vehicles = [vehicle(1, { dayDriver: person(1) })];
+  api.vehicles = [vehicle(1, { usualDriver: person(1) })];
   await open(`/vehicles?vehicle=${uuid(201)}`);
   await click('Send to Maintenance');
   await click('Save');
@@ -312,18 +383,21 @@ it('sends a vehicle to maintenance and back', async () => {
     expectedBackOn: inDays(0),
   });
   await waitFor(() => expect(factOf('Next service')).toBe('In workshop now'));
-  expect(details().getByText('In maintenance now')).toBeTruthy();
+  expect(factOf('Usual driver')).toBe('Driver 1');
   await click('Return to Service');
   await screen.findByText('TRK-1001 is back in service');
   await screen.findByRole('button', { name: 'Send to Maintenance' });
 });
 
-it('adds a vehicle with drivers, papers and a scan', async () => {
+it('adds a vehicle with a usual driver, papers and a scan', async () => {
+  api.drivers = [driver(1, { depot: depot(2), duty: 'absent' }), driver(2)];
   const app = await open('/vehicles/new');
   await click('Add Vehicle');
   await waitFor(() => expect(problems()).toContain('6 details need fixing'));
   await fillIn();
-  await pick('Day driver', 'Driver 1');
+  // Those of the chosen depot, also someone away today.
+  await pick('Driver', 'Driver 1');
+  expect(api.lastAsked('/drivers')).toBe(`/drivers?depotId=${uuid(2)}&limit=20`);
   await type('Insurance', inDays(6));
   await screen.findByText('Expires in 6 days');
   await chooseScan('Insurance', scan());
@@ -344,8 +418,7 @@ it('adds a vehicle with drivers, papers and a scan', async () => {
         model: 'Isuzu FVR',
         capacityTonnes: 3.5,
         depotId: uuid(2),
-        dayDriverId: uuid(101),
-        nightDriverId: null,
+        usualDriverId: uuid(101),
         papers: { registration: null, fitness: null, insurance: inDays(6), routePermit: null },
         odometerKm: 41_000,
         nextServiceKm: 44_000,
@@ -420,15 +493,18 @@ it('sends only what changed, with null for what was cleared', async () => {
   await waitFor(() => expect(app.path()).toBe('/vehicles'));
 });
 
-it('swaps the day and night drivers', async () => {
-  api.vehicles = [vehicle(1, { dayDriver: person(1), nightDriver: person(2) })];
+it('changes and clears the usual driver', async () => {
+  api.vehicles = [vehicle(1, { usualDriver: person(1) })];
   await open(`${VEHICLE}/edit`);
-  await pick('Day driver', 'Driver 2');
-  await waitFor(() => expect(picked('Night driver')).toBe('Driver 1'));
-  expect(picked('Day driver')).toBe('Driver 2');
+  await waitFor(() => expect(picked('Driver')).toBe('Driver 1'));
+  await pick('Driver', 'Driver 2');
   await click('Save');
   await screen.findByText('TRK-1001 saved');
-  expect(api.sent(PATCH)).toEqual({ dayDriverId: uuid(102), nightDriverId: uuid(101) });
+  expect(api.sent(PATCH)).toEqual({ usualDriverId: uuid(102) });
+  await follow('Edit Vehicle');
+  await pick('Driver', 'No Usual Driver');
+  await click('Save');
+  await waitFor(() => expect(api.sent(PATCH)).toEqual({ usualDriverId: null }));
 });
 
 it('shows refusals under their fields', async () => {
@@ -444,18 +520,16 @@ it('shows refusals under their fields', async () => {
 });
 
 it('removes a vehicle, and says when Undo cannot bring everything back', async () => {
-  api.vehicles = [vehicle(1, { dayDriver: person(1), nightDriver: person(2) })];
+  api.vehicles = [vehicle(1, { usualDriver: person(1), openTrips: 2 })];
   api.answers[`POST ${VEHICLE}/restore`] = () => Response.json(vehicle(1, { tracker: null }));
   const app = await open(`${VEHICLE}/edit`);
   await click('Remove Vehicle');
-  await screen.findByText(
-    'Driver 1 and Driver 2 will have no vehicle today. Past trips are kept.',
-  );
+  await screen.findByText('2 trips in Transit will need another vehicle. Past trips are kept.');
   await confirm('Remove Vehicle');
   await screen.findByText('TRK-1001 removed');
   await waitFor(() => expect(app.href()).toBe('/vehicles'));
   await click('Undo');
-  await screen.findByText('TRK-1001 is back, but its driver or tracker is used elsewhere now');
+  await screen.findByText('TRK-1001 is back, but without its usual driver or tracker');
 });
 
 it('asks before it discards a form with changes', async () => {
@@ -468,3 +542,20 @@ it('asks before it discards a form with changes', async () => {
 });
 
 vi.setConfig({ testTimeout: 10_000 });
+
+it('lists the trips, planned and driven', async () => {
+  api.vehicles = [vehicle(1)];
+  api.trips = [
+    listed(1, { driver: null, departsAt: at(7, 0, 1) }),
+    listed(2, { driver: person(1), stage: 'onTheRoad', startedAt: at(8, 5), distanceKm: 44.4 }),
+    listed(3, { driver: person(1), stage: 'ended', startedAt: at(6, 10, -1), endedAt: at(7, 25, -1) }),
+  ];
+  await open(`/vehicles?vehicle=${uuid(201)}`);
+  fireEvent.click(await waitFor(() => details().getByRole('button', { name: 'Trips' })));
+  await details().findByText('Tomorrow, 7:00 AM');
+  expect(details().getByText('No driver')).toBeTruthy();
+  expect(details().getByText('Started 8:05 AM')).toBeTruthy();
+  expect(details().getByText('44 km')).toBeTruthy();
+  expect(details().getByText('Yesterday, 6:10 AM to 7:25 AM')).toBeTruthy();
+  expect(details().getAllByText('North Depot to Port Depot')).toHaveLength(3);
+});

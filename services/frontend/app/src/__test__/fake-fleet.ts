@@ -1,13 +1,15 @@
 import type { CompanyRole, Me } from '@tracker/types/company';
 import type { Depot, DepotDetails } from '@tracker/types/depots';
-import type { Driver, DriverVehicle } from '@tracker/types/drivers';
+import type { Driver, DriverTrip, DriverVehicle } from '@tracker/types/drivers';
 import type { Tracker } from '@tracker/types/trackers';
+import type { DrivenTrip, ListedTrip, Trip } from '@tracker/types/trips';
 import type {
   DriverOfVehicle,
   Maintenance,
   Paper,
   PaperKind,
   VehicleDetails,
+  VehicleTrip,
 } from '@tracker/types/vehicles';
 
 export const failed = (status: number, code: string, params = {}, fields = {}) =>
@@ -45,7 +47,10 @@ export const driver = (n: number, values: Partial<Driver> = {}): Driver => ({
   license: { type: 'heavy', number: `DL-${n}`, expiresOn: inDays(400), status: 'valid' },
   photoUrl: null,
   duty: 'free',
-  assignment: null,
+  usualVehicle: null,
+  trip: null,
+  openTrips: 0,
+  nextTripToday: null,
   ...values,
 });
 
@@ -77,11 +82,47 @@ export const vehicle = (n: number, values: Partial<VehicleDetails> = {}): Vehicl
   },
   tracker: { id: uuid(300 + n), lastSignalAt: new Date().toISOString(), number: `900${n}`, numberEnd: `900${n}` },
   maintenance: null,
-  dayDriver: null,
-  nightDriver: null,
+  usualDriver: null,
+  trip: null,
+  openTrips: 0,
   papers: KINDS.map((kind) => paper(kind)),
   lastMovedAt: null,
   distanceTodayKm: 12.4,
+  ...values,
+});
+
+/** Today at an hour and minute of this computer's time, or some days from now. */
+export const at = (hour: number, minute = 0, days = 0): string => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  date.setHours(hour, minute, 0, 0);
+  return date.toISOString();
+};
+
+export const driven = <T extends object>(n: number, values: T & Partial<DrivenTrip>) => ({
+  id: uuid(500 + n),
+  from: 'North Depot',
+  to: 'Port Depot',
+  startedAt: at(7),
+  drivingNow: false,
+  ...values,
+});
+
+export const listed = <T extends object>(n: number, values: T & Partial<ListedTrip>) => ({
+  ...trip({ id: uuid(600 + n) }),
+  startedAt: null,
+  endedAt: null,
+  distanceKm: null,
+  ...values,
+});
+
+export const trip = (values: Partial<Trip> = {}): Trip => ({
+  id: uuid(400),
+  stage: 'scheduled',
+  from: 'North Depot',
+  to: 'Port Depot',
+  departsAt: at(13),
+  dueAt: at(14, 30),
   ...values,
 });
 
@@ -104,6 +145,8 @@ export class FakeFleet {
   drivers: Driver[] = [];
   vehicles: VehicleDetails[] = [];
   trackers: Partial<Tracker>[] = [];
+  /** In the Trips tab, of whichever vehicle or driver. */
+  trips: (DriverTrip | VehicleTrip)[] = [];
   driverHistory: DriverVehicle[] = [];
   vehicleDrivers: DriverOfVehicle[] = [];
   maintenance: Maintenance[] = [];
@@ -188,7 +231,7 @@ export class FakeFleet {
         list === 'drivers' ? driverIn(row as Driver, tab) : vehicleIn(row as VehicleDetails, tab),
       );
     const tabs = [
-      ...['onDuty', 'free', 'onLeave', 'absent', 'licenseExpiring'],
+      ...['onTheRoad', 'free', 'onLeave', 'absent', 'licenseExpiring'],
       ...['available', 'active', 'inMaintenance', 'offline', 'papersExpiring'],
     ];
     const counts = Object.fromEntries(tabs.map((tab) => [tab, inTab(tab).length]));
@@ -213,25 +256,23 @@ export class FakeFleet {
     return found && { id: found.id, name: found.name, photoUrl: found.photoUrl, phoneNumber: found.phoneNumber };
   };
 
-  private driverValues({ depotId, dayVehicleId, away, ...body }: Body) {
-    const on = this.vehicles.find(({ id }) => id === dayVehicleId);
+  private driverValues({ depotId, usualVehicleId, away, ...body }: Body) {
+    const usual = this.vehicles.find(({ id }) => id === usualVehicleId);
     return {
       ...body,
       ...(depotId !== undefined && { depot: this.depots.find(({ id }) => id === depotId) }),
-      ...(dayVehicleId !== undefined && {
-        assignment: on ? { vehicle: { id: on.id, name: on.name }, shift: 'day' } : null,
-        duty: on ? 'onDuty' : 'free',
+      ...(usualVehicleId !== undefined && {
+        usualVehicle: usual ? { id: usual.id, name: usual.name } : null,
       }),
-      ...(away !== undefined && { duty: away ?? 'free', ...(away !== null && { assignment: null }) }),
+      ...(away !== undefined && { duty: away ?? 'free' }),
     };
   }
 
-  private vehicleValues({ depotId, dayDriverId, nightDriverId, papers, ...body }: Body) {
+  private vehicleValues({ depotId, usualDriverId, papers, ...body }: Body) {
     return {
       ...body,
       ...(depotId !== undefined && { depot: this.depots.find(({ id }) => id === depotId) }),
-      ...(dayDriverId !== undefined && { dayDriver: this.person(dayDriverId) ?? null }),
-      ...(nightDriverId !== undefined && { nightDriver: this.person(nightDriverId) ?? null }),
+      ...(usualDriverId !== undefined && { usualDriver: this.person(usualDriverId) ?? null }),
       ...(papers !== undefined && {
         papers: KINDS.map((kind) => {
           const expiresOn = (papers as Partial<Record<PaperKind, string | null>>)[kind] ?? null;
@@ -272,6 +313,8 @@ export class FakeFleet {
         this.removed.set(id, found);
         (this[list] as Row[]) = this[list].filter((each) => each.id !== id);
         return new Response(null, { status: 204 });
+      case 'GET trips':
+        return Response.json(page(this.trips, query));
       case 'GET vehicles':
         return Response.json(page(this.driverHistory, query));
       case 'GET drivers':
@@ -288,8 +331,6 @@ export class FakeFleet {
           this.set('vehicles', id, {
             status: 'inMaintenance',
             maintenance: { ...body, since: new Date().toISOString() },
-            dayDriver: null,
-            nightDriver: null,
           }),
         );
       case 'POST return-to-service':

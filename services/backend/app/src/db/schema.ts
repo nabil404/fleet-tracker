@@ -65,8 +65,6 @@ export const licenseType = pgEnum('license_type', ['light', 'medium', 'heavy']);
 /** Why a driver cannot drive. Null in the table when they can. */
 export const driverAway = pgEnum('driver_away', ['onLeave', 'absent']);
 
-export const shift = pgEnum('shift', ['day', 'night']);
-
 /**
  * What was uploaded. The file itself is in the storage, under fileKey(). The cleanup job
  * deletes a file, and its row, once nothing refers to it.
@@ -122,6 +120,8 @@ export const vehicles = pgTable(
     depotId: uuid('depot_id'),
     odometerKm: integer('odometer_km'),
     nextServiceKm: integer('next_service_km'),
+    // Filled in for a new trip. Stays when the driver is removed, so that Undo brings it back.
+    usualDriverId: uuid('usual_driver_id'),
     createdAt: time('created_at').notNull().defaultNow(),
     // Removing keeps the row, because telemetry refers to it.
     removedAt: time('removed_at'),
@@ -136,6 +136,8 @@ export const vehicles = pgTable(
       .on(table.companyId, samePlate(table.plate))
       .where(sql`${table.removedAt} is null`),
     sameCompany('vehicles_depot_fk', table.companyId, table.depotId, depots),
+    sameCompany('vehicles_usual_driver_fk', table.companyId, table.usualDriverId, drivers),
+    index('vehicles_usual_driver').on(table.usualDriverId),
     companyOnly('vehicles_company', table.companyId),
   ],
 );
@@ -210,23 +212,57 @@ export const drivers = pgTable(
   ],
 );
 
-// Constraints in the migrations allow a vehicle one driver on each shift, and a driver one
-// vehicle and shift, at a time.
-export const driverAssignments = pgTable(
-  'driver_assignments',
+/**
+ * A planned journey. It is scheduled until `started_at`, and on the road until `ended_at`.
+ * Every trip has at least two stops.
+ */
+export const trips = pgTable(
+  'trips',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     companyId: companyId(),
     vehicleId: uuid('vehicle_id').notNull(),
-    driverId: uuid('driver_id').notNull(),
-    shift: shift('shift').notNull(),
-    startsAt: time('starts_at').notNull(),
-    endsAt: time('ends_at'),
+    // Null while the trip still needs a driver.
+    driverId: uuid('driver_id'),
+    startedAt: time('started_at'),
+    endedAt: time('ended_at'),
+    createdAt: time('created_at').notNull().defaultNow(),
   },
   (table) => [
-    sameCompanyVehicle('driver_assignments_vehicle_fk', table),
-    sameCompany('driver_assignments_driver_fk', table.companyId, table.driverId, drivers),
-    companyOnly('driver_assignments_company', table.companyId),
+    unique('trips_company_id_id').on(table.companyId, table.id),
+    uniqueIndex('trips_vehicle_one_on_the_road')
+      .on(table.vehicleId)
+      .where(sql`${table.startedAt} is not null and ${table.endedAt} is null`),
+    uniqueIndex('trips_driver_one_on_the_road')
+      .on(table.driverId)
+      .where(sql`${table.startedAt} is not null and ${table.endedAt} is null`),
+    index('trips_vehicle').on(table.vehicleId),
+    index('trips_driver').on(table.driverId),
+    check(
+      'trips_ends_after_start',
+      sql`${table.endedAt} is null or (${table.startedAt} is not null and ${table.endedAt} >= ${table.startedAt})`,
+    ),
+    sameCompanyVehicle('trips_vehicle_fk', table),
+    sameCompany('trips_driver_fk', table.companyId, table.driverId, drivers),
+    companyOnly('trips_company', table.companyId),
+  ],
+);
+
+/** Where a trip goes, in order of `position`. The first is where it starts. */
+export const tripStops = pgTable(
+  'trip_stops',
+  {
+    companyId: companyId(),
+    tripId: uuid('trip_id').notNull(),
+    position: integer('position').notNull(),
+    place: text('place').notNull(),
+    // For the first stop, when the trip should leave.
+    dueAt: time('due_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tripId, table.position] }),
+    sameCompany('trip_stops_trip_fk', table.companyId, table.tripId, trips),
+    companyOnly('trip_stops_company', table.companyId),
   ],
 );
 

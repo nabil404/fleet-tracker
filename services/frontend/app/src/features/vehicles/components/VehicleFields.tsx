@@ -10,7 +10,7 @@ import { FormPicker } from '@/components/form/form-picker';
 import { FormSelect } from '@/components/form/form-select';
 import { FieldGrid, TextField } from '@/components/form/text-field';
 import { Panel, PanelHead } from '@/components/panel';
-import { driversFor, spareTrackersQuery, type Choice } from '@/lib/choices';
+import { spareTrackersQuery, usualDriversFor } from '@/lib/choices';
 import { expiryStatus, expiryTone, paperText } from '@/lib/expiry';
 import { toneText } from '@/lib/tone';
 import { VEHICLE_TYPES } from '../lib/search';
@@ -87,38 +87,22 @@ function SuggestedName({ form: { control, formState, resetField } }: { form: For
   return null;
 }
 
-export function DriverFields({ form: { control, setValue }, vehicle, ownDepots }: Props) {
+export function UsualDriverField({ form: { control }, ownDepots }: Props) {
   const { t } = useTranslation(['vehicles', 'common']);
-  const [day, night] = useWatch({ control, name: ['dayDriver', 'nightDriver'] });
-  const inMaintenance = !!vehicle?.maintenance;
-  const field = (
-    name: 'dayDriver' | 'nightDriver',
-    mine: Choice | null,
-    other: Choice | null,
-  ) => (
-    <FormPicker
-      control={control}
-      name={name}
-      label={t(name === 'dayDriver' ? 'form.day' : 'form.night')}
-      none={t('form.noDriver')}
-      canPickNone
-      also={other ? [other] : []}
-      disabled={inMaintenance}
-      hint={inMaintenance && t('form.inMaintenance')}
-      query={driversFor(vehicle?.id, ownDepots)}
-      onPick={(picked) => {
-        // One driver cannot have both shifts, so picking the other one swaps them.
-        const otherName = name === 'dayDriver' ? 'nightDriver' : 'dayDriver';
-        if (picked && picked.id === other?.id) setValue(otherName, mine, { shouldDirty: true });
-      }}
-    />
-  );
+  const depot = useWatch({ control, name: 'depot' });
   return (
-    <Panel aria-label={t('form.drivers')}>
-      <PanelHead title={t('form.drivers')} note={t('common:form.optional')} />
+    <Panel aria-label={t('form.usualDriver')}>
+      <PanelHead title={t('form.usualDriver')} note={t('common:form.optional')} />
       <FieldGrid>
-        {field('dayDriver', day, night)}
-        {field('nightDriver', night, day)}
+        <FormPicker
+          control={control}
+          name="usualDriver"
+          label={t('form.driver')}
+          none={t('form.noDriver')}
+          canPickNone
+          hint={t('form.driverHint')}
+          query={usualDriversFor(depot ? [depot] : ownDepots)}
+        />
       </FieldGrid>
     </Panel>
   );

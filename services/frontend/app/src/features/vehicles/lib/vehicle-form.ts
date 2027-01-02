@@ -39,8 +39,7 @@ export const vehicleForm = z
       .refine((value) => Number(value) > 0 && Number(value) <= MAX_TONNES, problem('capacity')),
     depot: z.custom<Choice | null>().refine((depot) => !!depot, problem('depot')),
     name: text('id'),
-    dayDriver: z.custom<Choice | null>(),
-    nightDriver: z.custom<Choice | null>(),
+    usualDriver: z.custom<Choice | null>(),
     papers: z.record(z.enum(PAPER_KINDS), z.string()),
     /** New scans. They go to the API after the rest is saved. */
     files: z.custom<Partial<Record<PaperKind, File>>>(),
@@ -75,7 +74,7 @@ export function formOf(vehicle?: FleetVehicle, ownDepots?: Depot[] | null): Vehi
     kind,
     vehicle?.papers.find((paper) => paper.kind === kind)?.expiresOn ?? '',
   ]);
-  const { dayDriver, nightDriver, tracker } = vehicle ?? {};
+  const { usualDriver, tracker } = vehicle ?? {};
   return {
     plate: vehicle?.plate ?? '',
     type: vehicle?.type ?? '',
@@ -83,8 +82,7 @@ export function formOf(vehicle?: FleetVehicle, ownDepots?: Depot[] | null): Vehi
     capacityTonnes: textOf(vehicle?.capacityTonnes),
     depot: vehicle ? vehicle.depot && depotChoice(vehicle.depot) : onlyDepot(ownDepots),
     name: vehicle?.name ?? '',
-    dayDriver: dayDriver ? personChoice(dayDriver) : null,
-    nightDriver: nightDriver ? personChoice(nightDriver) : null,
+    usualDriver: usualDriver ? personChoice(usualDriver) : null,
     papers: Object.fromEntries(dates) as VehicleForm['papers'],
     files: {},
     odometerKm: textOf(vehicle?.odometerKm),
@@ -106,8 +104,7 @@ export const bodyOf = (form: VehicleForm) => ({
   model: form.model,
   capacityTonnes: Number(form.capacityTonnes),
   depotId: form.depot?.id,
-  dayDriverId: form.dayDriver?.id ?? null,
-  nightDriverId: form.nightDriver?.id ?? null,
+  usualDriverId: form.usualDriver?.id ?? null,
   papers: papersOf(form.papers),
   odometerKm: numberOf(form.odometerKm),
   nextServiceKm: numberOf(form.nextServiceKm),

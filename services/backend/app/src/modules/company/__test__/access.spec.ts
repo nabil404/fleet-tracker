@@ -4,6 +4,11 @@ import { COMPANY_ROLES } from '../roles';
 /** As on the Start Here page of the design. */
 it.each<[Area, string[], string[]]>([
   ['fleet', ['owner', 'admin', 'manager', 'dispatcher'], ['owner', 'admin', 'manager']],
+  [
+    'transit',
+    ['owner', 'admin', 'manager', 'dispatcher'],
+    ['owner', 'admin', 'manager', 'dispatcher'],
+  ],
   ['depots', ['owner', 'admin', 'manager', 'dispatcher'], ['owner', 'admin']],
   ['reports', ['owner', 'admin', 'manager'], ['owner', 'admin', 'manager']],
   ['users', ['owner', 'admin'], ['owner', 'admin']],

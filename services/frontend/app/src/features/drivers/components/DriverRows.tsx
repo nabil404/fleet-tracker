@@ -6,8 +6,10 @@ import { CallLink } from '@/components/list/call-link';
 import { ListTable } from '@/components/list/list-table';
 import { Card, Cards, OpenButton, PickRow, type RowsProps } from '@/components/list/rows';
 import { TableCell } from '@/components/ui/table';
+import { useNow } from '@/hooks/use-now';
 import { expiryTone, licenseText } from '@/lib/expiry';
 import { toneText } from '@/lib/tone';
+import { shortDepartureText } from '@/lib/trip-text';
 import { LIST } from '../lib/list-shape';
 import { DutyLabel } from './DutyLabel';
 
@@ -40,12 +42,33 @@ function CardName(props: OpenDriver) {
   );
 }
 
+/** The vehicle, with where it is going or when the next trip leaves. */
+function TripText({ driver: { trip }, className }: { driver: Driver; className?: string }) {
+  const { t } = useTranslation(['drivers', 'common']);
+  const now = useNow();
+  function text(): string {
+    if (!trip) return t('common:trip.none');
+    const vehicle = trip.vehicle.name;
+    return trip.stage === 'onTheRoad'
+      ? t('tripTo', { vehicle, place: trip.to })
+      : t('tripAt', { vehicle, when: shortDepartureText(trip.departsAt, now) });
+  }
+  return (
+    <span
+      className={cn('block truncate', className ?? (!trip && 'text-muted-foreground'))}
+      title={text()}
+    >
+      {text()}
+    </span>
+  );
+}
+
 export function DriverTable({ rows, openId, onOpen }: RowsProps<Driver>) {
   const { t } = useTranslation(['drivers', 'common']);
   return (
     <ListTable shape={LIST} heading={(id) => t(`columns.${id}`)}>
       {rows.map((driver) => {
-        const { id, name, depot, phoneNumber, duty, assignment, license } = driver;
+        const { id, name, depot, phoneNumber, duty, license } = driver;
         const tone = expiryTone(license.status);
         return (
           <PickRow key={id} open={id === openId}>
@@ -59,10 +82,9 @@ export function DriverTable({ rows, openId, onOpen }: RowsProps<Driver>) {
             <TableCell>
               <DutyLabel duty={duty} />
             </TableCell>
-            <TableCell className={assignment ? 'data' : 'text-muted-foreground'}>
-              {assignment?.vehicle.name ?? t('common:none')}
+            <TableCell>
+              <TripText driver={driver} />
             </TableCell>
-            <TableCell>{assignment && t(`common:shift.${assignment.shift}`)}</TableCell>
             <TableCell className="@max-[921px]:hidden">
               {t(`license.${license.type}`)}
             </TableCell>
@@ -79,7 +101,7 @@ export function DriverCards({ rows, onOpen }: Pick<RowsProps<Driver>, 'rows' | '
   return (
     <Cards>
       {rows.map((driver) => {
-        const { id, name, phoneNumber, duty, assignment, license } = driver;
+        const { id, name, phoneNumber, duty, license } = driver;
         const tone = expiryTone(license.status);
         return (
           <Card key={id}>
@@ -88,14 +110,7 @@ export function DriverCards({ rows, onOpen }: Pick<RowsProps<Driver>, 'rows' | '
               <DutyLabel duty={duty} className="body" />
             </div>
             <div>
-              <span className="caption text-muted-foreground">
-                {assignment
-                  ? t('vehicleLine', {
-                      vehicle: assignment.vehicle.name,
-                      shift: t(`shifts.${assignment.shift}`),
-                    })
-                  : t('noVehicle')}
-              </span>
+              <TripText driver={driver} className="caption text-muted-foreground" />
               <CallLink
                 name={name}
                 phoneNumber={phoneNumber}

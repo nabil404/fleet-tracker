@@ -10,7 +10,7 @@ Keep to this structure when you add or move code.
 app/src/
 ├── components/
 │   ├── ui/              # shadcn/ui components, restyled to the design. No data fetching, no app state
-│   ├── list/            # parts of a list page: toolbar, tabs, table, rows, cards, pager, details, history, skeletons
+│   ├── list/            # parts of a list page: toolbar, tabs, table, rows, cards, pager, details, trip box, history and its trips, skeletons
 │   ├── form/            # parts of a form page: bar, fields, SearchPicker, file button, password rules, popup that asks, skeletons
 │   ├── page-skeleton.tsx # around every skeleton of a page, and the parts they share
 │   └── bar.ts, breadcrumb.tsx, logo.tsx, panel.tsx, status-label.tsx, driver-photo.tsx, initials.tsx
@@ -43,6 +43,7 @@ app/src/
 │   ├── choices.ts       # what a SearchPicker offers
 │   ├── address-depots.ts # the depot filter in the address
 │   ├── expiry.ts        # text and colour for the dates of papers and licenses
+│   ├── trip-text.ts     # when a trip leaves, in words
 │   ├── files.ts         # uploads: which files, and their request body
 │   ├── map/             # createMap, MapBoundary, the base map's style and map.css. Brings MapLibre
 │   ├── truck.ts         # the truck on the live map and the sign-in pages, with truck.css

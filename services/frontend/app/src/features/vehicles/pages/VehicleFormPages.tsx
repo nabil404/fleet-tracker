@@ -17,10 +17,10 @@ import { showDone, showFailed } from '@/lib/toast';
 import { VehicleFormSkeleton } from '../components/Skeletons';
 import {
   DetailsFields,
-  DriverFields,
   PaperFields,
   ServiceFields,
   TrackerField,
+  UsualDriverField,
 } from '../components/VehicleFields';
 import {
   bodyOf,
@@ -151,7 +151,7 @@ function VehicleFormPage({ vehicle }: { vehicle?: VehicleDetails }) {
           left={
             <>
               <DetailsFields {...fields} />
-              <DriverFields {...fields} />
+              <UsualDriverField {...fields} />
             </>
           }
           right={
@@ -194,11 +194,7 @@ function RemoveVehicle({ vehicle }: { vehicle: VehicleDetails }) {
   const navigate = useNavigate();
   const [asking, setAsking] = useState(false);
   const remove = useRemoveVehicle(vehicle);
-  const { name, dayDriver, nightDriver } = vehicle;
-  const drivers =
-    dayDriver && nightDriver
-      ? t('remove.two', { day: dayDriver.name, night: nightDriver.name })
-      : (dayDriver ?? nightDriver)?.name;
+  const { name, openTrips } = vehicle;
   return (
     <FormEnd>
       <Button
@@ -212,7 +208,7 @@ function RemoveVehicle({ vehicle }: { vehicle: VehicleDetails }) {
       <ConfirmPopup
         open={asking}
         title={t('remove.title', { name })}
-        text={drivers ? t('remove.textDrivers', { drivers }) : t('remove.text')}
+        text={openTrips ? t('remove.trips', { count: openTrips }) : t('remove.text')}
         yes={t('remove.button')}
         no={t('common:form.cancel')}
         onYes={() => {

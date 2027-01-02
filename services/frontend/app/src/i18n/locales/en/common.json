@@ -108,9 +108,6 @@
     "phoneTakenNow": "{{driver}} has the same phone number now.",
     "depotNameTakenNow": "Another depot has this name now.",
     "depotRemoved": "Its depot, {{depot}}, was removed too, so it cannot come back.",
-    "vehicleHasDriver": "{{driver}} drives this vehicle now. Choose another one.",
-    "driverHasVehicle": "This driver is on {{vehicle}} now. Choose another one.",
-    "driverAway": "This driver is on leave or absent.",
     "inMaintenance": "This vehicle is in maintenance.",
     "fileTooLarge": "This file is larger than {{size}} MB",
     "fileType": "This kind of file does not work here",
@@ -136,13 +133,6 @@
     "validYears_one": "Valid for {{count}} year",
     "validYears_other": "Valid for {{count}} years",
     "inDate": "In date"
-  },
-  "choices": {
-    "onVehicle": "on {{vehicle}}",
-    "onLeave": "On Leave",
-    "absent": "Absent",
-    "licenseExpired": "License Expired",
-    "inMaintenance": "In Maintenance"
   },
   "depotField": {
     "label": "Depot",
@@ -181,9 +171,35 @@
   },
   "call": "Call {{name}}",
   "callLabel": "Call {{name}}, {{phone}}",
-  "shift": {
-    "day": "Day",
-    "night": "Night"
-  },
-  "none": "None"
+  "none": "None",
+  "drivingNow": "Driving Now",
+  "trip": {
+    "tab": "Trips",
+    "none": "No trips",
+    "nonePlanned": "No trips planned",
+    "noneYet": "No trips yet.",
+    "noDriver": "No driver",
+    "started": "Started {{time}}",
+    "period": "{{from}} to {{until}}",
+    "km": "{{km}} km",
+    "now": "On the road now",
+    "nextTrip": "Next trip",
+    "path": "{{from}} to {{to}}",
+    "line": "{{who}}, {{when}}",
+    "due": "due {{time}}",
+    "open": "Open Trip",
+    "new": "New Trip",
+    "when": {
+      "yesterday": "Yesterday, {{time}}",
+      "today": "Today, {{time}}",
+      "tomorrow": "Tomorrow, {{time}}",
+      "other": "{{date}}, {{time}}"
+    },
+    "next": {
+      "yesterday": "Next trip yesterday, {{time}}",
+      "today": "Next trip today, {{time}}",
+      "tomorrow": "Next trip tomorrow, {{time}}",
+      "other": "Next trip {{date}}, {{time}}"
+    }
+  }
 }

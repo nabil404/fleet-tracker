@@ -1,10 +1,10 @@
 import type { CompanyRole } from './company';
 
 /**
- * `fleet` is the vehicles, drivers and trackers. `admins` is the users who are a fleet admin,
+ * `fleet` is the vehicles, drivers and trackers. `transit` is the trips. `admins` is the users who are a fleet admin,
  * and who owns the company.
  */
-export type Area = 'fleet' | 'depots' | 'reports' | 'users' | 'admins';
+export type Area = 'fleet' | 'transit' | 'depots' | 'reports' | 'users' | 'admins';
 
 /**
  * Which roles may see and change each area. The API enforces it and the pages follow it.

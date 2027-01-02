@@ -61,7 +61,9 @@ The API sends mail through `SMTP_URL`. In development, Mailpit catches it.
 
 The routes are in the [OpenAPI description](../contracts/openapi.json). Who may use them is in [Roles and company separation](../specs/004-rbac-tenancy.md).
 
-- **Assignments:** a driver keeps a vehicle and shift, day or night, until someone changes it. The history comes from the same rows.
+- **Trips:** a trip has a vehicle, usually a driver, and its stops in order. It is scheduled until `started_at` is set, and on the road until `ended_at` is. Vehicles and drivers show the trip on the road, or else the one that leaves next. The distance of a trip is added up from the positions between `started_at` and `ended_at`. Nothing creates trips yet: that comes with the Transit page.
+- **Usual driver:** each vehicle can have one, to fill in on a new trip. It does not decide who drives. A driver can be the usual one of several vehicles.
+- **Duty of a driver:** on leave or absent first, then `onTheRoad` while they drive a trip, else `free`.
 - **Status:** worked out in SQL when it is read, from the maintenance, the tracker's last signal and the newest position. The first rule that fits wins:
 
   | Status | When |
@@ -74,7 +76,7 @@ The routes are in the [OpenAPI description](../contracts/openapi.json). Who may 
   | `parked` | Anything else |
 
 - **Expiry:** a paper or license is expiring from 30 days before its date. `BUSINESS_TIME_ZONE` decides when a day starts.
-- **Removing** a vehicle or driver keeps the row, frees who and what was on it, and can be undone.
+- **Removing** a vehicle or driver keeps the row and its trips, frees the vehicle's tracker, and can be undone. A removed driver no longer shows as a usual driver or on a trip.
 - **Removing a depot** is refused while vehicles or drivers belong to it or a person is set to it, and can be undone. A removed vehicle or driver cannot be restored while its depot is removed.
 
 Photos and scans go through the API to a storage service with an S3 API. The reasons are in [ADR-004](adrs/ADR-004-s3-api-for-files.md).
@@ -113,11 +115,12 @@ Two roles use the backend's server. `app_owner` owns the tables and runs migrati
 
 | Table | Contents |
 | --- | --- |
-| `vehicles` | A company's vehicles. `name` is the ID on screen, such as TRK-1042. A removed vehicle keeps its row, with `removed_at`. |
+| `vehicles` | A company's vehicles. `name` is the ID on screen, such as TRK-1042, and `usual_driver_id` the usual driver. A removed vehicle keeps its row, with `removed_at`. |
 | `vehicle_papers` | When each paper of a vehicle expires, and its scan |
 | `vehicle_maintenance` | Each time in the workshop. The vehicle is there now when `ended_at` is empty. |
 | `drivers` | People who drive, with their license and photo. A removed driver keeps the row, with `removed_at`. |
-| `driver_assignments` | Who drove which vehicle on which shift, and when. Neither a driver nor a vehicle's shift can have overlapping assignments. |
+| `trips` | Planned, current and past trips of a vehicle. The driver can be empty. A vehicle and a driver can each have only one trip on the road. |
+| `trip_stops` | The places of a trip in order, each with the time it is due. The first is where the trip leaves from, the last is where it goes. |
 | `depots` | Where vehicles and drivers belong, with an address and a location. A removed depot keeps its row, with `removed_at`. |
 | `files` | The type and size of each stored file. The file itself is in the storage. |
 | `trackers` | Devices, each with the `unique_id` that Traccar knows, its `kind` (phone, vehicle tracker or simulator), its phone number and its last signal. A removed tracker keeps its row, with `removed_at`. |

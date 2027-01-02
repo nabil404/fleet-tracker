@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button';
 import { useAccess } from '@/features/auth';
 import { useSearchText } from '@/hooks/search-text';
 import { useDiscardCheck } from '@/hooks/use-discard-check';
-import { dayVehiclesFor } from '@/lib/choices';
+import { usualVehiclesFor } from '@/lib/choices';
 import { expiryStatus, expiryTone, licenseText } from '@/lib/expiry';
 import { problemText, showProblem, showRefusal } from '@/lib/fleet-problems';
 import { changesOf } from '@/lib/form';
@@ -210,10 +210,18 @@ function DriverFormPage({ driver }: { driver?: Driver }) {
                   />
                 </FieldGrid>
               </Panel>
-              <Panel aria-label={t('form.vehicleToday')}>
-                <PanelHead title={t('form.vehicleToday')} note={t('common:form.optional')} />
+              <Panel aria-label={t('form.usualVehicle')}>
+                <PanelHead title={t('form.usualVehicle')} note={t('common:form.optional')} />
                 <FieldGrid>
-                  <DayVehicleField control={form.control} driver={driver} />
+                  <FormPicker
+                    control={form.control}
+                    name="usualVehicle"
+                    label={t('form.vehicle')}
+                    none={t('form.noVehicle')}
+                    canPickNone
+                    hint={t('form.vehicleHint')}
+                    query={usualVehiclesFor(driver?.id, ownDepots)}
+                  />
                 </FieldGrid>
               </Panel>
             </>
@@ -237,35 +245,12 @@ function LicenseHint({ control }: { control: FormControl }) {
   return <span className={tone && toneText[tone]}>{licenseText({ expiresOn, status })}</span>;
 }
 
-/** Only a driver who is there, and does not drive at night, can get a vehicle for the day. */
-function DayVehicleField({ control, driver }: { control: FormControl; driver?: Driver }) {
-  const { t } = useTranslation('drivers');
-  const { ownDepots } = useAccess();
-  const atNight = driver?.assignment?.shift === 'night' ? driver.assignment.vehicle.name : undefined;
-  const away = driver && (driver.duty === 'onLeave' || driver.duty === 'absent');
-  const why = atNight
-    ? t('form.nightDriver', { vehicle: atNight })
-    : away && t('form.away', { duty: t(`duty.${driver.duty}`) });
-  return (
-    <FormPicker
-      control={control}
-      name="dayVehicle"
-      label={t('form.dayVehicle')}
-      none={t('form.noVehicle')}
-      canPickNone
-      disabled={!!why}
-      hint={why}
-      query={dayVehiclesFor(driver?.id, ownDepots)}
-    />
-  );
-}
-
 function RemoveDriver({ driver }: { driver: Driver }) {
   const { t } = useTranslation(['drivers', 'common']);
   const navigate = useNavigate();
   const [asking, setAsking] = useState(false);
   const remove = useRemoveDriver(driver);
-  const { name, assignment } = driver;
+  const { name, openTrips } = driver;
   return (
     <FormEnd>
       <Button
@@ -279,14 +264,7 @@ function RemoveDriver({ driver }: { driver: Driver }) {
       <ConfirmPopup
         open={asking}
         title={t('remove.title', { name })}
-        text={
-          assignment
-            ? t('remove.textAssigned', {
-                vehicle: assignment.vehicle.name,
-                shift: t(`shifts.${assignment.shift}`),
-              })
-            : t('remove.text')
-        }
+        text={openTrips ? t('remove.trips', { count: openTrips }) : t('remove.text')}
         yes={t('remove.button')}
         no={t('common:form.cancel')}
         onYes={() => {

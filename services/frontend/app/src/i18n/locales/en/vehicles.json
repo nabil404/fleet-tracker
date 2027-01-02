@@ -29,7 +29,7 @@
     "status": "Status",
     "location": "Location",
     "updated": "Updated",
-    "driver": "Driver",
+    "trip": "Trip",
     "attention": "Needs Attention"
   },
   "status": {
@@ -69,9 +69,6 @@
       "service": "Service",
       "drivers": "Drivers"
     },
-    "driverToday": "Today's driver",
-    "noDriver": "No Driver",
-    "inMaintenance": "In maintenance now",
     "location": "Location",
     "updated": "Updated",
     "speed": "Speed",
@@ -89,8 +86,6 @@
     "tonnes": "{{tonnes}} t",
     "tracker": "Tracker",
     "depot": "Depot",
-    "dayDriver": "Day driver",
-    "nightDriver": "Night driver",
     "reason": "Reason",
     "expectedBack": "Expected back",
     "setUpTracker": "Set Up Tracker",
@@ -98,7 +93,8 @@
     "hasFile": "Photo on file",
     "noFile": "No photo",
     "view": "View",
-    "viewPaper": "View {{paper}}"
+    "viewPaper": "View {{paper}}",
+    "usualDriver": "Usual driver"
   },
   "maintenance": {
     "open": "Send to Maintenance",
@@ -109,7 +105,7 @@
   },
   "history": {
     "noService": "No service recorded yet.",
-    "noDrivers": "No drivers yet.",
+    "noDrivers": "No one has driven it yet.",
     "back": "Expected back {{date}}"
   },
   "form": {
@@ -122,11 +118,8 @@
     "id": "Vehicle ID",
     "idHint": "Suggested from the type",
     "idLocked": "Cannot be changed",
-    "drivers": "Drivers",
-    "day": "Day driver",
-    "night": "Night driver",
-    "noDriver": "No Driver",
-    "inMaintenance": "In maintenance now",
+    "usualDriver": "Usual Driver",
+    "noDriver": "No Usual Driver",
     "papers": "Papers",
     "papersIntro": "Expiry dates and photos, now or later",
     "expiry": "{{paper}} expiry date",
@@ -139,7 +132,9 @@
     "tracker": "Tracker",
     "device": "Device",
     "noTracker": "No Tracker",
-    "deviceHint": "Add new ones on the Trackers page"
+    "deviceHint": "Add new ones on the Trackers page",
+    "driver": "Driver",
+    "driverHint": "Filled in when you create a trip"
   },
   "problems": {
     "plate": "Enter the plate number",
@@ -160,8 +155,8 @@
     "button": "Remove Vehicle",
     "title": "Remove {{name}}?",
     "text": "Past trips are kept.",
-    "textDrivers": "{{drivers}} will have no vehicle today. Past trips are kept.",
-    "two": "{{day}} and {{night}}"
+    "trips_one": "{{count}} trip in Transit will need another vehicle. Past trips are kept.",
+    "trips_other": "{{count}} trips in Transit will need another vehicle. Past trips are kept."
   },
   "done": {
     "added": "{{name}} added",
@@ -169,10 +164,10 @@
     "filesFailed": "{{name}} is saved, but not the photo of: {{papers}}. {{why}}",
     "removed": "{{name}} removed",
     "restored": "{{name}} is back",
-    "restoredLess": "{{name}} is back, but its driver or tracker is used elsewhere now",
-    "driver": "{{driver}} drives {{name}} today",
-    "noDriver": "{{name}} has no day driver now",
+    "restoredLess": "{{name}} is back, but without its usual driver or tracker",
     "inMaintenance": "{{name}} is in maintenance",
     "returned": "{{name}} is back in service"
-  }
+  },
+  "tripTo": "To {{place}}",
+  "tripToWith": "To {{place}}, {{driver}}"
 }

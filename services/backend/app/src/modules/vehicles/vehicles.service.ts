@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException, type StreamableFile } from '@nestjs/common';
 import { mayEdit } from '@tracker/types/access';
 import type { Page } from '@tracker/types/pagination';
+import type { TripOfVehicle } from '@tracker/types/trips';
 import type {
   DriverOfVehicle,
   FleetVehicle,
@@ -10,6 +11,7 @@ import type {
   VehicleDetails,
   VehicleDriver,
   VehicleList,
+  VehicleTrip,
   VehicleType,
 } from '@tracker/types/vehicles';
 import {
@@ -26,7 +28,6 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
 import { CodedException } from '@/common/errors/coded.exception';
 import { ValidationFailedException } from '@/common/errors/validation-failed.exception';
 import { offsetOf, type PageRequest } from '@/common/pagination/pagination';
@@ -37,7 +38,6 @@ import { expiresSoon, expiryStatus, startOfToday } from '@/db/expiry';
 import { changeFleet, currentTime } from '@/db/fleet-change';
 import {
   depots,
-  driverAssignments,
   drivers,
   paperKind,
   samePlate,
@@ -53,29 +53,21 @@ import { withCompany, type Transaction } from '@/db/with-company';
 import type { ActiveCompany } from '../company/memberships';
 import { requireOwnDepot } from '../company/own-depot';
 import { refuseRemovedDepot, requireDepot } from '../depots/depots.service';
-import {
-  inMaintenance,
-  reassignDrivers,
-  setDriversOfVehicle,
-  unassignDrivers,
-} from '../drivers/driver-links';
 import { photoUrl } from '../drivers/photo-url';
+import { setUsualDriver } from '../drivers/usual-pair';
 import { FilesService } from '../files/files.service';
 import { relinkTracker, setTrackerOfVehicle, unlinkTracker } from '../trackers/tracker-links';
+import { allTripsOf, drivenTripsOf, hasTripWithDriver, openTripsOf } from '../trips/read-trips';
 import type {
   NewMaintenance,
   NewVehicle,
   VehicleChanges,
   VehicleQuery,
 } from './fleet-vehicle.schema';
+import { distanceKm } from './distance';
 import { isMoving, vehicleStatus } from './vehicle-status';
 
 type VehicleRow = typeof vehicles.$inferSelect;
-
-const dayAssignment = alias(driverAssignments, 'day_assignment');
-const nightAssignment = alias(driverAssignments, 'night_assignment');
-const dayDriver = alias(drivers, 'day_driver');
-const nightDriver = alias(drivers, 'night_driver');
 
 /** How a vehicle joins what it has now. Each finds one row at most. */
 const on = {
@@ -90,18 +82,7 @@ const on = {
   tracker: eq(trackers.id, trackerAssignments.trackerId),
   latestPosition: eq(vehicleLatestPositions.vehicleId, vehicles.id),
   position: eq(telemetry.id, vehicleLatestPositions.telemetryId),
-  dayAssignment: and(
-    eq(dayAssignment.vehicleId, vehicles.id),
-    eq(dayAssignment.shift, 'day'),
-    isNull(dayAssignment.endsAt),
-  ),
-  dayDriver: eq(dayDriver.id, dayAssignment.driverId),
-  nightAssignment: and(
-    eq(nightAssignment.vehicleId, vehicles.id),
-    eq(nightAssignment.shift, 'night'),
-    isNull(nightAssignment.endsAt),
-  ),
-  nightDriver: eq(nightDriver.id, nightAssignment.driverId),
+  usualDriver: and(eq(drivers.id, vehicles.usualDriverId), isNull(drivers.removedAt)),
 };
 
 @Injectable()
@@ -146,10 +127,6 @@ export class VehiclesService {
           .leftJoin(trackers, on.tracker)
           .leftJoin(vehicleLatestPositions, on.latestPosition)
           .leftJoin(telemetry, on.position)
-          .leftJoin(dayAssignment, on.dayAssignment)
-          .leftJoin(dayDriver, on.dayDriver)
-          .leftJoin(nightAssignment, on.nightAssignment)
-          .leftJoin(nightDriver, on.nightDriver)
           .where(found),
       );
       const tabs = {
@@ -212,7 +189,7 @@ export class VehiclesService {
 
   create(company: ActiveCompany, input: NewVehicle): Promise<VehicleDetails> {
     const { id: companyId } = company;
-    const { papers, dayDriverId, nightDriverId, trackerId, ...values } = input;
+    const { papers, usualDriverId, trackerId, ...values } = input;
     return changeFleet(this.db, companyId, async (tx) => {
       await refuseTakenName(tx, companyId, values.name);
       await refuseTakenPlate(tx, companyId, values.plate);
@@ -223,14 +200,14 @@ export class VehiclesService {
         .insert(vehicles)
         .values({ companyId, ...values })
         .returning({ id: vehicles.id });
-      await this.link(tx, company, id, { papers, dayDriverId, nightDriverId, trackerId });
+      await this.link(tx, company, id, { papers, usualDriverId, trackerId });
       return this.readOne(tx, company, id);
     });
   }
 
   update(company: ActiveCompany, id: string, changes: VehicleChanges): Promise<VehicleDetails> {
     const { id: companyId } = company;
-    const { papers, dayDriverId, nightDriverId, trackerId, ...values } = changes;
+    const { papers, usualDriverId, trackerId, ...values } = changes;
     return changeFleet(this.db, companyId, async (tx) => {
       const before = await requireOwnVehicle(tx, company, id);
       if (values.plate) await refuseTakenPlate(tx, companyId, values.plate, id);
@@ -241,7 +218,7 @@ export class VehiclesService {
       const { odometerKm = before.odometerKm, nextServiceKm = before.nextServiceKm } = values;
       refuseEarlyService({ odometerKm, nextServiceKm });
       await updateVehicle(tx, id, values);
-      await this.link(tx, company, id, { papers, dayDriverId, nightDriverId, trackerId });
+      await this.link(tx, company, id, { papers, usualDriverId, trackerId });
       return this.readOne(tx, company, id);
     });
   }
@@ -250,13 +227,12 @@ export class VehiclesService {
     await changeFleet(this.db, company.id, async (tx) => {
       await requireOwnVehicle(tx, company, id);
       const removedAt = await currentTime(tx);
-      await unassignDrivers(tx, { vehicleId: id }, removedAt);
       await unlinkTracker(tx, { vehicleId: id }, removedAt);
       await updateVehicle(tx, id, { removedAt });
     });
   }
 
-  /** Undoes remove(). Its drivers and tracker return unless they are somewhere else by now. */
+  /** Undoes remove(). Its tracker returns unless it is somewhere else by now. */
   restore(company: ActiveCompany, id: string): Promise<VehicleDetails> {
     const { id: companyId } = company;
     return changeFleet(this.db, companyId, async (tx) => {
@@ -268,14 +244,13 @@ export class VehiclesService {
         if (plate) await refuseTakenPlate(tx, companyId, plate);
         if (depotId) await refuseRemovedDepot(tx, companyId, depotId);
         await updateVehicle(tx, id, { removedAt: null });
-        await reassignDrivers(tx, { vehicleId: id }, removedAt);
         await relinkTracker(tx, { vehicleId: id }, removedAt);
       }
       return this.readOne(tx, company, id);
     });
   }
 
-  /** The vehicle loses its drivers, and keeps its tracker. */
+  /** The vehicle keeps its tracker, its usual driver and its trips. */
   sendToMaintenance(
     company: ActiveCompany,
     id: string,
@@ -285,9 +260,10 @@ export class VehiclesService {
     return changeFleet(this.db, companyId, async (tx) => {
       await requireOwnVehicle(tx, company, id);
       const open = and(eq(vehicleMaintenance.vehicleId, id), isNull(vehicleMaintenance.endedAt));
-      if (await tx.$count(vehicleMaintenance, open)) throw inMaintenance();
+      if (await tx.$count(vehicleMaintenance, open)) {
+        throw new CodedException(409, 'VEHICLE_IN_MAINTENANCE', 'The vehicle is in maintenance');
+      }
       const startedAt = await currentTime(tx);
-      await unassignDrivers(tx, { vehicleId: id }, startedAt);
       await tx.insert(vehicleMaintenance).values({ companyId, vehicleId: id, startedAt, ...input });
       return this.readOne(tx, company, id);
     });
@@ -332,30 +308,27 @@ export class VehiclesService {
     });
   }
 
-  /** Who drove it, newest first. */
+  /** The planned ones, the next first, then those that have left, the latest first. */
+  trips(companyId: string, id: string, request: PageRequest): Promise<Page<VehicleTrip>> {
+    return withCompany(this.db, companyId, async (tx) => {
+      await requireVehicle(tx, companyId, id);
+      const { data, pagination } = await allTripsOf(tx, companyId, 'vehicleId', id, request);
+      return {
+        data: data.map(({ trip, driver }) => ({ ...trip, driver: driver && toDriver(driver) })),
+        pagination,
+      };
+    });
+  }
+
+  /** One row for each trip, the one on the road first, then the latest. */
   drivers(companyId: string, id: string, request: PageRequest): Promise<Page<DriverOfVehicle>> {
     return withCompany(this.db, companyId, async (tx) => {
       await requireVehicle(tx, companyId, id);
-      const ofVehicle = and(
-        eq(driverAssignments.companyId, companyId),
-        eq(driverAssignments.vehicleId, id),
-      );
-      const rows = await tx
-        .select({ assignment: driverAssignments, driver: drivers })
-        .from(driverAssignments)
-        .innerJoin(drivers, eq(drivers.id, driverAssignments.driverId))
-        .where(ofVehicle)
-        .orderBy(desc(driverAssignments.startsAt), asc(driverAssignments.shift))
-        .limit(request.limit)
-        .offset(offsetOf(request));
-      const data = rows.map(({ assignment, driver }) => ({
-        driver: { id: driver.id, name: driver.name, photoUrl: photoUrl(driver) },
-        shift: assignment.shift,
-        from: assignment.startsAt.toISOString(),
-        until: assignment.endsAt?.toISOString() ?? null,
-      }));
-      const total = await tx.$count(driverAssignments, ofVehicle);
-      return { data, pagination: { ...request, total } };
+      const { data, pagination } = await drivenTripsOf(tx, 'vehicleId', id, request);
+      return {
+        data: data.map(({ trip, driver }) => ({ ...trip, driver: toDriver(driver) })),
+        pagination,
+      };
     });
   }
 
@@ -406,7 +379,7 @@ export class VehiclesService {
     tx: Transaction,
     company: ActiveCompany,
     vehicleId: string,
-    input: Pick<VehicleChanges, 'papers' | 'dayDriverId' | 'nightDriverId' | 'trackerId'>,
+    input: Pick<VehicleChanges, 'papers' | 'usualDriverId' | 'trackerId'>,
   ): Promise<void> {
     for (const kind of paperKind.enumValues) {
       const expiresOn = input.papers?.[kind];
@@ -414,10 +387,11 @@ export class VehiclesService {
         await savePaper(tx, { companyId: company.id, vehicleId, kind, expiresOn });
       }
     }
-    const at = await currentTime(tx);
-    const wanted = { day: input.dayDriverId, night: input.nightDriverId };
-    await setDriversOfVehicle(tx, company, vehicleId, wanted, at);
+    if (input.usualDriverId !== undefined) {
+      await setUsualDriver(tx, company, vehicleId, input.usualDriverId);
+    }
     if (input.trackerId !== undefined) {
+      const at = await currentTime(tx);
       await setTrackerOfVehicle(tx, company, vehicleId, input.trackerId, at);
     }
   }
@@ -460,8 +434,7 @@ export class VehiclesService {
           speedKmh: telemetry.speedKmh,
         },
         maintenance: vehicleMaintenance,
-        dayDriver,
-        nightDriver,
+        usualDriver: drivers,
       })
       .from(vehicles)
       .leftJoin(depots, eq(depots.id, vehicles.depotId))
@@ -470,10 +443,7 @@ export class VehiclesService {
       .leftJoin(trackers, on.tracker)
       .leftJoin(vehicleLatestPositions, on.latestPosition)
       .leftJoin(telemetry, on.position)
-      .leftJoin(dayAssignment, on.dayAssignment)
-      .leftJoin(dayDriver, on.dayDriver)
-      .leftJoin(nightAssignment, on.nightAssignment)
-      .leftJoin(nightDriver, on.nightDriver)
+      .leftJoin(drivers, on.usualDriver)
       .where(and(eq(vehicles.companyId, company.id), inArray(vehicles.id, ids)))
       .orderBy(asc(vehicles.name), asc(vehicles.id));
     const papers = await tx
@@ -486,6 +456,14 @@ export class VehiclesService {
       })
       .from(vehiclePapers)
       .where(inArray(vehiclePapers.vehicleId, ids));
+
+    const openTrips = await openTripsOf(tx, 'vehicleId', ids, this.timeZone);
+    const tripOf = (id: string): TripOfVehicle | null => {
+      const current = openTrips.get(id)?.at(0);
+      return current
+        ? { ...current.trip, driver: current.driver && toDriver(current.driver) }
+        : null;
+    };
 
     return rows.map(({ vehicle, depot, status, tracker, position, maintenance, ...row }) => ({
       id: vehicle.id,
@@ -518,8 +496,9 @@ export class VehiclesService {
         expectedBackOn: maintenance.expectedBackOn,
         since: maintenance.startedAt.toISOString(),
       },
-      dayDriver: toDriver(row.dayDriver),
-      nightDriver: toDriver(row.nightDriver),
+      usualDriver: row.usualDriver && toDriver(row.usualDriver),
+      trip: tripOf(vehicle.id),
+      openTrips: openTrips.get(vehicle.id)?.length ?? 0,
       papers: paperKind.enumValues.map((kind): Paper => {
         const paper = papers.find((each) => each.vehicleId === vehicle.id && each.kind === kind);
         return {
@@ -550,27 +529,11 @@ export class VehiclesService {
       .where(and(ofVehicle, isMoving(telemetry.speedKmh)))
       .orderBy(desc(telemetry.recordedAt))
       .limit(1);
-    // A parked phone drifts by some metres, so a step counts only when the vehicle moved.
-    const byTime = sql`(order by ${telemetry.recordedAt})`;
-    const steps = tx
-      .select({
-        metres: sql<number>`ST_Distance(${telemetry.location}::geography,
-          lag(${telemetry.location}) over ${byTime}::geography)`.as('metres'),
-        moving: sql<boolean>`${isMoving(telemetry.speedKmh)}
-          or lag(${isMoving(telemetry.speedKmh)}) over ${byTime}`.as('moving'),
-      })
-      .from(telemetry)
-      .where(and(ofVehicle, sql`${telemetry.recordedAt} >= ${startOfToday(this.timeZone)}`))
-      .as('steps');
-    const [{ metres }] = await tx
-      .select({
-        metres: sql<number>`coalesce(sum(${steps.metres}) filter (where ${steps.moving}), 0)`,
-      })
-      .from(steps);
+    const today = await distanceKm(tx, { companyId: company.id, id }, startOfToday(this.timeZone));
     return {
       ...vehicle,
       lastMovedAt: moved?.at.toISOString() ?? null,
-      distanceTodayKm: Math.round(metres / 100) / 10,
+      distanceTodayKm: today ?? 0,
     };
   }
 }
@@ -585,16 +548,16 @@ const inUse = (companyId: string) =>
 
 /** A plate also matches without its spaces and hyphens. */
 const contains = (text: string) =>
-  sql`(strpos(lower(concat_ws(' ', ${vehicles.name}, ${vehicles.plate}, ${dayDriver.name}, ${nightDriver.name})), lower(${text})) > 0
-    or strpos(${samePlate(vehicles.plate)}, nullif(${samePlate(text)}, '')) > 0)`;
+  sql`(strpos(lower(concat_ws(' ', ${vehicles.name}, ${vehicles.plate})), lower(${text})) > 0
+    or strpos(${samePlate(vehicles.plate)}, nullif(${samePlate(text)}, '')) > 0
+    or ${hasTripWithDriver(text)})`;
 
-const toDriver = (driver: typeof drivers.$inferSelect | null): VehicleDriver | null =>
-  driver && {
-    id: driver.id,
-    name: driver.name,
-    photoUrl: photoUrl(driver),
-    phoneNumber: driver.phoneNumber,
-  };
+const toDriver = (driver: typeof drivers.$inferSelect): VehicleDriver => ({
+  id: driver.id,
+  name: driver.name,
+  photoUrl: photoUrl(driver),
+  phoneNumber: driver.phoneNumber,
+});
 
 async function requireVehicle(
   tx: Transaction,

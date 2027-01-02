@@ -11,15 +11,16 @@ import type {
 import { cn } from 'cn';
 import { useTranslation } from 'react-i18next';
 import { useAccess } from '@/features/auth';
-import { SearchPicker } from '@/components/form/search-picker';
 import { DetailsBox, DetailsPanel, LockNote } from '@/components/list/details-panel';
 import { DetailsHeadSkeleton, DetailsSkeleton } from '@/components/list/details-skeleton';
+import { drivenLine } from '@/components/list/driven-line';
 import { HistoryList, type HistoryLine } from '@/components/list/history-list';
 import { Tabs } from '@/components/list/tabs';
+import { TripBox } from '@/components/list/trip-box';
+import { TripList } from '@/components/list/trip-list';
 import { EmptyPanel, Facts, Line, Lines, type Fact } from '@/components/panel';
 import { Button } from '@/components/ui/button';
 import { useNow } from '@/hooks/use-now';
-import { driversFor, personChoice, type Choice } from '@/lib/choices';
 import { dateOf, expiryTone, paperText } from '@/lib/expiry';
 import { problemText, showProblem } from '@/lib/fleet-problems';
 import { formatAgo, formatDate, formatPlace, periodText } from '@/lib/format';
@@ -32,14 +33,14 @@ import {
   maintenanceQuery,
   paperUrl,
   useReturnToService,
-  useUpdateVehicle,
   vehicleDriversQuery,
   vehicleQuery,
+  vehicleTripsQuery,
 } from '../queries';
 import { MaintenanceForm } from './MaintenanceForm';
 import { VehicleStatusLabel } from './VehicleStatusLabel';
 
-const TABS = ['overview', 'papers', 'service', 'drivers'] as const;
+const TABS = ['overview', 'trips', 'papers', 'service', 'drivers'] as const;
 
 /** `known` is the vehicle from the list, to show while the details load. */
 export function VehicleDetails({
@@ -82,12 +83,23 @@ export function VehicleDetails({
             label={t('common:details.tabs')}
             tabs={TABS.map((name) => ({
               id: name,
-              name: name === 'overview' ? t('common:details.overview') : t(`details.tabs.${name}`),
+              name:
+                name === 'overview'
+                  ? t('common:details.overview')
+                  : name === 'trips'
+                    ? t('common:trip.tab')
+                    : t(`details.tabs.${name}`),
             }))}
             current={tab}
             onPick={setTab}
           />
           {tab === 'overview' && <Overview vehicle={vehicle} details={data} />}
+          {tab === 'trips' && (
+            <TripList
+              query={vehicleTripsQuery(id)}
+              who={({ driver }) => driver?.name ?? t('common:trip.noDriver')}
+            />
+          )}
           {tab === 'papers' && <Papers vehicle={vehicle} />}
           {tab === 'service' && <Service id={id} />}
           {tab === 'drivers' && <Drivers id={id} />}
@@ -108,8 +120,8 @@ function Overview({ vehicle, details }: { vehicle: FleetVehicle; details: Detail
   const mayChange = mayEdit('fleet') && !depot;
   return (
     <>
-      <DriverToday vehicle={vehicle} mayChange={mayChange} />
-      <VehicleFacts vehicle={vehicle} details={details} mayChange={mayChange} />
+      <VehicleTrip vehicle={vehicle} />
+      <VehicleFacts vehicle={vehicle} details={details} />
       {mayChange && <Actions vehicle={vehicle} />}
       {depot && (
         <DetailsBox>
@@ -120,67 +132,36 @@ function Overview({ vehicle, details }: { vehicle: FleetVehicle; details: Detail
   );
 }
 
-/** Calls the driver, and picks the one for the day. Picking the night driver swaps the two. */
-function DriverToday({ vehicle, mayChange }: { vehicle: FleetVehicle; mayChange: boolean }) {
+function VehicleTrip({ vehicle }: { vehicle: FleetVehicle }) {
   const { t } = useTranslation(['vehicles', 'common']);
-  const { id, name, dayDriver, nightDriver, maintenance } = vehicle;
-  const update = useUpdateVehicle(id);
-  const { ownDepots } = useAccess();
-  const toCall = dayDriver ?? nightDriver;
-
-  const setDriver = (driver: Choice | null) =>
-    update.mutate(
-      {
-        dayDriverId: driver?.id ?? null,
-        ...(driver && driver.id === nightDriver?.id && { nightDriverId: dayDriver?.id ?? null }),
-      },
-      {
-        onSuccess: () =>
-          showDone(
-            driver ? t('done.driver', { driver: driver.label, name }) : t('done.noDriver', { name }),
-          ),
-        onError: showProblem,
-      },
-    );
-
-  if (!mayChange && !toCall) return null;
+  const { trip, status, depot } = vehicle;
+  const { mayPlanTrips } = useAccess();
+  const driver = trip?.driver;
   return (
-    <DetailsBox>
-      {mayChange && (
-        <SearchPicker
-          label={t('details.driverToday')}
-          value={dayDriver && personChoice(dayDriver)}
-          none={t('details.noDriver')}
-          canPickNone
-          also={nightDriver ? [personChoice(nightDriver)] : []}
-          disabled={!!maintenance || update.isPending}
-          hint={maintenance && t('details.inMaintenance')}
-          query={driversFor(id, ownDepots)}
-          onPick={setDriver}
-        />
-      )}
-      {toCall && (
+    <TripBox
+      trip={trip}
+      who={driver?.name ?? t('noDriver')}
+      canPlan={mayPlanTrips(depot?.id) && status !== 'inMaintenance' && status !== 'offline'}
+    >
+      {driver && trip.stage === 'onTheRoad' && (
         <Button asChild>
-          <a href={callLink(toCall.phoneNumber)}>{t('common:call', { name: toCall.name })}</a>
+          <a href={callLink(driver.phoneNumber)}>{t('common:call', { name: driver.name })}</a>
         </Button>
       )}
-    </DetailsBox>
+    </TripBox>
   );
 }
 
 function VehicleFacts({
   vehicle,
   details,
-  mayChange,
 }: {
   vehicle: FleetVehicle;
   details: Details | undefined;
-  mayChange: boolean;
 }) {
   const { t } = useTranslation(['vehicles', 'common']);
   const now = useNow();
   const { status, lastPosition, maintenance, capacityTonnes, tracker, depot } = vehicle;
-  const { dayDriver, nightDriver } = vehicle;
   const notAdded = t('common:notAdded');
 
   function service(): string {
@@ -196,9 +177,6 @@ function VehicleFacts({
       name: t('details.expectedBack'),
       value: formatDate(dateOf(maintenance.expectedBackOn)),
     },
-    // The others have it in the field above.
-    !mayChange && { name: t('details.dayDriver'), value: dayDriver?.name ?? t('common:none') },
-    nightDriver && { name: t('details.nightDriver'), value: nightDriver.name },
     {
       name: t('details.location'),
       value: lastPosition ? (
@@ -239,6 +217,7 @@ function VehicleFacts({
       name: t('details.capacity'),
       value: capacityTonnes === null ? notAdded : t('details.tonnes', { tonnes: capacityTonnes }),
     },
+    { name: t('details.usualDriver'), value: vehicle.usualDriver?.name ?? t('common:none') },
     {
       name: t('details.tracker'),
       value: tracker ? <span className="data">{trackerNumber(tracker)}</span> : t('common:none'),
@@ -346,12 +325,8 @@ function Service({ id }: { id: string }) {
 }
 
 function Drivers({ id }: { id: string }) {
-  const { t } = useTranslation(['vehicles', 'common']);
-  const line = ({ driver, shift, from, until }: DriverOfVehicle): HistoryLine => ({
-    key: `${driver.id} ${from}`,
-    title: driver.name,
-    note: t(`common:shift.${shift}`),
-    end: periodText(from, until),
-  });
+  const { t } = useTranslation('vehicles');
+  const now = useNow();
+  const line = ({ driver, ...trip }: DriverOfVehicle) => drivenLine(trip, driver.name, now);
   return <HistoryList query={vehicleDriversQuery(id)} empty={t('history.noDrivers')} line={line} />;
 }

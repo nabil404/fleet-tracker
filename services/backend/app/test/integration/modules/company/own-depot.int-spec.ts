@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import type { Driver } from '@tracker/types/drivers';
+import type { Driver, DriverList } from '@tracker/types/drivers';
 import type { Tracker } from '@tracker/types/trackers';
 import type { VehicleDetails } from '@tracker/types/vehicles';
 import type { Response } from 'supertest';
@@ -132,20 +132,20 @@ describe('links between depots', () => {
     const { id: theirTruck } = await port.addVehicle();
     const { id: theirDriver } = await port.addDriver();
     expectRefused([
-      await manager.patch(`/vehicles/${truck}`, { model: 'New', dayDriverId: theirDriver }),
-      await manager.patch(`/vehicles/${truck}`, { nightDriverId: theirDriver }),
-      await manager.post('/vehicles', north.vehicleBody({ dayDriverId: theirDriver })),
-      await manager.patch(`/drivers/${driver}`, { dayVehicleId: theirTruck }),
-      await manager.post('/drivers', north.driverBody({ dayVehicleId: theirTruck })),
+      await manager.patch(`/vehicles/${truck}`, { model: 'New', usualDriverId: theirDriver }),
+      await manager.post('/vehicles', north.vehicleBody({ usualDriverId: theirDriver })),
+      await manager.patch(`/drivers/${driver}`, { usualVehicleId: theirTruck }),
+      await manager.post('/drivers', north.driverBody({ usualVehicleId: theirTruck })),
     ]);
-    expect(await vehicle(truck)).toMatchObject({ model: 'Isuzu FVR', dayDriver: null });
-    expect((await owner.get('/drivers')).body.counts).toMatchObject({ all: 2, onDuty: 0 });
+    expect(await vehicle(truck)).toMatchObject({ model: 'Isuzu FVR', usualDriver: null });
+    const { data } = (await owner.get('/drivers')).body as DriverList;
+    expect(data.map(({ usualVehicle }) => usualVehicle)).toEqual([null, null]);
   });
 
   it('lets a manager take a driver from elsewhere off their own vehicle', async () => {
-    const { id: dayDriverId } = await port.addDriver();
-    const { id } = await north.addVehicle({ dayDriverId });
-    expect((await manager.patch(`/vehicles/${id}`, { dayDriverId: null })).status).toBe(200);
+    const { id: usualDriverId } = await port.addDriver();
+    const { id } = await north.addVehicle({ usualDriverId });
+    expect((await manager.patch(`/vehicles/${id}`, { usualDriverId: null })).status).toBe(200);
   });
 });
 
@@ -155,12 +155,12 @@ describe('the own depot', () => {
     const { body: driver } = await manager.post('/drivers', north.driverBody());
     const path = `/vehicles/${truck.id}`;
     const answers = [
-      await manager.patch(path, { dayDriverId: driver.id, depotId: north.depotId }),
+      await manager.patch(path, { usualDriverId: driver.id, depotId: north.depotId }),
       await manager.post(`${path}/maintenance`, maintenance()),
       await manager.post(`${path}/return-to-service`),
       await manager.delete(path),
       await manager.post(`${path}/restore`),
-      await manager.patch(`/drivers/${driver.id}`, { dayVehicleId: truck.id }),
+      await manager.patch(`/drivers/${driver.id}`, { usualVehicleId: truck.id }),
       await manager.delete(`/drivers/${driver.id}`),
       await manager.post(`/drivers/${driver.id}/restore`),
     ];
@@ -196,8 +196,8 @@ describe('the own depot', () => {
 it('leaves a manager without a depot free to change and move everything', async () => {
   const everywhere = await signedIn(db, app, 'all@example.com', { role: 'manager' });
   const { id } = await port.addVehicle();
-  const { id: dayDriverId } = await north.addDriver();
-  const change = { depotId: north.depotId, dayDriverId };
+  const { id: usualDriverId } = await north.addDriver();
+  const change = { depotId: north.depotId, usualDriverId };
   expect((await everywhere.patch(`/vehicles/${id}`, change)).status).toBe(200);
 });
 
@@ -216,7 +216,7 @@ describe('a manager of two depots', () => {
     const { id: driver } = await port.addDriver();
     const trackerId = await seedTracker(db, { uniqueId: 'free-1' });
     const answers = [
-      await both.patch(`/vehicles/${truck}`, { dayDriverId: driver }),
+      await both.patch(`/vehicles/${truck}`, { usualDriverId: driver }),
       await both.patch(`/vehicles/${truck}`, { depotId: port.depotId }),
       await both.patch(`/drivers/${driver}`, { depotId: north.depotId }),
       await both.put(`/trackers/${trackerId}/vehicle`, { vehicleId: truck }),
@@ -225,7 +225,7 @@ describe('a manager of two depots', () => {
     expect(codes(answers)).toEqual(answers.map(() => undefined));
     expect(await vehicle(truck)).toMatchObject({
       depot: { id: port.depotId },
-      dayDriver: { id: driver },
+      usualDriver: { id: driver },
       tracker: { id: trackerId },
     });
   });
@@ -237,7 +237,7 @@ describe('a manager of two depots', () => {
       await both.patch(`/vehicles/${truck}`, { model: 'New' }),
       await both.patch(`/vehicles/${own}`, { depotId: hill.depotId }),
       await both.post('/drivers', hill.driverBody()),
-      await both.patch(`/drivers/${(await north.addDriver()).id}`, { dayVehicleId: truck }),
+      await both.patch(`/drivers/${(await north.addDriver()).id}`, { usualVehicleId: truck }),
     ]);
   });
 

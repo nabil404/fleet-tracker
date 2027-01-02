@@ -33,7 +33,7 @@ export function VehicleFormSkeleton() {
         left={
           <>
             <FieldsSkeleton title={140} fields={[84, 34, 44, 116, 42, 68]} hintUnder={68} />
-            <FieldsSkeleton title={70} fields={[68, 78]} />
+            <FieldsSkeleton title={96} fields={[40]} hintUnder={40} />
           </>
         }
         right={

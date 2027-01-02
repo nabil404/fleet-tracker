@@ -1,5 +1,5 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
-import type { Driver, DriverAway, DriverList, DriverVehicle } from '@tracker/types/drivers';
+import type { Driver, DriverAway, DriverList, DriverTrip, DriverVehicle } from '@tracker/types/drivers';
 import i18n from '@/i18n';
 import { useFleetChange, useRemoval } from '@/hooks/use-fleet-change';
 import { api } from '@/lib/api';
@@ -46,6 +46,9 @@ export const driverQuery = (id: string) =>
     retry,
   });
 
+export const driverTripsQuery = (id: string) =>
+  historyOf<DriverTrip>([DRIVERS, 'trips', id], `${pathOf(id)}/trips`);
+
 export const driverVehiclesQuery = (id: string) =>
   historyOf<DriverVehicle>([DRIVERS, 'vehicles', id], `${pathOf(id)}/vehicles`);
 
@@ -68,11 +71,11 @@ export const useSavePhoto = () =>
       : api<unknown>(`${pathOf(id)}/photo`, { method: 'PUT', body: fileBody(photo) }),
   );
 
-export const useRemoveDriver = ({ id, name, assignment }: Driver) =>
+export const useRemoveDriver = ({ id, name, usualVehicle }: Driver) =>
   useRemoval<Driver>(pathOf(id), {
     removed: i18n.t('drivers:done.removed', { name }),
     restored: (driver) =>
-      assignment && !driver.assignment
-        ? i18n.t('drivers:done.restoredFree', { name, vehicle: assignment.vehicle.name })
+      usualVehicle && !driver.usualVehicle
+        ? i18n.t('drivers:done.restoredFree', { name, vehicle: usualVehicle.name })
         : i18n.t('drivers:done.restored', { name }),
   });

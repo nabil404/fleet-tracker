@@ -725,9 +725,9 @@
             "name": "q",
             "required": false,
             "in": "query",
-            "description": "Part of the name, the phone number or the vehicle's name.",
+            "description": "Part of the name, the phone number, or the name of a vehicle on their open trips.",
             "schema": {
-              "description": "Part of the name, the phone number or the vehicle's name.",
+              "description": "Part of the name, the phone number, or the name of a vehicle on their open trips.",
               "type": "string",
               "maxLength": 100
             }
@@ -766,7 +766,7 @@
               "description": "licenseExpiring: within 30 days, or expired already.",
               "type": "string",
               "enum": [
-                "onDuty",
+                "onTheRoad",
                 "free",
                 "onLeave",
                 "absent",
@@ -892,7 +892,7 @@
             }
           },
           "409": {
-            "description": "The code is DRIVER_PHONE_TAKEN, with driverName in params, DRIVER_HAS_VEHICLE for a driver on a night shift, with vehicleName, VEHICLE_HAS_DRIVER, with driverName, VEHICLE_IN_MAINTENANCE, or DRIVER_AWAY.",
+            "description": "The code is DRIVER_PHONE_TAKEN, with driverName in params.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1052,7 +1052,7 @@
             }
           },
           "409": {
-            "description": "The code is DRIVER_PHONE_TAKEN, with driverName in params, DRIVER_HAS_VEHICLE for a driver on a night shift, with vehicleName, VEHICLE_HAS_DRIVER, with driverName, VEHICLE_IN_MAINTENANCE, or DRIVER_AWAY.",
+            "description": "The code is DRIVER_PHONE_TAKEN, with driverName in params.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1067,13 +1067,13 @@
             "session": []
           }
         ],
-        "summary": "Change the details, the day vehicle, or whether the driver is away",
+        "summary": "Change the details, the usual vehicle, or whether the driver is away",
         "tags": [
           "Drivers"
         ]
       },
       "delete": {
-        "description": "Their vehicle is left without a driver on that shift. The history is kept.",
+        "description": "Their open trips need another driver. Past trips are kept.",
         "operationId": "removeDriver",
         "parameters": [
           {
@@ -1133,7 +1133,7 @@
     },
     "/api/v1/drivers/{id}/restore": {
       "post": {
-        "description": "They return to their vehicle, unless it has another driver or is not in use.",
+        "description": "They are the usual driver of their vehicle again, unless it has another one by now.",
         "operationId": "restoreDriver",
         "parameters": [
           {
@@ -1208,6 +1208,108 @@
         ]
       }
     },
+    "/api/v1/drivers/{id}/trips": {
+      "get": {
+        "operationId": "getDriverTrips",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "The first page is 1.",
+            "schema": {
+              "default": 1,
+              "description": "The first page is 1.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items on a page.",
+            "schema": {
+              "default": 20,
+              "description": "Items on a page.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The planned ones, the next first, then those that have left, the latest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverTripList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query parameter is invalid. The code is VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no session. The code is AUTH_UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The company has no such driver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The trips of the driver",
+        "tags": [
+          "Drivers"
+        ]
+      }
+    },
     "/api/v1/drivers/{id}/vehicles": {
       "get": {
         "operationId": "getDriverVehicles",
@@ -1249,7 +1351,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Newest first.",
+            "description": "One row for each trip that has left: the one on the road, then the latest.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1304,7 +1406,7 @@
             "session": []
           }
         ],
-        "summary": "The vehicles the driver had",
+        "summary": "The vehicles the driver drove",
         "tags": [
           "Drivers"
         ]
@@ -4128,9 +4230,9 @@
             "name": "q",
             "required": false,
             "in": "query",
-            "description": "Part of the name, the plate or a driver's name.",
+            "description": "Part of the name, the plate, or the name of a driver on its open trips.",
             "schema": {
-              "description": "Part of the name, the plate or a driver's name.",
+              "description": "Part of the name, the plate, or the name of a driver on its open trips.",
               "type": "string",
               "maxLength": 100
             }
@@ -4257,7 +4359,7 @@
         ]
       },
       "post": {
-        "description": "Can also set its papers, drivers and tracker. Saves everything or nothing.",
+        "description": "Can also set its papers, usual driver and tracker. Saves everything or nothing.",
         "operationId": "createVehicle",
         "parameters": [],
         "requestBody": {
@@ -4322,7 +4424,7 @@
             }
           },
           "409": {
-            "description": "The code is VEHICLE_NAME_TAKEN, VEHICLE_PLATE_TAKEN, with vehicleName in params, DRIVER_HAS_VEHICLE, with vehicleName, DRIVER_AWAY or VEHICLE_IN_MAINTENANCE. A tracker that is not free has no code of its own.",
+            "description": "The code is VEHICLE_NAME_TAKEN, or VEHICLE_PLATE_TAKEN, with vehicleName in params. A tracker that is not free has no code of its own.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4553,7 +4655,7 @@
             }
           },
           "409": {
-            "description": "The code is VEHICLE_PLATE_TAKEN, with vehicleName in params, DRIVER_HAS_VEHICLE, with vehicleName, DRIVER_AWAY or VEHICLE_IN_MAINTENANCE. A tracker that is not free has no code of its own.",
+            "description": "The code is VEHICLE_PLATE_TAKEN, with vehicleName in params. A tracker that is not free has no code of its own.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4568,13 +4670,13 @@
             "session": []
           }
         ],
-        "summary": "Change the details, papers, drivers or tracker",
+        "summary": "Change the details, papers, usual driver or tracker",
         "tags": [
           "Vehicles"
         ]
       },
       "delete": {
-        "description": "Its drivers and tracker become free. Past positions are kept.",
+        "description": "Its tracker becomes free, and its open trips need another vehicle. Past positions and trips are kept.",
         "operationId": "removeVehicle",
         "parameters": [
           {
@@ -4634,7 +4736,7 @@
     },
     "/api/v1/vehicles/{id}/restore": {
       "post": {
-        "description": "Its drivers and tracker return, unless they are on another vehicle by now.",
+        "description": "Its tracker returns, unless it is on another vehicle by now.",
         "operationId": "restoreVehicle",
         "parameters": [
           {
@@ -4709,6 +4811,108 @@
         ]
       }
     },
+    "/api/v1/vehicles/{id}/trips": {
+      "get": {
+        "operationId": "getVehicleTrips",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "The first page is 1.",
+            "schema": {
+              "default": 1,
+              "description": "The first page is 1.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items on a page.",
+            "schema": {
+              "default": 20,
+              "description": "Items on a page.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The planned ones, the next first, then those that have left, the latest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleTripList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A query parameter is invalid. The code is VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no session. The code is AUTH_UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The code is ROLE_NOT_ALLOWED for a dispatcher who changes something, DEPOT_NOT_ALLOWED for a change outside the own depot, or NO_ACTIVE_COMPANY for a person in no company.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The company has no such vehicle.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The trips of the vehicle",
+        "tags": [
+          "Vehicles"
+        ]
+      }
+    },
     "/api/v1/vehicles/{id}/drivers": {
       "get": {
         "operationId": "getVehicleDrivers",
@@ -4750,7 +4954,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Newest first.",
+            "description": "One row for each trip that has left: the one on the road, then the latest.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4913,7 +5117,7 @@
         ]
       },
       "post": {
-        "description": "Its drivers become free. Its tracker stays on.",
+        "description": "Its tracker stays on. Its trips do not change.",
         "operationId": "sendVehicleToMaintenance",
         "parameters": [
           {
@@ -5010,7 +5214,7 @@
     },
     "/api/v1/vehicles/{id}/return-to-service": {
       "post": {
-        "description": "It has no drivers yet. Does nothing for a vehicle that was not there.",
+        "description": "Does nothing for a vehicle that was not there.",
         "operationId": "returnVehicleToService",
         "parameters": [
           {
@@ -5592,9 +5796,6 @@
                       "DEPOT_NAME_TAKEN",
                       "DEPOT_IN_USE",
                       "DEPOT_REMOVED",
-                      "VEHICLE_HAS_DRIVER",
-                      "DRIVER_HAS_VEHICLE",
-                      "DRIVER_AWAY",
                       "VEHICLE_IN_MAINTENANCE",
                       "FILE_TOO_LARGE",
                       "FILE_TYPE_NOT_ALLOWED",
@@ -5951,7 +6152,7 @@
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
               },
-              "onDuty": {
+              "onTheRoad": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
@@ -5979,7 +6180,7 @@
             },
             "required": [
               "all",
-              "onDuty",
+              "onTheRoad",
               "free",
               "onLeave",
               "absent",
@@ -6066,35 +6267,93 @@
           "duty": {
             "type": "string",
             "enum": [
-              "onDuty",
+              "onTheRoad",
               "free",
               "onLeave",
               "absent"
             ],
-            "description": "onDuty: has a vehicle now. free: has none."
+            "description": "onTheRoad: drives a trip now. free: does not."
           },
-          "assignment": {
+          "usualVehicle": {
+            "description": "The first by name, when they are the usual driver of several.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Vehicle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trip": {
+            "description": "The one on the road now, or else the next one.",
             "type": [
               "object",
               "null"
             ],
             "properties": {
-              "vehicle": {
-                "$ref": "#/components/schemas/Vehicle"
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
               },
-              "shift": {
+              "stage": {
                 "type": "string",
                 "enum": [
-                  "day",
-                  "night"
-                ]
+                  "onTheRoad",
+                  "scheduled"
+                ],
+                "description": "scheduled: it has not left yet."
+              },
+              "from": {
+                "type": "string",
+                "description": "The first stop."
+              },
+              "to": {
+                "type": "string",
+                "description": "The last stop."
+              },
+              "departsAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "description": "When it should leave the first stop."
+              },
+              "dueAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "description": "When it should reach the last stop."
+              },
+              "vehicle": {
+                "$ref": "#/components/schemas/Vehicle"
               }
             },
             "required": [
-              "vehicle",
-              "shift"
+              "id",
+              "stage",
+              "from",
+              "to",
+              "departsAt",
+              "dueAt",
+              "vehicle"
             ],
             "additionalProperties": false
+          },
+          "openTrips": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many trips have not ended."
+          },
+          "nextTripToday": {
+            "description": "When the next trip leaves, if that is today where the company works.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -6106,7 +6365,10 @@
           "license",
           "photoUrl",
           "duty",
-          "assignment"
+          "usualVehicle",
+          "trip",
+          "openTrips",
+          "nextTripToday"
         ],
         "additionalProperties": false
       },
@@ -6193,8 +6455,8 @@
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
           },
-          "dayVehicleId": {
-            "description": "The vehicle on the day shift, from now on. Null takes the driver off it.",
+          "usualVehicleId": {
+            "description": "The only vehicle they are the usual driver of, from now on. Null leaves none.",
             "type": [
               "string",
               "null"
@@ -6258,8 +6520,8 @@
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
           },
-          "dayVehicleId": {
-            "description": "The vehicle on the day shift, from now on. Null takes the driver off it.",
+          "usualVehicleId": {
+            "description": "The only vehicle they are the usual driver of, from now on. Null leaves none.",
             "type": [
               "string",
               "null"
@@ -6268,7 +6530,7 @@
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "away": {
-            "description": "Lasts until it is changed. Takes the driver off their vehicle. Null: available.",
+            "description": "Lasts until it is changed. Their trips keep them. Null: available.",
             "type": [
               "string",
               "null"
@@ -6281,6 +6543,99 @@
           }
         }
       },
+      "DriverTripList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "stage": {
+                  "type": "string",
+                  "enum": [
+                    "scheduled",
+                    "onTheRoad",
+                    "ended"
+                  ]
+                },
+                "from": {
+                  "type": "string",
+                  "description": "The first stop."
+                },
+                "to": {
+                  "type": "string",
+                  "description": "The last stop."
+                },
+                "departsAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "description": "When it should leave the first stop."
+                },
+                "dueAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "description": "When it should reach the last stop."
+                },
+                "startedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "endedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "distanceKm": {
+                  "description": "So far, or in all. Null before it leaves, and when no position is known.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "vehicle": {
+                  "$ref": "#/components/schemas/Vehicle"
+                }
+              },
+              "required": [
+                "id",
+                "stage",
+                "from",
+                "to",
+                "departsAt",
+                "dueAt",
+                "startedAt",
+                "endedAt",
+                "distanceKm",
+                "vehicle"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "additionalProperties": false
+      },
       "DriverVehicleList": {
         "type": "object",
         "properties": {
@@ -6289,36 +6644,39 @@
             "items": {
               "type": "object",
               "properties": {
-                "vehicle": {
-                  "$ref": "#/components/schemas/Vehicle"
-                },
-                "shift": {
+                "id": {
                   "type": "string",
-                  "enum": [
-                    "day",
-                    "night"
-                  ]
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "from": {
                   "type": "string",
+                  "description": "The first stop."
+                },
+                "to": {
+                  "type": "string",
+                  "description": "The last stop."
+                },
+                "startedAt": {
+                  "type": "string",
                   "format": "date-time",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                 },
-                "until": {
-                  "description": "Null while the driver has the vehicle.",
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "format": "date-time",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                "drivingNow": {
+                  "type": "boolean",
+                  "description": "Whether it has not ended."
+                },
+                "vehicle": {
+                  "$ref": "#/components/schemas/Vehicle"
                 }
               },
               "required": [
-                "vehicle",
-                "shift",
+                "id",
                 "from",
-                "until"
+                "to",
+                "startedAt",
+                "drivingNow",
+                "vehicle"
               ],
               "additionalProperties": false
             }
@@ -7441,7 +7799,8 @@
             ],
             "additionalProperties": false
           },
-          "dayDriver": {
+          "usualDriver": {
+            "description": "Who normally drives it. Filled in for a new trip.",
             "anyOf": [
               {
                 "$ref": "#/components/schemas/VehicleDriver"
@@ -7451,15 +7810,74 @@
               }
             ]
           },
-          "nightDriver": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/VehicleDriver"
+          "trip": {
+            "description": "The one on the road now, or else the next one.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
               },
-              {
-                "type": "null"
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "onTheRoad",
+                  "scheduled"
+                ],
+                "description": "scheduled: it has not left yet."
+              },
+              "from": {
+                "type": "string",
+                "description": "The first stop."
+              },
+              "to": {
+                "type": "string",
+                "description": "The last stop."
+              },
+              "departsAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "description": "When it should leave the first stop."
+              },
+              "dueAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "description": "When it should reach the last stop."
+              },
+              "driver": {
+                "description": "Null while the trip needs a driver.",
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/VehicleDriver"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
-            ]
+            },
+            "required": [
+              "id",
+              "stage",
+              "from",
+              "to",
+              "departsAt",
+              "dueAt",
+              "driver"
+            ],
+            "additionalProperties": false
+          },
+          "openTrips": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many trips have not ended."
           },
           "papers": {
             "type": "array",
@@ -7483,8 +7901,9 @@
           "lastPosition",
           "tracker",
           "maintenance",
-          "dayDriver",
-          "nightDriver",
+          "usualDriver",
+          "trip",
+          "openTrips",
           "papers"
         ],
         "additionalProperties": false
@@ -7621,17 +8040,8 @@
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
             }
           },
-          "dayDriverId": {
-            "description": "Drives from now on. Null leaves the shift empty.",
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "nightDriverId": {
-            "description": "Drives from now on. Null leaves the shift empty.",
+          "usualDriverId": {
+            "description": "Can be the usual driver of other vehicles too. Null leaves it without one.",
             "type": [
               "string",
               "null"
@@ -7835,7 +8245,8 @@
             ],
             "additionalProperties": false
           },
-          "dayDriver": {
+          "usualDriver": {
+            "description": "Who normally drives it. Filled in for a new trip.",
             "anyOf": [
               {
                 "$ref": "#/components/schemas/VehicleDriver"
@@ -7845,15 +8256,74 @@
               }
             ]
           },
-          "nightDriver": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/VehicleDriver"
+          "trip": {
+            "description": "The one on the road now, or else the next one.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
               },
-              {
-                "type": "null"
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "onTheRoad",
+                  "scheduled"
+                ],
+                "description": "scheduled: it has not left yet."
+              },
+              "from": {
+                "type": "string",
+                "description": "The first stop."
+              },
+              "to": {
+                "type": "string",
+                "description": "The last stop."
+              },
+              "departsAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "description": "When it should leave the first stop."
+              },
+              "dueAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                "description": "When it should reach the last stop."
+              },
+              "driver": {
+                "description": "Null while the trip needs a driver.",
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/VehicleDriver"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
-            ]
+            },
+            "required": [
+              "id",
+              "stage",
+              "from",
+              "to",
+              "departsAt",
+              "dueAt",
+              "driver"
+            ],
+            "additionalProperties": false
+          },
+          "openTrips": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many trips have not ended."
           },
           "papers": {
             "type": "array",
@@ -7889,8 +8359,9 @@
           "lastPosition",
           "tracker",
           "maintenance",
-          "dayDriver",
-          "nightDriver",
+          "usualDriver",
+          "trip",
+          "openTrips",
           "papers",
           "lastMovedAt",
           "distanceTodayKm"
@@ -7968,17 +8439,8 @@
               "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
             }
           },
-          "dayDriverId": {
-            "description": "Drives from now on. Null leaves the shift empty.",
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "nightDriverId": {
-            "description": "Drives from now on. Null leaves the shift empty.",
+          "usualDriverId": {
+            "description": "Can be the usual driver of other vehicles too. Null leaves it without one.",
             "type": [
               "string",
               "null"
@@ -7997,6 +8459,106 @@
           }
         }
       },
+      "VehicleTripList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "stage": {
+                  "type": "string",
+                  "enum": [
+                    "scheduled",
+                    "onTheRoad",
+                    "ended"
+                  ]
+                },
+                "from": {
+                  "type": "string",
+                  "description": "The first stop."
+                },
+                "to": {
+                  "type": "string",
+                  "description": "The last stop."
+                },
+                "departsAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "description": "When it should leave the first stop."
+                },
+                "dueAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                  "description": "When it should reach the last stop."
+                },
+                "startedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "endedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
+                "distanceKm": {
+                  "description": "So far, or in all. Null before it leaves, and when no position is known.",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "driver": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/VehicleDriver"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "stage",
+                "from",
+                "to",
+                "departsAt",
+                "dueAt",
+                "startedAt",
+                "endedAt",
+                "distanceKm",
+                "driver"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        },
+        "required": [
+          "data",
+          "pagination"
+        ],
+        "additionalProperties": false
+      },
       "VehicleDriverList": {
         "type": "object",
         "properties": {
@@ -8005,59 +8567,39 @@
             "items": {
               "type": "object",
               "properties": {
-                "driver": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "photoUrl": {
-                      "description": "A path at this site. It changes with the photo.",
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name",
-                    "photoUrl"
-                  ],
-                  "additionalProperties": false
-                },
-                "shift": {
+                "id": {
                   "type": "string",
-                  "enum": [
-                    "day",
-                    "night"
-                  ]
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "from": {
                   "type": "string",
+                  "description": "The first stop."
+                },
+                "to": {
+                  "type": "string",
+                  "description": "The last stop."
+                },
+                "startedAt": {
+                  "type": "string",
                   "format": "date-time",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                 },
-                "until": {
-                  "description": "Null while the driver has the vehicle.",
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "format": "date-time",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                "drivingNow": {
+                  "type": "boolean",
+                  "description": "Whether it has not ended."
+                },
+                "driver": {
+                  "$ref": "#/components/schemas/VehicleDriver"
                 }
               },
               "required": [
-                "driver",
-                "shift",
+                "id",
                 "from",
-                "until"
+                "to",
+                "startedAt",
+                "drivingNow",
+                "driver"
               ],
               "additionalProperties": false
             }

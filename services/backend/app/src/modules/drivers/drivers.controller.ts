@@ -16,7 +16,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiProduces, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { ACCESS } from '@tracker/types/access';
-import type { Driver, DriverList, DriverVehicle } from '@tracker/types/drivers';
+import type { Driver, DriverList, DriverTrip, DriverVehicle } from '@tracker/types/drivers';
 import type { Page } from '@tracker/types/pagination';
 import { z } from 'zod';
 import { ApiErrorResponse } from '@/common/errors/api-error-response.decorator';
@@ -31,6 +31,7 @@ import {
   driverListSchema,
   driverQuerySchema,
   driverSchema,
+  driverTripsSchema,
   driverVehiclesSchema,
   newDriverSchema,
 } from './driver.schema';
@@ -43,7 +44,7 @@ const INVALID = 'The body is invalid. The code is VALIDATION_FAILED.';
 const NOT_FOUND = 'The company has no such driver.';
 const NOTHING_NAMED = 'The company has no such driver, depot or vehicle.';
 const PHONE_TAKEN = 'DRIVER_PHONE_TAKEN, with driverName in params';
-const CONFLICT = `The code is ${PHONE_TAKEN}, DRIVER_HAS_VEHICLE for a driver on a night shift, with vehicleName, VEHICLE_HAS_DRIVER, with driverName, VEHICLE_IN_MAINTENANCE, or DRIVER_AWAY.`;
+const CONFLICT = `The code is ${PHONE_TAKEN}.`;
 const Id = () => Param('id', ParseUUIDPipe);
 
 @ApiTags('Drivers')
@@ -98,7 +99,7 @@ export class DriversController {
   @Patch(':id')
   @ApiOperation({
     operationId: 'updateDriver',
-    summary: 'Change the details, the day vehicle, or whether the driver is away',
+    summary: 'Change the details, the usual vehicle, or whether the driver is away',
   })
   @ApiResponse({ status: 200, description: 'Changed.', standardSchema: driverSchema })
   @ApiErrorResponse(400, INVALID)
@@ -117,7 +118,7 @@ export class DriversController {
   @ApiOperation({
     operationId: 'removeDriver',
     summary: 'Remove a driver',
-    description: 'Their vehicle is left without a driver on that shift. The history is kept.',
+    description: 'Their open trips need another driver. Past trips are kept.',
   })
   @ApiResponse({ status: 204, description: 'Removed. They can be restored.' })
   @ApiErrorResponse(404, NOT_FOUND)
@@ -130,7 +131,8 @@ export class DriversController {
   @ApiOperation({
     operationId: 'restoreDriver',
     summary: 'Undo removing a driver',
-    description: 'They return to their vehicle, unless it has another driver or is not in use.',
+    description:
+      'They are the usual driver of their vehicle again, unless it has another one by now.',
   })
   @ApiResponse({ status: 200, description: 'In use again.', standardSchema: driverSchema })
   @ApiErrorResponse(404, NOT_FOUND)
@@ -139,10 +141,32 @@ export class DriversController {
     return this.drivers.restore(company, id);
   }
 
+  @Get(':id/trips')
+  @AllowRoles(ACCESS.fleet.view)
+  @ApiOperation({ operationId: 'getDriverTrips', summary: 'The trips of the driver' })
+  @ApiResponse({
+    status: 200,
+    description: 'The planned ones, the next first, then those that have left, the latest first.',
+    standardSchema: driverTripsSchema,
+  })
+  @ApiErrorResponse(400, INVALID_QUERY)
+  @ApiErrorResponse(404, NOT_FOUND)
+  trips(
+    @CurrentCompany() company: ActiveCompany,
+    @Id() id: string,
+    @Query({ schema: historyQuerySchema }) query: unknown,
+  ): Promise<Page<DriverTrip>> {
+    return this.drivers.trips(company.id, id, parseInput(historyQuerySchema, query));
+  }
+
   @Get(':id/vehicles')
   @AllowRoles(ACCESS.fleet.view)
-  @ApiOperation({ operationId: 'getDriverVehicles', summary: 'The vehicles the driver had' })
-  @ApiResponse({ status: 200, description: 'Newest first.', standardSchema: driverVehiclesSchema })
+  @ApiOperation({ operationId: 'getDriverVehicles', summary: 'The vehicles the driver drove' })
+  @ApiResponse({
+    status: 200,
+    description: 'One row for each trip that has left: the one on the road, then the latest.',
+    standardSchema: driverVehiclesSchema,
+  })
   @ApiErrorResponse(400, INVALID_QUERY)
   @ApiErrorResponse(404, NOT_FOUND)
   vehicles(

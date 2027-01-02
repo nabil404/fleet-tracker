@@ -8,6 +8,8 @@ import {
   telemetry,
   trackerAssignments,
   trackers,
+  trips,
+  tripStops,
   vehicles,
 } from '@/db/schema';
 import { withCompany } from '@/db/with-company';
@@ -118,6 +120,48 @@ export const seedDriver = (
       })
       .returning();
     return { driverId: driver.id, depotId: depot.id };
+  });
+
+/** Adds a trip, because nothing in the API makes one yet. It leaves now unless told otherwise. */
+export const seedTrip = (
+  db: Database,
+  {
+    companyId = COMPANY,
+    vehicleId,
+    driverId = null,
+    departsAt = new Date(),
+    stage = 'scheduled',
+    places = ['North Depot', 'Port Depot'],
+  }: {
+    companyId?: string;
+    vehicleId: string;
+    driverId?: string | null;
+    departsAt?: Date;
+    stage?: 'scheduled' | 'onTheRoad' | 'ended';
+    places?: string[];
+  },
+): Promise<string> =>
+  withCompany(db, companyId, async (tx) => {
+    const [{ id }] = await tx
+      .insert(trips)
+      .values({
+        companyId,
+        vehicleId,
+        driverId,
+        startedAt: stage === 'scheduled' ? null : departsAt,
+        endedAt: stage === 'ended' ? new Date(departsAt.getTime() + 3_600_000) : null,
+      })
+      .returning({ id: trips.id });
+    await tx.insert(tripStops).values(
+      places.map((place, position) => ({
+        companyId,
+        tripId: id,
+        position,
+        place,
+        dueAt: new Date(departsAt.getTime() + position * 3_600_000),
+      })),
+    );
+    return id;
   });
 
 /** Gives a tracker to a new vehicle in another company, from a moment on. */

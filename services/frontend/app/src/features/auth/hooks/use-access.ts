@@ -20,5 +20,8 @@ export function useAccess() {
     ownDepots,
     mayEdit: (area: Area) => mayEdit(role, area),
     lockedTo,
+    /** Whether they may plan trips for a vehicle or driver in this depot. */
+    mayPlanTrips: (depotId: string | undefined) =>
+      mayEdit(role, 'transit') && (!ownDepots || ownDepots.some(({ id }) => id === depotId)),
   };
 }

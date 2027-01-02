@@ -1,7 +1,13 @@
 import { Inject, Injectable, NotFoundException, type StreamableFile } from '@nestjs/common';
-import type { Driver, DriverDuty, DriverList, DriverVehicle } from '@tracker/types/drivers';
+import type {
+  Driver,
+  DriverDuty,
+  DriverList,
+  DriverTrip,
+  DriverVehicle,
+} from '@tracker/types/drivers';
 import type { Page } from '@tracker/types/pagination';
-import { and, asc, count, desc, eq, inArray, isNull, ne, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import { CodedException } from '@/common/errors/coded.exception';
 import { offsetOf, type PageRequest } from '@/common/pagination/pagination';
 import { CONFIG, type AppConfig } from '@/config/config';
@@ -9,15 +15,22 @@ import { countWhere } from '@/db/count-where';
 import { DB, type Database } from '@/db/database';
 import { expiresSoon, expiryStatus } from '@/db/expiry';
 import { changeFleet, currentTime } from '@/db/fleet-change';
-import { depots, driverAssignments, drivers, phoneDigits, vehicles } from '@/db/schema';
+import { depots, drivers, phoneDigits, vehicles } from '@/db/schema';
 import { withCompany, type Transaction } from '@/db/with-company';
 import type { ActiveCompany } from '../company/memberships';
 import { requireOwnDepot } from '../company/own-depot';
 import { refuseRemovedDepot, requireDepot } from '../depots/depots.service';
 import { FilesService } from '../files/files.service';
-import { reassignDrivers, setDayVehicleOfDriver, unassignDrivers } from './driver-links';
+import {
+  allTripsOf,
+  drivenTripsOf,
+  hasTripWithVehicle,
+  isOnTheRoad,
+  openTripsOf,
+} from '../trips/read-trips';
 import type { DriverChanges, DriverQuery, NewDriver } from './driver.schema';
 import { photoUrl } from './photo-url';
+import { setUsualVehicle } from './usual-pair';
 
 type DriverRow = typeof drivers.$inferSelect;
 
@@ -42,7 +55,7 @@ export class DriversService {
       q ? contains(q) : undefined,
     );
     const tabs = {
-      onDuty: eq(duty, 'onDuty'),
+      onTheRoad: eq(duty, 'onTheRoad'),
       free: eq(duty, 'free'),
       onLeave: eq(duty, 'onLeave'),
       absent: eq(duty, 'absent'),
@@ -50,22 +63,20 @@ export class DriversService {
     };
     const tab = show && tabs[show];
     return withCompany(this.db, companyId, async (tx) => {
-      const rows = await this.select(tx, and(found, tab)).limit(limit).offset(offsetOf(query));
+      const data = await this.select(tx, and(found, tab), { limit, offset: offsetOf(query) });
       const [{ total, ...counts }] = await tx
         .select({
           total: countWhere(tab),
           all: count(),
-          onDuty: countWhere(tabs.onDuty),
+          onTheRoad: countWhere(tabs.onTheRoad),
           free: countWhere(tabs.free),
           onLeave: countWhere(tabs.onLeave),
           absent: countWhere(tabs.absent),
           licenseExpiring: countWhere(tabs.licenseExpiring),
         })
         .from(drivers)
-        .leftJoin(driverAssignments, currentAssignment)
-        .leftJoin(vehicles, eq(vehicles.id, driverAssignments.vehicleId))
         .where(found);
-      return { data: rows.map(toDriver), pagination: { page, limit, total }, counts };
+      return { data, pagination: { page, limit, total }, counts };
     });
   }
 
@@ -73,7 +84,7 @@ export class DriversService {
     return withCompany(this.db, companyId, (tx) => this.read(tx, companyId, id));
   }
 
-  create(company: ActiveCompany, { dayVehicleId, ...values }: NewDriver): Promise<Driver> {
+  create(company: ActiveCompany, { usualVehicleId, ...values }: NewDriver): Promise<Driver> {
     const { id: companyId } = company;
     return changeFleet(this.db, companyId, async (tx) => {
       requireOwnDepot(company, values.depotId);
@@ -83,16 +94,14 @@ export class DriversService {
         .insert(drivers)
         .values({ companyId, ...values })
         .returning({ id: drivers.id });
-      if (dayVehicleId) {
-        await setDayVehicleOfDriver(tx, company, id, dayVehicleId, await currentTime(tx));
-      }
+      if (usualVehicleId) await setUsualVehicle(tx, company, id, usualVehicleId);
       return this.read(tx, companyId, id);
     });
   }
 
   update(company: ActiveCompany, id: string, changes: DriverChanges): Promise<Driver> {
     const { id: companyId } = company;
-    const { dayVehicleId, ...values } = changes;
+    const { usualVehicleId, ...values } = changes;
     return changeFleet(this.db, companyId, async (tx) => {
       requireOwnDepot(company, (await requireDriver(tx, companyId, id)).depotId);
       if (values.depotId) {
@@ -101,10 +110,8 @@ export class DriversService {
       }
       if (values.phoneNumber) await refuseTakenPhone(tx, companyId, values.phoneNumber, id);
       await updateDriver(tx, id, values);
-      const at = await currentTime(tx);
-      if (values.away) await unassignDrivers(tx, { driverId: id }, at);
-      if (dayVehicleId !== undefined) {
-        await setDayVehicleOfDriver(tx, company, id, dayVehicleId, at);
+      if (usualVehicleId !== undefined) {
+        await setUsualVehicle(tx, company, id, usualVehicleId);
       }
       return this.read(tx, companyId, id);
     });
@@ -114,13 +121,11 @@ export class DriversService {
     const { id: companyId } = company;
     await changeFleet(this.db, companyId, async (tx) => {
       requireOwnDepot(company, (await requireDriver(tx, companyId, id)).depotId);
-      const removedAt = await currentTime(tx);
-      await unassignDrivers(tx, { driverId: id }, removedAt);
-      await updateDriver(tx, id, { removedAt });
+      await updateDriver(tx, id, { removedAt: await currentTime(tx) });
     });
   }
 
-  /** Undoes remove(). The driver gets their vehicle back unless it has another driver now. */
+  /** Undoes remove(). They are the usual driver again, unless the vehicle got another one. */
   restore(company: ActiveCompany, id: string): Promise<Driver> {
     const { id: companyId } = company;
     return changeFleet(this.db, companyId, async (tx) => {
@@ -132,40 +137,38 @@ export class DriversService {
         await refuseTakenPhone(tx, companyId, phoneNumber, id);
         await refuseRemovedDepot(tx, companyId, depotId);
         await updateDriver(tx, id, { removedAt: null });
-        await reassignDrivers(tx, { driverId: id }, removedAt);
       }
       return this.read(tx, companyId, id);
     });
   }
 
-  /** The vehicles the driver had, newest first. */
+  /** The planned ones, the next first, then those that have left, the latest first. */
+  trips(companyId: string, id: string, request: PageRequest): Promise<Page<DriverTrip>> {
+    return withCompany(this.db, companyId, async (tx) => {
+      await requireDriver(tx, companyId, id);
+      const { data, pagination } = await allTripsOf(tx, companyId, 'driverId', id, request);
+      return {
+        data: data.map(({ trip, vehicle }) => ({
+          ...trip,
+          vehicle: { id: vehicle.id, name: vehicle.name },
+        })),
+        pagination,
+      };
+    });
+  }
+
+  /** One row for each trip, the one on the road first, then the latest. */
   vehicles(companyId: string, id: string, request: PageRequest): Promise<Page<DriverVehicle>> {
     return withCompany(this.db, companyId, async (tx) => {
       await requireDriver(tx, companyId, id);
-      const ofDriver = and(
-        eq(driverAssignments.companyId, companyId),
-        eq(driverAssignments.driverId, id),
-      );
-      const rows = await tx
-        .select({
-          vehicle: { id: vehicles.id, name: vehicles.name },
-          shift: driverAssignments.shift,
-          from: driverAssignments.startsAt,
-          until: driverAssignments.endsAt,
-        })
-        .from(driverAssignments)
-        .innerJoin(vehicles, eq(vehicles.id, driverAssignments.vehicleId))
-        .where(ofDriver)
-        .orderBy(desc(driverAssignments.startsAt), asc(driverAssignments.id))
-        .limit(request.limit)
-        .offset(offsetOf(request));
-      const data = rows.map(({ from, until, ...row }) => ({
-        ...row,
-        from: from.toISOString(),
-        until: until?.toISOString() ?? null,
-      }));
-      const total = await tx.$count(driverAssignments, ofDriver);
-      return { data, pagination: { ...request, total } };
+      const { data, pagination } = await drivenTripsOf(tx, 'driverId', id, request);
+      return {
+        data: data.map(({ trip, vehicle }) => ({
+          ...trip,
+          vehicle: { id: vehicle.id, name: vehicle.name },
+        })),
+        pagination,
+      };
     });
   }
 
@@ -199,69 +202,84 @@ export class DriversService {
   }
 
   private async read(tx: Transaction, companyId: string, id: string): Promise<Driver> {
-    const [row] = await this.select(tx, and(inUse(companyId), eq(drivers.id, id)));
-    if (!row) throw noSuchDriver();
-    return toDriver(row);
+    const [driver] = await this.select(tx, and(inUse(companyId), eq(drivers.id, id)));
+    if (!driver) throw noSuchDriver();
+    return driver;
   }
 
-  private select(tx: Transaction, where: SQL | undefined) {
-    return tx
+  /** By name. */
+  private async select(
+    tx: Transaction,
+    where: SQL | undefined,
+    { limit, offset }: { limit: number; offset: number } = { limit: 1, offset: 0 },
+  ): Promise<Driver[]> {
+    const rows = await tx
       .select({
         driver: drivers,
         depot: { id: depots.id, name: depots.name },
         licenseStatus: expiryStatus(drivers.licenseExpiresOn, this.timeZone),
         duty,
-        shift: driverAssignments.shift,
-        vehicle: { id: vehicles.id, name: vehicles.name },
       })
       .from(drivers)
       .innerJoin(depots, eq(depots.id, drivers.depotId))
-      .leftJoin(driverAssignments, currentAssignment)
-      .leftJoin(vehicles, eq(vehicles.id, driverAssignments.vehicleId))
       .where(where)
-      .orderBy(asc(drivers.name), asc(drivers.id));
+      .orderBy(asc(drivers.name), asc(drivers.id))
+      .limit(limit)
+      .offset(offset);
+    const ids = rows.map(({ driver }) => driver.id);
+    if (ids.length === 0) return [];
+    const usualVehicles = await tx
+      .select({ id: vehicles.id, name: vehicles.name, driverId: vehicles.usualDriverId })
+      .from(vehicles)
+      .where(and(inArray(vehicles.usualDriverId, ids), isNull(vehicles.removedAt)))
+      .orderBy(asc(vehicles.name), asc(vehicles.id));
+    const openTrips = await openTripsOf(tx, 'driverId', ids, this.timeZone);
+
+    return rows.map(({ driver, depot, licenseStatus, duty }) => {
+      const usual = usualVehicles.find(({ driverId }) => driverId === driver.id);
+      const ownTrips = openTrips.get(driver.id) ?? [];
+      const current = ownTrips.at(0);
+      const today = ownTrips.find(({ trip, isToday }) => trip.stage === 'scheduled' && isToday);
+      return {
+        id: driver.id,
+        name: driver.name,
+        phoneNumber: driver.phoneNumber,
+        emergencyContact: driver.emergencyContact,
+        depot,
+        license: {
+          type: driver.licenseType,
+          number: driver.licenseNumber,
+          expiresOn: driver.licenseExpiresOn,
+          // The date is required, so there is always a status.
+          status: licenseStatus!,
+        },
+        photoUrl: photoUrl(driver),
+        duty,
+        usualVehicle: usual ? { id: usual.id, name: usual.name } : null,
+        trip: current
+          ? { ...current.trip, vehicle: { id: current.vehicle.id, name: current.vehicle.name } }
+          : null,
+        openTrips: ownTrips.length,
+        nextTripToday: today?.trip.departsAt ?? null,
+      };
+    });
   }
 }
-
-const currentAssignment = and(
-  eq(driverAssignments.driverId, drivers.id),
-  eq(driverAssignments.companyId, drivers.companyId),
-  isNull(driverAssignments.endsAt),
-);
 
 /** Worked out in the query, so that filters and counts use the same rule as the rows. */
 const duty = sql<DriverDuty>`case
   when ${drivers.away} is not null then ${drivers.away}::text
-  when ${driverAssignments.id} is not null then 'onDuty'
+  when ${isOnTheRoad} then 'onTheRoad'
   else 'free' end`;
 
 const inUse = (companyId: string) =>
   and(eq(drivers.companyId, companyId), isNull(drivers.removedAt));
 
 const contains = (text: string) =>
-  sql`strpos(lower(concat_ws(' ', ${drivers.name}, ${drivers.phoneNumber}, ${vehicles.name})), lower(${text})) > 0`;
-
-type SelectedDriver = Awaited<ReturnType<DriversService['select']>>[number];
-
-function toDriver({ driver, depot, licenseStatus, duty, shift, vehicle }: SelectedDriver): Driver {
-  return {
-    id: driver.id,
-    name: driver.name,
-    phoneNumber: driver.phoneNumber,
-    emergencyContact: driver.emergencyContact,
-    depot,
-    license: {
-      type: driver.licenseType,
-      number: driver.licenseNumber,
-      expiresOn: driver.licenseExpiresOn,
-      // The date is required, so there is always a status.
-      status: licenseStatus!,
-    },
-    photoUrl: photoUrl(driver),
-    duty,
-    assignment: vehicle && shift && { vehicle, shift },
-  };
-}
+  or(
+    sql`strpos(lower(concat_ws(' ', ${drivers.name}, ${drivers.phoneNumber})), lower(${text})) > 0`,
+    hasTripWithVehicle(text),
+  );
 
 async function requireDriver(
   tx: Transaction,

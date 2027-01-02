@@ -1,7 +1,6 @@
 import type { FleetVehicle } from '@tracker/types/vehicles';
 import { cn } from 'cn';
 import { useTranslation } from 'react-i18next';
-import { DriverPhoto } from '@/components/driver-photo';
 import { CallLink } from '@/components/list/call-link';
 import { ListTable } from '@/components/list/list-table';
 import { Card, Cards, OpenButton, PickRow, type RowsProps } from '@/components/list/rows';
@@ -10,9 +9,12 @@ import { useNow } from '@/hooks/use-now';
 import { dateOf } from '@/lib/expiry';
 import { formatAgo, formatDate, formatPlace } from '@/lib/format';
 import { toneText } from '@/lib/tone';
+import { departureText } from '@/lib/trip-text';
 import { attentionOf } from '../lib/attention';
 import { LIST } from '../lib/list-shape';
 import { VehicleStatusLabel } from './VehicleStatusLabel';
+
+const missing = 'text-muted-foreground';
 
 function ShowVehicle({
   vehicle,
@@ -35,18 +37,20 @@ function ShowVehicle({
   );
 }
 
-/** The day driver, or the night driver when there is no other. */
-function DriverName({ vehicle }: { vehicle: FleetVehicle }) {
-  const { t } = useTranslation('vehicles');
-  const driver = vehicle.dayDriver ?? vehicle.nightDriver;
-  if (!driver) {
-    const tone = vehicle.status === 'inMaintenance' ? 'muted' : 'accent';
-    return <span className={toneText[tone]}>{t('noDriver')}</span>;
+/** Where it is going, or when its next trip leaves. On a phone also who drives it now. */
+function TripText({ vehicle: { trip }, long = false }: { vehicle: FleetVehicle; long?: boolean }) {
+  const { t } = useTranslation(['vehicles', 'common']);
+  const now = useNow();
+  function text(): string {
+    if (!trip) return t('common:trip.none');
+    if (trip.stage === 'scheduled') return departureText(trip.departsAt, now, long ? 'next' : 'when');
+    return long && trip.driver
+      ? t('tripToWith', { place: trip.to, driver: trip.driver.name })
+      : t('tripTo', { place: trip.to });
   }
   return (
-    <span className="flex min-w-0 items-center gap-2">
-      <DriverPhoto url={driver.photoUrl} />
-      <span className="truncate">{driver.name}</span>
+    <span className={cn('block truncate', !trip && missing)} title={text()}>
+      {text()}
     </span>
   );
 }
@@ -57,8 +61,6 @@ function Attention({ vehicle, className }: { vehicle: FleetVehicle; className?: 
     <span className={cn(className, toneText[attention.tone])}>{attention.text}</span>
   );
 }
-
-const missing = 'text-muted-foreground';
 
 export function VehicleTable({ rows, openId, onOpen }: RowsProps<FleetVehicle>) {
   const { t } = useTranslation(['vehicles', 'common']);
@@ -93,7 +95,7 @@ export function VehicleTable({ rows, openId, onOpen }: RowsProps<FleetVehicle>) 
               {lastPosition && formatAgo(new Date(lastPosition.at), now)}
             </TableCell>
             <TableCell>
-              <DriverName vehicle={vehicle} />
+              <TripText vehicle={vehicle} />
             </TableCell>
             <TableCell>
               <Attention vehicle={vehicle} />
@@ -120,8 +122,8 @@ export function VehicleCards({ rows, onOpen }: Pick<RowsProps<FleetVehicle>, 'ro
   return (
     <Cards>
       {rows.map((vehicle) => {
-        const { id, plate, type, status, dayDriver, nightDriver } = vehicle;
-        const driver = dayDriver ?? nightDriver;
+        const { id, plate, type, status, trip } = vehicle;
+        const driver = trip?.stage === 'onTheRoad' ? trip.driver : null;
         return (
           <Card key={id}>
             <div>
@@ -138,8 +140,8 @@ export function VehicleCards({ rows, onOpen }: Pick<RowsProps<FleetVehicle>, 'ro
               <span>{noteOf(vehicle)}</span>
             </div>
             <div className="body">
-              <DriverName vehicle={vehicle} />
-              {driver?.phoneNumber && (
+              <TripText vehicle={vehicle} long />
+              {driver && (
                 <CallLink
                   name={driver.name}
                   phoneNumber={driver.phoneNumber}

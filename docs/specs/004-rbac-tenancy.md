@@ -42,12 +42,12 @@ The roles come from the Start Here page of the design. The table is `ACCESS` in 
 | Vehicles, drivers and trackers | Edit | Edit | View | Yes |
 | Depots | Edit | View | View | Yes |
 | Reports | Edit | Edit | No access | Empty page |
-| Daily Assignment | Edit | Edit | Edit | No |
+| Transit | Edit | Edit | Edit | Empty page |
 | Users | Edit, see [Users](#users) | No access | No access | Yes |
 
 - The codes of the roles are `owner`, `admin`, `manager` and `dispatcher`.
 - Nobody sees another company's data.
-- Until Daily Assignment is built, a dispatcher can change nothing. Giving a vehicle its driver, or marking a driver away, needs a manager or an admin.
+- Until Transit is built, a dispatcher can change nothing. Setting the usual driver of a vehicle, or marking a driver away, needs a manager or an admin.
 - A dispatcher sees phone numbers, licenses and scans of papers.
 - A dispatcher sees only the last 4 digits of a tracker number, because whoever has the whole number can send positions. This differs from the design. Their search matches only those digits too. Otherwise they could find the whole number, digit by digit.
 

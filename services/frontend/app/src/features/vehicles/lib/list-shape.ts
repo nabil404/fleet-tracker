@@ -10,12 +10,12 @@ export const LIST = {
     { id: 'status', width: 'w-[12.5%]', bar: 76 },
     { id: 'location', width: 'w-[16%]', bar: 130 },
     { id: 'updated', width: 'w-[9.5%]', bar: 70, extra: true },
-    { id: 'driver', width: 'w-[14%]', bar: 96, photo: 'size-6' },
+    { id: 'trip', width: 'w-[14%]', bar: 96 },
     { id: 'attention', width: 'w-[15.5%]', bar: 116 },
   ],
   card: [
     { height: 'min-h-5.5', start: 90, end: 64 },
     { height: 'min-h-4.5', start: 150, end: 56 },
-    { height: 'min-h-11', start: 104, end: 96, photo: 'size-6' },
+    { height: 'min-h-11', start: 150, end: 96 },
   ],
 } as const satisfies ListShape;

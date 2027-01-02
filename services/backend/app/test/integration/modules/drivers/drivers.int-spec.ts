@@ -1,14 +1,9 @@
-import { setTimeout } from 'node:timers/promises';
 import type { INestApplication } from '@nestjs/common';
 import type { Driver, DriverList } from '@tracker/types/drivers';
 import type { VehicleDetails } from '@tracker/types/vehicles';
 import sharp from 'sharp';
-import type { Response } from 'supertest';
-import { changeFleet } from '@/db/fleet-change';
-import { setDayVehicleOfDriver } from '@/modules/drivers/driver-links';
-import type { ActiveCompany } from '@/modules/company/memberships';
 import { testConfig } from '@test/utils/config';
-import { COMPANY, COMPANY_B, resetDb, testDb } from '@test/utils/database';
+import { COMPANY_B, resetDb, seedTrip, testDb } from '@test/utils/database';
 import { depotBody, Fleet, inDays, jpeg, UNKNOWN_ID } from '@test/utils/fleet';
 import { Browser, signedIn as signIn, type Person } from '@test/utils/people';
 import { startApi } from '@test/utils/start-api';
@@ -54,7 +49,10 @@ describe('records', () => {
       license: { type: 'heavy', number: 'DL-2012', expiresOn: licenseExpiresOn, status: 'valid' },
       photoUrl: null,
       duty: 'free',
-      assignment: null,
+      usualVehicle: null,
+      trip: null,
+      openTrips: 0,
+      nextTripToday: null,
     });
     expect((await list()).data).toEqual([driver]);
   });
@@ -101,16 +99,20 @@ describe('records', () => {
 describe('the list', () => {
   it('filters by tab, and counts every tab whichever is open', async () => {
     const { id: vehicleId } = await fleet.addVehicle();
-    await fleet.addDriver({ name: 'A on duty', dayVehicleId: vehicleId });
+    const { id: driverId } = await fleet.addDriver({ name: 'A on the road' });
+    await seedTrip(db, { vehicleId, driverId, stage: 'onTheRoad' });
     await fleet.addDriver({ name: 'B free', licenseExpiresOn: inDays(5) });
+    const { id: waiting } = await fleet.addDriver({ name: 'E scheduled' });
+    await seedTrip(db, { vehicleId, driverId: waiting });
+    await seedTrip(db, { vehicleId, driverId: waiting, stage: 'ended' });
     const onLeave = await fleet.addDriver({ name: 'C leave' });
     const absent = await fleet.addDriver({ name: 'D absent', licenseExpiresOn: inDays(-5) });
     await owner.patch(`/drivers/${onLeave.id}`, { away: 'onLeave' });
     await owner.patch(`/drivers/${absent.id}`, { away: 'absent' });
-    const counts = { all: 4, onDuty: 1, free: 1, onLeave: 1, absent: 1, licenseExpiring: 2 };
+    const counts = { all: 5, onTheRoad: 1, free: 2, onLeave: 1, absent: 1, licenseExpiring: 2 };
     const tabs = {
-      onDuty: ['A on duty'],
-      free: ['B free'],
+      onTheRoad: ['A on the road'],
+      free: ['B free', 'E scheduled'],
       onLeave: ['C leave'],
       absent: ['D absent'],
       licenseExpiring: ['B free', 'D absent'],
@@ -126,8 +128,15 @@ describe('the list', () => {
   it('searches name, phone and vehicle, and filters by depot', async () => {
     const { body: port } = await owner.post('/depots', depotBody({ name: 'Port' }));
     const { id: vehicleId } = await fleet.addVehicle({ name: 'VAN-2003' });
-    await fleet.addDriver({ name: 'Karim', phoneNumber: '555-0112', dayVehicleId: vehicleId });
-    await fleet.addDriver({ name: 'Rahim', phoneNumber: '555-0999', depotId: port.id });
+    const karim = await fleet.addDriver({ name: 'Karim', phoneNumber: '555-0112' });
+    const rahim = await fleet.addDriver({
+      name: 'Rahim',
+      phoneNumber: '555-0999',
+      depotId: port.id,
+      usualVehicleId: vehicleId,
+    });
+    await seedTrip(db, { vehicleId, driverId: karim.id });
+    await seedTrip(db, { vehicleId, driverId: rahim.id, stage: 'ended' });
     expect(await names('?q=kar')).toEqual(['Karim']);
     expect(await names('?q=0999')).toEqual(['Rahim']);
     expect(await names('?q=van-2003')).toEqual(['Karim']);
@@ -144,125 +153,156 @@ describe('the list', () => {
   });
 });
 
-describe('the vehicle', () => {
-  it('moves the driver to another vehicle, and keeps the history', async () => {
+describe('trips', () => {
+  const minutes = (count: number) => new Date(Date.now() + count * 60_000);
+
+  it('shows the one on the road, then the one that leaves next', async () => {
+    const { id: vehicleId } = await fleet.addVehicle({ name: 'TRK-1' });
+    const { id: otherId } = await fleet.addVehicle({ name: 'TRK-2' });
+    const { id: driverId } = await fleet.addDriver();
+    await seedTrip(db, { vehicleId, driverId, stage: 'ended', departsAt: minutes(-600) });
+    await seedTrip(db, { vehicleId, driverId, departsAt: minutes(9000) });
+    const next = await seedTrip(db, { vehicleId: otherId, driverId, departsAt: minutes(5000) });
+    const departsAt = minutes(5000);
+    expect(await read(driverId)).toMatchObject({
+      duty: 'free',
+      openTrips: 2,
+      trip: { id: next, stage: 'scheduled', vehicle: { id: otherId, name: 'TRK-2' } },
+    });
+    const now = await seedTrip(db, {
+      vehicleId,
+      driverId,
+      stage: 'onTheRoad',
+      departsAt,
+      places: ['Mill Gate', 'Brick Yard', 'Port Depot'],
+    });
+    expect(await read(driverId)).toMatchObject({
+      duty: 'onTheRoad',
+      openTrips: 3,
+      trip: {
+        id: now,
+        stage: 'onTheRoad',
+        from: 'Mill Gate',
+        to: 'Port Depot',
+        departsAt: departsAt.toISOString(),
+        dueAt: new Date(departsAt.getTime() + 2 * 3_600_000).toISOString(),
+        vehicle: { id: vehicleId, name: 'TRK-1' },
+      },
+    });
+  });
+
+  it('keeps the trips of a driver who is away, and says when one leaves today', async () => {
+    // Midnight in Dhaka is 18:00 in UTC, so the database's own day would be the wrong one.
+    const start = Date.parse(`${inDays(0)}T00:00:00+06:00`);
+    const at = (ms: number) => new Date(start + ms);
+    const day = 86_400_000;
+    const { id: vehicleId } = await fleet.addVehicle();
+    const { id: driverId } = await fleet.addDriver();
+    await owner.patch(`/drivers/${driverId}`, { away: 'absent' });
+    await seedTrip(db, { vehicleId, driverId, departsAt: at(day) });
+    await seedTrip(db, { vehicleId, driverId, departsAt: at(-1) });
+    expect(await read(driverId)).toMatchObject({
+      duty: 'absent',
+      openTrips: 2,
+      nextTripToday: null,
+    });
+    await seedTrip(db, { vehicleId, driverId, departsAt: at(day - 1) });
+    expect((await read(driverId)).nextTripToday).toBe(at(day - 1).toISOString());
+    await seedTrip(db, { vehicleId, driverId, departsAt: at(0) });
+    expect((await read(driverId)).nextTripToday).toBe(at(0).toISOString());
+  });
+});
+
+describe('the usual vehicle', () => {
+  it('becomes the only one of the driver, and replaces the usual driver it had', async () => {
     const first = await fleet.addVehicle({ name: 'TRK-1' });
     const second = await fleet.addVehicle({ name: 'TRK-2' });
-    const driver = await fleet.addDriver({ dayVehicleId: first.id });
-    expect(driver).toMatchObject({
-      duty: 'onDuty',
-      assignment: { vehicle: { id: first.id, name: 'TRK-1' }, shift: 'day' },
-    });
-    await owner.patch(`/drivers/${driver.id}`, { dayVehicleId: second.id });
-    expect((await vehicle(first.id)).dayDriver).toBeNull();
-    expect((await vehicle(second.id)).dayDriver).toMatchObject({ id: driver.id });
-    const { body } = await owner.get(`/drivers/${driver.id}/vehicles`);
-    expect(body.pagination.total).toBe(2);
-    expect(body.data).toMatchObject([
-      { vehicle: { name: 'TRK-2' }, shift: 'day', until: null },
-      { vehicle: { name: 'TRK-1' }, shift: 'day', until: body.data[0].from },
-    ]);
+    const driver = await fleet.addDriver({ name: 'Karim', usualVehicleId: first.id });
+    expect(driver).toMatchObject({ duty: 'free', usualVehicle: { id: first.id, name: 'TRK-1' } });
+    const other = await fleet.addDriver({ name: 'Rahim', usualVehicleId: second.id });
+    // From the side of the vehicle, a driver can have several.
+    const third = await fleet.addVehicle({ name: 'TRK-3', usualDriverId: driver.id });
+    expect((await read(driver.id)).usualVehicle).toMatchObject({ name: 'TRK-1' });
+
+    const { body } = await owner.patch(`/drivers/${driver.id}`, { usualVehicleId: second.id });
+    expect(body.usualVehicle).toEqual({ id: second.id, name: 'TRK-2' });
+    expect((await read(other.id)).usualVehicle).toBeNull();
+    for (const { id } of [first, third]) expect((await vehicle(id)).usualDriver).toBeNull();
+    await owner.patch(`/drivers/${driver.id}`, { usualVehicleId: null });
+    expect((await vehicle(second.id)).usualDriver).toBeNull();
   });
 
-  it('refuses a vehicle that has another driver, and one in maintenance', async () => {
-    const taken = await fleet.addVehicle();
-    await fleet.addDriver({ name: 'Karim', dayVehicleId: taken.id });
-    const { id } = await fleet.addDriver({ name: 'Rahim' });
-    expect(await owner.patch(`/drivers/${id}`, { dayVehicleId: taken.id })).toMatchObject(
-      conflict('VEHICLE_HAS_DRIVER', { driverName: 'Karim' }),
-    );
-    const broken = await fleet.addVehicle();
-    const input = { reason: 'Brakes', expectedBackOn: inDays(2) };
-    await owner.post(`/vehicles/${broken.id}/maintenance`, input);
-    expect(await owner.patch(`/drivers/${id}`, { dayVehicleId: broken.id })).toMatchObject(
-      conflict('VEHICLE_IN_MAINTENANCE'),
-    );
-  });
-
-  it('refuses a day vehicle for a driver on a night shift', async () => {
-    const { id } = await fleet.addDriver();
-    await fleet.addVehicle({ name: 'TRK-1', nightDriverId: id });
-    const { id: other } = await fleet.addVehicle();
-    expect(await owner.patch(`/drivers/${id}`, { dayVehicleId: other })).toMatchObject(
-      conflict('DRIVER_HAS_VEHICLE', { vehicleName: 'TRK-1' }),
-    );
+  it('stays when the driver is away', async () => {
+    const { id: vehicleId } = await fleet.addVehicle();
+    const { id } = await fleet.addDriver({ usualVehicleId: vehicleId });
+    const { body } = await owner.patch(`/drivers/${id}`, { away: 'absent' });
+    expect(body).toMatchObject({ duty: 'absent', usualVehicle: { id: vehicleId } });
   });
 
   it('saves nothing of a new driver whose vehicle is refused', async () => {
-    const body = fleet.driverBody({ dayVehicleId: UNKNOWN_ID });
+    const body = fleet.driverBody({ usualVehicleId: UNKNOWN_ID });
     expect((await owner.post('/drivers', body)).status).toBe(404);
     expect(await names()).toEqual([]);
   });
+});
 
-  it('takes a driver who is away off their vehicle, and refuses to give them one', async () => {
-    const { id: vehicleId } = await fleet.addVehicle();
-    const { id } = await fleet.addDriver({ dayVehicleId: vehicleId });
-    const { body } = await owner.patch(`/drivers/${id}`, { away: 'absent' });
-    expect(body).toMatchObject({ duty: 'absent', assignment: null });
-    expect((await vehicle(vehicleId)).dayDriver).toBeNull();
-    const back = { dayVehicleId: vehicleId };
-    expect(await owner.patch(`/drivers/${id}`, back)).toMatchObject(conflict('DRIVER_AWAY'));
-    const available = await owner.patch(`/drivers/${id}`, { away: null, ...back });
-    expect(available.body.duty).toBe('onDuty');
+it('lists each trip a driver drove, the latest first, but not the usual vehicle', async () => {
+  const usual = await fleet.addVehicle({ name: 'TRK-9' });
+  const now = await fleet.addVehicle({ name: 'TRK-1' });
+  const before = await fleet.addVehicle({ name: 'TRK-0' });
+  const { id } = await fleet.addDriver({ usualVehicleId: usual.id });
+  const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+  const [first, second] = [ago(30), ago(9)];
+  for (const departsAt of [first, second]) {
+    await seedTrip(db, { vehicleId: before.id, driverId: id, stage: 'ended', departsAt });
+  }
+  await seedTrip(db, { vehicleId: now.id, driverId: id, stage: 'onTheRoad' });
+  await seedTrip(db, { vehicleId: usual.id, driverId: id, departsAt: ago(-5) });
+  expect((await owner.get(`/drivers/${id}/trips`)).body).toMatchObject({
+    pagination: { total: 4 },
+    data: [
+      { vehicle: { name: 'TRK-9' }, stage: 'scheduled' },
+      { vehicle: { name: 'TRK-1' }, stage: 'onTheRoad' },
+      { vehicle: { name: 'TRK-0' }, startedAt: second.toISOString() },
+      { vehicle: { name: 'TRK-0' }, startedAt: first.toISOString() },
+    ],
   });
-
-  it('waits for a change that is being made, then sees it', async () => {
-    const { id: vehicleId } = await fleet.addVehicle();
-    const first = await fleet.addDriver({ name: 'Karim' });
-    const second = await fleet.addDriver({ name: 'Rahim' });
-    const everywhere: ActiveCompany = {
-      id: COMPANY,
-      name: '',
-      memberId: '',
-      role: 'owner',
-      depotIds: null,
-    };
-    let answer: Promise<Response> | undefined;
-    await changeFleet(db, COMPANY, async (tx) => {
-      await setDayVehicleOfDriver(tx, everywhere, first.id, vehicleId, new Date());
-      answer = owner.patch(`/drivers/${second.id}`, { dayVehicleId: vehicleId });
-      // Long enough for the request to reach the database while this is not saved yet.
-      await setTimeout(300);
-    });
-    expect(await answer).toMatchObject(conflict('VEHICLE_HAS_DRIVER', { driverName: 'Karim' }));
+  expect((await owner.get(`/drivers/${id}/vehicles`)).body).toMatchObject({
+    pagination: { total: 3 },
+    data: [
+      { vehicle: { name: 'TRK-1' }, drivingNow: true },
+      { vehicle: { name: 'TRK-0' }, drivingNow: false, startedAt: second.toISOString() },
+      { vehicle: { name: 'TRK-0' }, drivingNow: false, startedAt: first.toISOString() },
+    ],
   });
 });
 
 describe('removing', () => {
-  it('leaves the lists and the vehicle, and Undo brings both back', async () => {
+  it('leaves the lists, the vehicle and the trips, and Undo brings all back', async () => {
     const { id: vehicleId } = await fleet.addVehicle();
-    const driver = await fleet.addDriver({ dayVehicleId: vehicleId });
-    expect((await owner.delete(`/drivers/${driver.id}`)).status).toBe(204);
+    const { id } = await fleet.addDriver({ usualVehicleId: vehicleId });
+    await seedTrip(db, { vehicleId, driverId: id });
+    const driver = await read(id);
+    expect((await vehicle(vehicleId)).trip?.driver?.id).toBe(id);
+    expect((await owner.delete(`/drivers/${id}`)).status).toBe(204);
     expect(await names()).toEqual([]);
-    expect((await owner.get(`/drivers/${driver.id}`)).status).toBe(404);
-    expect((await vehicle(vehicleId)).dayDriver).toBeNull();
-    expect((await owner.delete(`/drivers/${driver.id}`)).status).toBe(404);
-    const { status, body } = await owner.post(`/drivers/${driver.id}/restore`);
+    expect((await owner.get(`/drivers/${id}`)).status).toBe(404);
+    expect(await vehicle(vehicleId)).toMatchObject({
+      usualDriver: null,
+      openTrips: 1,
+      trip: { driver: null },
+    });
+    expect((await owner.delete(`/drivers/${id}`)).status).toBe(404);
+    const { status, body } = await owner.post(`/drivers/${id}/restore`);
     expect([status, body]).toEqual([200, driver]);
   });
 
-  it('comes back without the vehicle when another driver has it, or had it since', async () => {
+  it('comes back without the vehicle when another driver is the usual one now', async () => {
     const { id: vehicleId } = await fleet.addVehicle();
-    const { id } = await fleet.addDriver({ dayVehicleId: vehicleId });
+    const { id } = await fleet.addDriver({ usualVehicleId: vehicleId });
     await owner.delete(`/drivers/${id}`);
-    const other = await fleet.addDriver({ dayVehicleId: vehicleId });
-    await owner.patch(`/drivers/${other.id}`, { dayVehicleId: null });
-    expect((await owner.post(`/drivers/${id}/restore`)).body.assignment).toBeNull();
-  });
-
-  it('comes back without a vehicle that was removed, or went to maintenance', async () => {
-    const removed = await fleet.addVehicle();
-    const inWorkshop = await fleet.addVehicle();
-    const first = await fleet.addDriver({ dayVehicleId: removed.id });
-    const second = await fleet.addDriver({ dayVehicleId: inWorkshop.id });
-    await owner.delete(`/drivers/${first.id}`);
-    await owner.delete(`/drivers/${second.id}`);
-    await owner.delete(`/vehicles/${removed.id}`);
-    const input = { reason: 'Brakes', expectedBackOn: inDays(2) };
-    await owner.post(`/vehicles/${inWorkshop.id}/maintenance`, input);
-    for (const { id } of [first, second]) {
-      expect((await owner.post(`/drivers/${id}/restore`)).body.assignment).toBeNull();
-    }
+    await fleet.addDriver({ usualVehicleId: vehicleId });
+    expect((await owner.post(`/drivers/${id}/restore`)).body.usualVehicle).toBeNull();
   });
 
   it('frees the phone number, and refuses Undo when it was used again', async () => {
@@ -335,6 +375,7 @@ describe('access', () => {
       await other.delete(`/drivers/${id}`),
       await other.post(`/drivers/${id}/restore`),
       await other.get(`/drivers/${id}/vehicles`),
+      await other.get(`/drivers/${id}/trips`),
       await other.upload(`/drivers/${id}/photo`, await jpeg()),
       await other.get(`/drivers/${id}/photo`),
       await other.delete(`/drivers/${id}/photo`),
@@ -343,7 +384,7 @@ describe('access', () => {
     expect(answers.map(({ status }) => status)).toEqual(answers.map(() => 404));
     const { id: vehicleId } = await fleet.addVehicle();
     const theirs = await Fleet.of(other);
-    const body = theirs.driverBody({ dayVehicleId: vehicleId });
+    const body = theirs.driverBody({ usualVehicleId: vehicleId });
     expect((await other.post('/drivers', body)).status).toBe(404);
   });
 
@@ -351,7 +392,7 @@ describe('access', () => {
     const dispatcher = await signedIn('dispatcher@example.com', { role: 'dispatcher' });
     const { id } = await fleet.addDriver();
     await owner.upload(`/drivers/${id}/photo`, await jpeg());
-    for (const path of ['', `/${id}`, `/${id}/vehicles`, `/${id}/photo`]) {
+    for (const path of ['', `/${id}`, `/${id}/trips`, `/${id}/vehicles`, `/${id}/photo`]) {
       expect((await dispatcher.get(`/drivers${path}`)).status, path).toBe(200);
     }
     expect((await dispatcher.get(`/drivers/${id}`)).body).toEqual(await read(id));
