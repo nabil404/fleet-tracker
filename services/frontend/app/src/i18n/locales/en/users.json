@@ -150,6 +150,7 @@
     "choose": "Choose Admin",
     "password": "Your password",
     "submit": "Transfer",
+    "busy": "Transferring",
     "changes": "What Changes",
     "them": "Can add, remove, suspend and change Fleet Admins",
     "you": "You",

@@ -78,7 +78,7 @@ export function InvitePage() {
             }
           />
           <Details email={email} role={role} />
-          <Button disabled={signOut.isPending} onClick={() => signOut.mutate()}>
+          <Button busy={signOut.isPending} onClick={() => signOut.mutate()}>
             {t('invite.otherAccount')}
           </Button>
         </>
@@ -87,17 +87,19 @@ export function InvitePage() {
           <ProblemMessage problem={problem} />
           <Details email={email} role={role} />
           <Button
-            disabled={accept.isPending || accept.isSuccess}
+            disabled={accept.isSuccess}
+            busy={accept.isPending}
             onClick={() => accept.mutate(undefined)}
           >
-            {t('invite.submit')}
+            {t(accept.isPending ? 'busy.joining' : 'invite.submit')}
           </Button>
         </>
       ) : (
         <NewPersonForm
           invite={invite}
           problem={problem}
-          busy={accept.isPending || accept.isSuccess}
+          busy={accept.isPending}
+          done={accept.isSuccess}
           onSubmit={(person) => accept.mutate(person)}
         />
       )}
@@ -109,11 +111,13 @@ function NewPersonForm({
   invite,
   problem,
   busy,
+  done,
   onSubmit,
 }: {
   invite: InvitationPreview;
   problem: Problem | undefined;
   busy: boolean;
+  done: boolean;
   onSubmit: (person: NewPerson) => void;
 }) {
   const { t } = useTranslation('auth');
@@ -159,8 +163,8 @@ function NewPersonForm({
             />
           )}
         />
-        <Button type="submit" disabled={busy}>
-          {t('invite.submit')}
+        <Button type="submit" disabled={done} busy={busy}>
+          {t(busy ? 'busy.joining' : 'invite.submit')}
         </Button>
       </form>
     </>

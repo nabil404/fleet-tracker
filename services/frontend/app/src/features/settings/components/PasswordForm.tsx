@@ -59,8 +59,8 @@ export function PasswordForm({ onClose }: { onClose: () => void }) {
         {...form.register('repeated')}
       />
       <div className={underRowButtons}>
-        <Button type="submit" disabled={change.isPending}>
-          {t('security.save')}
+        <Button type="submit" busy={change.isPending}>
+          {t(change.isPending ? 'common:form.saving' : 'security.save')}
         </Button>
         <Button variant="secondary" onClick={() => close(onClose)}>
           {t('common:form.cancel')}

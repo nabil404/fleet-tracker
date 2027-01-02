@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { cn } from 'cn';
 import { ListFilterIcon, PlusIcon, SearchIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { barClass } from '@/components/bar';
 import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 import { MAX_SEARCH } from '@/lib/search-text';
@@ -48,7 +49,7 @@ export function ListToolbar({
     <div
       ref={shareHeight}
       className={cn(
-        'sticky top-0 z-10 flex min-h-17 items-center gap-3 border-b bg-card px-4 py-3 wide:min-h-13 wide:rounded-xl wide:border wide:p-2 wide:bar-corners',
+        barClass,
         filters && 'flex-wrap',
       )}
     >

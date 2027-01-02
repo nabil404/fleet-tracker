@@ -29,7 +29,7 @@ export function MaintenanceForm({
   name: string;
   onDone: () => void;
 }) {
-  const { t } = useTranslation('vehicles');
+  const { t } = useTranslation(['vehicles', 'common']);
   const start = useStartMaintenance(id);
   const { formState, handleSubmit, register, setError } = useForm({
     resolver: zodResolver(maintenanceForm),
@@ -60,8 +60,8 @@ export function MaintenanceForm({
         error={formState.errors.expectedBackOn?.message}
         {...register('expectedBackOn')}
       />
-      <Button type="submit" disabled={start.isPending}>
-        {t('maintenance.save')}
+      <Button type="submit" busy={start.isPending}>
+        {t(start.isPending ? 'common:form.saving' : 'maintenance.save')}
       </Button>
     </form>
   );

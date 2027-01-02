@@ -46,10 +46,13 @@ export function CheckEmailPage() {
         </Button>
         <Button
           variant="secondary"
-          disabled={wait > 0 || resend.isPending}
+          disabled={wait > 0}
+          busy={resend.isPending}
           onClick={() => resend.mutate(email, { onSuccess: () => setWait(WAIT_S) })}
         >
-          {wait > 0 ? t('checkEmail.wait', { seconds: wait }) : t('checkEmail.resend')}
+          {wait > 0
+            ? t('checkEmail.wait', { seconds: wait })
+            : t(resend.isPending ? 'busy.sending' : 'checkEmail.resend')}
         </Button>
       </div>
       <p className="body text-muted-foreground">

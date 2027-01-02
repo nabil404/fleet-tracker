@@ -3,8 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import type { TrackerSetup } from '@tracker/types/trackers';
 import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
+import { PartSkeleton } from '@/components/page-skeleton';
 import { EmptyPanel, Panel, PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { problemText } from '@/lib/fleet-problems';
 import { showFailed } from '@/lib/toast';
 import { setupQuery } from '../queries';
@@ -13,12 +15,14 @@ const GUIDE = ['phone', 'install', 'scan', 'track'] as const;
 
 /** Step 2: what to do on the phone. */
 export function SetupGuide({ id }: { id: string }) {
-  const { t } = useTranslation(['trackers', 'common']);
+  const { t } = useTranslation('trackers');
   const { data: setup, error } = useQuery(setupQuery(id));
   return (
     <Panel aria-label={t('steps.app.title')}>
       <PanelHead title={t('guide.title')} note={t('guide.intro')} />
-      {setup ? (
+      {error && !setup ? (
+        <EmptyPanel text={problemText(error)} />
+      ) : (
         <ol className="flex flex-col gap-6 p-4 pt-1 wide:px-5 wide:pb-5">
           {GUIDE.map((step, index) => (
             <li key={step} className="flex items-start gap-3">
@@ -28,13 +32,18 @@ export function SetupGuide({ id }: { id: string }) {
               <div className="min-w-0 flex-1">
                 <div className="row-title">{t(`guide.${step}.title`)}</div>
                 <p className="body text-muted-foreground">{t(`guide.${step}.text`)}</p>
-                {step === 'scan' && <SetupCode setup={setup} />}
+                {step === 'scan' &&
+                  (setup ? (
+                    <SetupCode setup={setup} />
+                  ) : (
+                    <PartSkeleton className="mt-3">
+                      <Skeleton className="size-60 rounded-lg" />
+                    </PartSkeleton>
+                  ))}
               </div>
             </li>
           ))}
         </ol>
-      ) : (
-        <EmptyPanel text={error ? problemText(error) : t('common:loading')} />
       )}
     </Panel>
   );

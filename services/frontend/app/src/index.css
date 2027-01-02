@@ -44,6 +44,8 @@
   --tab-selected: #fbe3d0;
   /* The choice under the pointer in a dropdown. */
   --option: #e3e3e6;
+  /* A bar that holds the place of what is loading. */
+  --skeleton: #d4d4d9;
   --success: #3b8a43;
   --success-ink: #2a7033;
   --warning: #b58a00;
@@ -79,6 +81,7 @@
   --divider: #3f3f3f;
   --tab-selected: #222222;
   --option: #222222;
+  --skeleton: #2e2e2e;
   --success: #5ca962;
   --success-ink: #5ca962;
   --warning: #e9ce71;
@@ -122,6 +125,7 @@
   --color-divider: var(--divider);
   --color-tab-selected: var(--tab-selected);
   --color-option: var(--option);
+  --color-skeleton: var(--skeleton);
   --color-success: var(--success);
   --color-success-ink: var(--success-ink);
   --color-warning: var(--warning);
@@ -144,10 +148,22 @@
   --radius-xl: 12px;
   --animate-pulse-stop: pulse-stop 2.4s ease-in-out 3;
   --animate-caret-blink: caret-blink 1.25s ease-out infinite;
+  --animate-skeleton: skeleton 1.6s ease-in-out infinite;
+  --animate-spin: spin 0.8s linear infinite;
 
   @keyframes pulse-stop {
     50% {
       transform: scale(1.18);
+    }
+  }
+  @keyframes skeleton {
+    50% {
+      opacity: 0.6;
+    }
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
     }
   }
   @keyframes caret-blink {

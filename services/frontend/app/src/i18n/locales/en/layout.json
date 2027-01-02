@@ -33,6 +33,7 @@
     "darkMode": "Dark Mode",
     "logOut": "Log Out"
   },
+  "loading": "Loading",
   "connection": {
     "connecting": "Connecting…",
     "live": "Live",

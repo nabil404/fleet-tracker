@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useAccess } from '@/features/auth';
 import { SearchPicker } from '@/components/form/search-picker';
 import { DetailsBox, DetailsPanel, LockNote } from '@/components/list/details-panel';
+import { DetailsHeadSkeleton, DetailsSkeleton } from '@/components/list/details-skeleton';
 import { HistoryList, type HistoryLine } from '@/components/list/history-list';
 import { Tabs } from '@/components/list/tabs';
 import { EmptyPanel, Facts, Line, Lines, type Fact } from '@/components/panel';
@@ -59,7 +60,7 @@ export function VehicleDetails({
       label={t('details.label')}
       onClose={onClose}
       head={
-        vehicle && (
+        vehicle ? (
           <div className="min-w-0">
             <h2 className="data section-title wrap-anywhere">{vehicle.name}</h2>
             <p className="caption text-muted-foreground">
@@ -69,6 +70,8 @@ export function VehicleDetails({
             </p>
             <VehicleStatusLabel status={vehicle.status} className="body mt-2" />
           </div>
+        ) : (
+          !error && <DetailsHeadSkeleton />
         )
       }
     >
@@ -89,8 +92,10 @@ export function VehicleDetails({
           {tab === 'service' && <Service id={id} />}
           {tab === 'drivers' && <Drivers id={id} />}
         </>
+      ) : error ? (
+        <EmptyPanel text={problemText(error)} />
       ) : (
-        <EmptyPanel text={error ? problemText(error) : t('common:loading')} />
+        <DetailsSkeleton />
       )}
     </DetailsPanel>
   );
@@ -266,7 +271,7 @@ function Actions({ vehicle }: { vehicle: FleetVehicle }) {
       {maintenance ? (
         <Button
           variant="secondary"
-          disabled={back.isPending}
+          busy={back.isPending}
           onClick={() =>
             back.mutate(undefined, {
               onSuccess: () => showDone(t('done.returned', { name })),

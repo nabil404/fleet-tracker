@@ -103,7 +103,7 @@ export function ScanCode({
         )}
       </div>
       <div className={underRowButtons}>
-        <Button type="submit" disabled={turnOn.isPending}>
+        <Button type="submit" busy={turnOn.isPending}>
           {t('twoStep.turnOn')}
         </Button>
         <Button variant="secondary" onClick={onClose}>

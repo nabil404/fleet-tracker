@@ -10,10 +10,12 @@ import { AddButton, ListToolbar } from '@/components/list/list-toolbar';
 import { PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
 import { useAccess } from '@/features/auth';
+import { useFirstLoad } from '@/hooks/page-loading';
 import { useAddressSearch } from '@/hooks/use-address-search';
 import { formatPlace } from '@/lib/format';
 import { DepotMap } from '../components/DepotMap';
 import { DepotCards, DepotTable } from '../components/DepotRows';
+import { DepotListSkeleton } from '../components/Skeletons';
 import type { ListSearch } from '../lib/search';
 import { depotListQuery, depotQuery } from '../queries';
 
@@ -25,6 +27,7 @@ export function DepotsPage() {
   const { q = '', page = 1, depot: picked } = route.useSearch();
   const navigate = route.useNavigate();
   const result = useQuery(depotListQuery({ q, page }));
+  const firstLoad = useFirstLoad(result.isPending);
   const depots = useMemo(() => result.data?.data ?? [], [result.data]);
   // Such as a depot from another page of the list, after Edit.
   const listed = depots.some(({ id }) => id === picked);
@@ -47,6 +50,7 @@ export function DepotsPage() {
   const open = (id: string) => change({ depot: id });
   const total = result.data?.pagination.total;
 
+  if (firstLoad) return <DepotListSkeleton />;
   return (
     <div className="@container flex flex-1 flex-col wide:gap-3">
       <ListToolbar
@@ -58,8 +62,7 @@ export function DepotsPage() {
       <div
         className={cn(
           'grid grid-cols-1 items-start gap-3 p-3 wide:p-0',
-          // Also while the list loads, so that it does not get narrower when the map comes.
-          (hasMap || result.isPending) && 'beside:grid-cols-[minmax(0,1fr)_320px]',
+          hasMap && 'beside:grid-cols-[minmax(0,1fr)_320px]',
         )}
       >
         <ListPanel

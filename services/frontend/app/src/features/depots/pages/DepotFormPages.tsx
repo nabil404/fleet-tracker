@@ -18,6 +18,7 @@ import { showProblem, showRefusal } from '@/lib/fleet-problems';
 import { changesOf } from '@/lib/form';
 import { showDone } from '@/lib/toast';
 import { LocationFields } from '../components/LocationFields';
+import { DepotFormSkeleton } from '../components/Skeletons';
 import { bodyOf, depotForm, formOf } from '../lib/depot-form';
 import { depotQuery, useCreateDepot, useRemoveDepot, useUpdateDepot } from '../queries';
 
@@ -33,7 +34,15 @@ export function EditDepotPage() {
   const { depotId } = route.useParams();
   const { data: depot, error } = useQuery(depotQuery(depotId));
   if (!depot) {
-    return <FormPlaceholder to="/depots" list={t('title')} title={t('edit')} error={error} />;
+    return (
+      <FormPlaceholder
+        to="/depots"
+        list={t('title')}
+        title={t('edit')}
+        error={error}
+        skeleton={<DepotFormSkeleton />}
+      />
+    );
   }
   return <DepotFormPage key={depotId} depot={depot} />;
 }
@@ -44,6 +53,7 @@ function DepotFormPage({ depot }: { depot?: DepotDetails }) {
   const navigate = useNavigate();
   const create = useCreateDepot();
   const update = useUpdateDepot(depot?.id ?? '');
+  const saving = create.isPending || update.isPending;
   // What the person saw when the form opened. The query can bring a newer depot later.
   const [before] = useState(() => formOf(depot));
   const form = useForm({ resolver: zodResolver(depotForm), defaultValues: before });
@@ -84,13 +94,16 @@ function DepotFormPage({ depot }: { depot?: DepotDetails }) {
         list={t('title')}
         title={depot ? t('editTitle', { name: depot.name }) : t('add')}
       >
-        <Button type="submit" form={FORM} disabled={create.isPending || update.isPending}>
-          {depot ? t('common:form.save') : t('add')}
+        <Button type="submit" form={FORM} busy={saving}>
+          {saving
+            ? t(depot ? 'common:form.saving' : 'common:form.adding')
+            : t(depot ? 'common:form.save' : 'add')}
         </Button>
       </FormBar>
       <FormNote errors={errors} />
       <form id={FORM} noValidate onSubmit={save}>
         <FormColumns
+          busy={saving}
           left={
             <Panel aria-label={t('form.details')}>
               <PanelHead title={t('form.details')} />
@@ -131,7 +144,8 @@ function RemoveDepot({ depot }: { depot: DepotDetails }) {
       <Button
         variant="secondary"
         className="text-destructive"
-        disabled={inUse || remove.isPending}
+        disabled={inUse}
+        busy={remove.isPending}
         onClick={() => setAsking(true)}
       >
         {t('remove.button')}

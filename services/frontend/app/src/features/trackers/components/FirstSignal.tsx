@@ -38,7 +38,9 @@ export function FirstSignal({ tracker, onLater }: { tracker: Tracker; onLater: (
           <span
             className={cn(
               'mb-2 grid size-18 place-items-center rounded-full border-2',
-              lastSignal ? 'border-success text-success-ink' : 'border-primary text-(--link)',
+              lastSignal
+                ? 'border-success text-success-ink'
+                : 'relative border-input text-(--link) after:absolute after:-inset-0.5 after:animate-spin after:rounded-full after:border-2 after:border-transparent after:border-t-primary after:[animation-duration:1.2s] motion-reduce:after:animate-none',
             )}
           >
             <SatelliteDishIcon aria-hidden className="size-8" strokeWidth={1.75} />
@@ -55,7 +57,7 @@ export function FirstSignal({ tracker, onLater }: { tracker: Tracker; onLater: (
           <Received signal={lastSignal} />
         ) : (
           <div className="flex justify-center gap-3 px-5 pb-6">
-            <Button variant="secondary" disabled={checking} onClick={() => void check()}>
+            <Button variant="secondary" busy={checking} onClick={() => void check()}>
               {t('signal.checkAgain')}
             </Button>
             <Button variant="secondary" onClick={onLater}>

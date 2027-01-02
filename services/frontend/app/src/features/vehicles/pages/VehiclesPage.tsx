@@ -8,9 +8,11 @@ import { ListPanel } from '@/components/list/list-panel';
 import { AddButton, ListToolbar } from '@/components/list/list-toolbar';
 import { ListWithDetails } from '@/components/list/list-with-details';
 import { Tabs } from '@/components/list/tabs';
+import { useFirstLoad } from '@/hooks/page-loading';
 import { useAddressSearch } from '@/hooks/use-address-search';
 import { VehicleDetails } from '../components/VehicleDetails';
 import { VehicleCards, VehicleTable } from '../components/VehicleRows';
+import { VehicleListSkeleton } from '../components/Skeletons';
 import { SHOW, VEHICLE_TYPES, type ListSearch } from '../lib/search';
 import { vehicleListQuery } from '../queries';
 
@@ -22,6 +24,7 @@ export function VehiclesPage() {
   const { q = '', show = 'all', page = 1, type, depotId: depotIds, vehicle: openId } = route.useSearch();
   const navigate = route.useNavigate();
   const result = useQuery(vehicleListQuery({ q, show, type, depotIds, page }));
+  const firstLoad = useFirstLoad(result.isPending);
   const vehicles = result.data?.data ?? [];
 
   const change = (search: ListSearch) =>
@@ -35,6 +38,7 @@ export function VehiclesPage() {
   );
   const open = (id: string) => change({ vehicle: id });
 
+  if (firstLoad) return <VehicleListSkeleton />;
   return (
     <div className="@container flex flex-1 flex-col wide:gap-3">
       <ListToolbar

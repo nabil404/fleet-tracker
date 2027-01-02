@@ -48,8 +48,8 @@ export function ForgotPasswordPage() {
           invalid={!!formState.errors.email}
           {...register('email')}
         />
-        <Button type="submit" disabled={request.isPending}>
-          {t('forgot.submit')}
+        <Button type="submit" busy={request.isPending}>
+          {t(request.isPending ? 'busy.sending' : 'forgot.submit')}
         </Button>
       </form>
     </AuthLayout>

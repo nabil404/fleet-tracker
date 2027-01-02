@@ -16,6 +16,7 @@ import { showProblem, showRefusal } from '@/lib/fleet-problems';
 import { showDone } from '@/lib/toast';
 import { trackerNumber } from '@/lib/tracker-number';
 import { PhoneNumberField, TrackerNumberField } from '../components/PhoneFields';
+import { TrackerFormSkeleton } from '../components/Skeletons';
 import { useTrackerLock } from '../hooks/use-tracker-lock';
 import { trackerForm } from '../lib/tracker-form';
 import { trackerQuery, useRemoveTracker, useRenewNumber, useUpdateTracker } from '../queries';
@@ -37,6 +38,7 @@ export function EditTrackerPage() {
         title={t('edit')}
         error={error}
         locked={depot && t('onlyIn', { depot })}
+        skeleton={<TrackerFormSkeleton />}
       />
     );
   }
@@ -113,8 +115,8 @@ function EditForm({ tracker }: { tracker: Tracker }) {
   return (
     <div className="flex flex-col wide:gap-3">
       <FormBar to="/trackers" list={t('title')} title={t('editTitle', { number })}>
-        <Button type="submit" form={FORM} disabled={busy}>
-          {t('common:form.save')}
+        <Button type="submit" form={FORM} disabled={busy} busy={update.isPending}>
+          {t(update.isPending ? 'common:form.saving' : 'common:form.save')}
         </Button>
       </FormBar>
       <div className="flex flex-col items-start gap-3 p-3 *:w-full wide:p-0">
@@ -134,7 +136,12 @@ function EditForm({ tracker }: { tracker: Tracker }) {
           <PanelHead title={t('security.title')} />
           <div className="flex flex-wrap items-center gap-4 p-5">
             <p className="body flex-[1_1_260px] text-muted-foreground">{t('security.text')}</p>
-            <Button variant="secondary" disabled={busy} onClick={() => setAsking('renew')}>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              busy={renew.isPending}
+              onClick={() => setAsking('renew')}
+            >
               {t('security.renew')}
             </Button>
           </div>
@@ -144,6 +151,7 @@ function EditForm({ tracker }: { tracker: Tracker }) {
             variant="secondary"
             className="text-destructive"
             disabled={busy}
+            busy={remove.isPending}
             onClick={() => setAsking('remove')}
           >
             {t('security.remove')}

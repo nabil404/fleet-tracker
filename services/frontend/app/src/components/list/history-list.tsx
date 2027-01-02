@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { LinesSkeleton, PartSkeleton } from '@/components/page-skeleton';
 import { EmptyPanel, Line, Lines } from '@/components/panel';
 import { Button } from '@/components/ui/button';
 import { problemText } from '@/lib/fleet-problems';
@@ -27,7 +28,14 @@ export function HistoryList<T>({
 }) {
   const { t } = useTranslation();
   const { data, error, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery(query);
-  if (!data) return <EmptyPanel text={error ? problemText(error) : t('loading')} />;
+  if (error && !data) return <EmptyPanel text={problemText(error)} />;
+  if (!data) {
+    return (
+      <PartSkeleton>
+        <LinesSkeleton />
+      </PartSkeleton>
+    );
+  }
   const lines = data.pages.flatMap((page) => page.data).map(line);
   if (lines.length === 0) return <EmptyPanel text={empty} />;
   return (
@@ -48,7 +56,7 @@ export function HistoryList<T>({
           <Button
             variant="secondary"
             className="flex-1"
-            disabled={isFetchingNextPage}
+            busy={isFetchingNextPage}
             onClick={() => void fetchNextPage()}
           >
             {t('list.more')}

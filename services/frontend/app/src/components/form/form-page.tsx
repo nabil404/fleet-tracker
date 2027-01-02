@@ -1,11 +1,21 @@
 import type { ReactNode } from 'react';
+import { cn } from 'cn';
 import { useTranslation } from 'react-i18next';
 
 /** The two columns of panels in a long form. They become one when there is little room. */
-export function FormColumns({ left, right }: { left: ReactNode; right: ReactNode }) {
+export function FormColumns({
+  left,
+  right,
+  busy = false,
+}: {
+  left: ReactNode;
+  right: ReactNode;
+  /** Dims the fields while the form saves. */
+  busy?: boolean;
+}) {
   const column = 'flex min-w-0 flex-col gap-3';
   return (
-    <div className="@container">
+    <div className={cn('@container', busy && 'pointer-events-none opacity-60')}>
       <div className="grid items-start gap-3 p-3 wide:p-0 @min-[901px]:grid-cols-2">
         <div className={column}>{left}</div>
         <div className={column}>{right}</div>

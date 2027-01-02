@@ -6,10 +6,12 @@ import { AddButton, ListToolbar } from '@/components/list/list-toolbar';
 import { ListWithDetails } from '@/components/list/list-with-details';
 import { Tabs } from '@/components/list/tabs';
 import { useAccess } from '@/features/auth';
+import { useFirstLoad } from '@/hooks/page-loading';
 import { useSearchText } from '@/hooks/search-text';
 import { useDebounced } from '@/hooks/use-debounced';
 import { TrackerDetails } from '../components/TrackerDetails';
 import { TrackerCards, TrackerTable } from '../components/TrackerRows';
+import { TrackerListSkeleton } from '../components/Skeletons';
 import { SHOW, type ListSearch } from '../lib/search';
 import { trackersQuery } from '../queries';
 
@@ -23,6 +25,7 @@ export function TrackersPage() {
   const { text, setText } = useSearchText();
   const q = useDebounced(text.trim());
   const result = useQuery(trackersQuery({ q, show, page }));
+  const firstLoad = useFirstLoad(result.isPending);
   const trackers = result.data?.data ?? [];
 
   const change = (search: ListSearch) =>
@@ -33,6 +36,7 @@ export function TrackersPage() {
     });
   const open = (id: string) => change({ tracker: id });
 
+  if (firstLoad) return <TrackerListSkeleton />;
   return (
     <div className="@container flex flex-1 flex-col wide:gap-3">
       <ListToolbar

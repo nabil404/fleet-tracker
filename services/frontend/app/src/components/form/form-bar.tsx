@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeftIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { barClass } from '@/components/bar';
 import { Breadcrumb } from '@/components/breadcrumb';
 import { Button } from '@/components/ui/button';
 
@@ -22,7 +23,7 @@ export function FormBar({
   return (
     <>
       <Breadcrumb to={to} name={list} here={title} />
-      <div className="sticky top-0 z-10 flex min-h-17 items-center gap-3 border-b bg-card px-4 py-3 wide:min-h-13 wide:rounded-xl wide:border wide:p-2 wide:bar-corners">
+      <div className={barClass}>
         <Button variant="ghost" size="icon" asChild>
           <Link to={to} search={true} aria-label={t('form.backTo', { list })}>
             <ArrowLeftIcon aria-hidden className="size-5.5" strokeWidth={1.75} />

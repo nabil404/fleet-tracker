@@ -1,5 +1,7 @@
 import { lazyRouteComponent } from '@tanstack/react-router';
 
+export { SettingsSkeleton } from './components/SettingsSkeleton';
+
 /** These load on their own, because most visits never need them. */
 const pages = () => import('./pages');
 

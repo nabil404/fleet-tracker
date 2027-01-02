@@ -7,10 +7,12 @@ import { AddButton, ListToolbar } from '@/components/list/list-toolbar';
 import { ListWithDetails } from '@/components/list/list-with-details';
 import { Tabs } from '@/components/list/tabs';
 import { useAccess } from '@/features/auth';
+import { useFirstLoad } from '@/hooks/page-loading';
 import { useSearchText } from '@/hooks/search-text';
 import { useDebounced } from '@/hooks/use-debounced';
 import { DriverDetails } from '../components/DriverDetails';
 import { DriverCards, DriverTable } from '../components/DriverRows';
+import { DriverListSkeleton } from '../components/Skeletons';
 import { SHOW, type ListSearch } from '../lib/search';
 import { driverListQuery } from '../queries';
 
@@ -24,6 +26,7 @@ export function DriversPage() {
   const { text, setText } = useSearchText();
   const q = useDebounced(text.trim());
   const result = useQuery(driverListQuery({ q, show, depotIds, page }));
+  const firstLoad = useFirstLoad(result.isPending);
   const drivers = result.data?.data ?? [];
 
   const change = (search: ListSearch) =>
@@ -34,6 +37,7 @@ export function DriversPage() {
     });
   const open = (id: string) => change({ driver: id });
 
+  if (firstLoad) return <DriverListSkeleton />;
   return (
     <div className="@container flex flex-1 flex-col wide:gap-3">
       <ListToolbar

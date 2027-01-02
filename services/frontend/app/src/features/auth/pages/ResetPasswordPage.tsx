@@ -79,8 +79,8 @@ export function ResetPasswordPage() {
             {...register('repeated')}
           />
         </FieldGroup>
-        <Button type="submit" disabled={save.isPending}>
-          {t('reset.submit')}
+        <Button type="submit" busy={save.isPending}>
+          {t(save.isPending ? 'busy.saving' : 'reset.submit')}
         </Button>
       </form>
     </AuthLayout>
@@ -99,8 +99,8 @@ function LinkExpired() {
     >
       <ProblemMessage problem={requestProblem(send.error)} />
       <div className="flex flex-col gap-3">
-        <Button disabled={send.isPending} onClick={() => send.mutate()}>
-          {t('linkExpired.submit')}
+        <Button busy={send.isPending} onClick={() => send.mutate()}>
+          {t(send.isPending ? 'busy.sending' : 'linkExpired.submit')}
         </Button>
         <Button asChild variant="secondary">
           <Link to="/forgot-password">{t('linkExpired.otherEmail')}</Link>

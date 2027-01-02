@@ -74,10 +74,12 @@ export function LocationFields({ form }: { form: UseFormReturn<DepotForm> }) {
           <Button
             variant="secondary"
             className="w-full text-(--link)"
-            disabled={finding === 'finding'}
+            busy={finding === 'finding'}
             onClick={locate}
           >
-            <LocateFixedIcon aria-hidden className="size-5" strokeWidth={1.75} />
+            {finding !== 'finding' && (
+              <LocateFixedIcon aria-hidden className="size-5" strokeWidth={1.75} />
+            )}
             {t(finding === 'finding' ? 'form.locating' : 'form.locate')}
           </Button>
           <div role="status" className="caption">

@@ -18,6 +18,7 @@
   "undo": "Undo",
   "closeMessage": "Close message",
   "loading": "Loading…",
+  "loadingPage": "Loading {{name}}",
   "tryAgain": "Try Again",
   "notAdded": "Not added",
   "list": {
@@ -60,6 +61,9 @@
     "backTo": "Back to {{list}}",
     "cancel": "Cancel",
     "save": "Save",
+    "saving": "Saving",
+    "adding": "Adding",
+    "sending": "Sending",
     "fix_one": "{{count}} detail needs fixing",
     "fix_other": "{{count}} details need fixing",
     "optional": "Optional"

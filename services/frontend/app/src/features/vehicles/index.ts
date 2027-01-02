@@ -1,5 +1,6 @@
 import { lazyRouteComponent } from '@tanstack/react-router';
 
+export { VehicleFormSkeleton, VehicleListSkeleton } from './components/Skeletons';
 export { validateListSearch } from './lib/search';
 
 const pages = () => import('./pages');

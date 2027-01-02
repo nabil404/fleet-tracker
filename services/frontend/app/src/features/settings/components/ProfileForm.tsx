@@ -135,8 +135,8 @@ export function ProfileForm({ onClose }: { onClose: () => void }) {
         <Button variant="secondary" onClick={() => close(onClose)}>
           {t('common:form.cancel')}
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
-          {t('profile.save')}
+        <Button type="submit" busy={isSubmitting}>
+          {t(isSubmitting ? 'common:form.saving' : 'profile.save')}
         </Button>
       </div>
       {check}

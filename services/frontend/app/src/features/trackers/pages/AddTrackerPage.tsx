@@ -20,7 +20,7 @@ const DEVICES = ['traccar', 'fmb920', 'wired', 'plug'] as const;
 
 /** Step 1. The tracker exists from Next on, so leaving a later step loses nothing. */
 export function AddTrackerPage() {
-  const { t } = useTranslation('trackers');
+  const { t } = useTranslation(['trackers', 'common']);
   const { vehicle } = route.useSearch();
   const navigate = useNavigate();
   const create = useCreateTracker();
@@ -49,8 +49,8 @@ export function AddTrackerPage() {
     <SetupFrame
       step="phone"
       actions={
-        <Button type="submit" form={FORM} disabled={create.isPending}>
-          {t('form.next')}
+        <Button type="submit" form={FORM} busy={create.isPending}>
+          {t(create.isPending ? 'common:form.saving' : 'form.next')}
         </Button>
       }
     >

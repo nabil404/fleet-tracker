@@ -3,8 +3,10 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
 
+import { Spinner } from "@/components/ui/spinner"
+
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 body rounded-md font-medium whitespace-nowrap transition-colors outline-offset-2 outline-ring focus-visible:outline-2 disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 body rounded-md font-medium whitespace-nowrap transition-colors outline-offset-2 outline-ring focus-visible:outline-2 disabled:pointer-events-none disabled:opacity-40 disabled:aria-busy:pointer-events-auto disabled:aria-busy:cursor-progress disabled:aria-busy:opacity-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -41,10 +43,15 @@ function Button({
   variant = "default",
   size = "default",
   asChild = false,
+  busy = false,
+  disabled,
+  children,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean
+    /** It is doing what it says. Nobody can press it, and a ring turns beside its words. */
+    busy?: boolean
   }) {
   const Comp = asChild ? Slot.Root : "button"
 
@@ -56,8 +63,19 @@ function Button({
       data-variant={variant}
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
+      disabled={disabled || busy || undefined}
+      aria-busy={busy || undefined}
       {...props}
-    />
+    >
+      {asChild ? (
+        children
+      ) : (
+        <>
+          {busy && <Spinner />}
+          {children}
+        </>
+      )}
+    </Comp>
   )
 }
 

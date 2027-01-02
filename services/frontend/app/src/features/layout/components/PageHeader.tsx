@@ -7,7 +7,9 @@ import { Initials } from '@/components/initials';
 import { Logo } from '@/components/logo';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
+import { Spinner } from '@/components/ui/spinner';
 import { useLiveFleet, type RealtimeStatus } from '@/features/fleet';
+import { usePageLoading } from '@/hooks/page-loading';
 import { roleKeys } from '@/i18n/status-keys';
 import { formatDay, formatTime } from '@/lib/format';
 import { Hint } from './Hint';
@@ -32,6 +34,7 @@ export function PageHeader({
   onToggleMenu: () => void;
 }) {
   const { t } = useTranslation(['layout', 'common']);
+  const loading = usePageLoading();
   const toggleLabel = t(menuOpen ? 'menu.collapse' : 'menu.expand');
   const ToggleIcon = menuOpen ? PanelLeftCloseIcon : PanelLeftOpenIcon;
   return (
@@ -51,10 +54,14 @@ export function PageHeader({
           </Button>
         </Hint>
         <h1 className="section-title">{title}</h1>
-        {live && (
+        {(live || loading) && (
           <>
             <Rule className="@max-[660px]:hidden" />
-            <LiveStatus className="bg-card" hideLiveWhenNarrow />
+            {loading ? (
+              <LoadingPill className="bg-card @max-[660px]:hidden" />
+            ) : (
+              <LiveStatus className="bg-card" hideLiveWhenNarrow />
+            )}
           </>
         )}
         <div className="ml-auto flex gap-3">
@@ -78,6 +85,7 @@ export function PageHeader({
 
 /** Inside <main>, so it scrolls away and leaves a small screen to the page. */
 export function PhoneHeader({ title, live = false, me }: HeaderProps) {
+  const loading = usePageLoading();
   return (
     <header className="flex shrink-0 flex-col gap-3 bg-card px-4 pt-2 wide:hidden">
       <div className="flex items-center gap-3">
@@ -93,7 +101,11 @@ export function PhoneHeader({ title, live = false, me }: HeaderProps) {
           <h1 className="section-title">{title}</h1>
           <ClockLine />
         </div>
-        {live && <LiveStatus className="bg-secondary" />}
+        {loading ? (
+          <LoadingPill className="bg-secondary" />
+        ) : (
+          live && <LiveStatus className="bg-secondary" />
+        )}
       </div>
     </header>
   );
@@ -108,8 +120,24 @@ function Rule({ className }: { className?: string }) {
   );
 }
 
-const statusIcons: Record<RealtimeStatus, string> = {
-  connecting: 'text-muted-foreground',
+const pillClass =
+  'ui-label flex h-8 shrink-0 items-center gap-2 rounded-full px-3 whitespace-nowrap';
+
+/** The size of the icon that it stands in for. */
+const Ring = () => <Spinner className="m-0.5 size-4.5 text-(--link)" />;
+
+/** Only to look at, because the skeleton of the page tells a screen reader. */
+function LoadingPill({ className }: { className: string }) {
+  const { t } = useTranslation('layout');
+  return (
+    <div aria-hidden className={cn(pillClass, className)}>
+      <Ring />
+      {t('loading')}
+    </div>
+  );
+}
+
+const statusIcons: Record<Exclude<RealtimeStatus, 'connecting'>, string> = {
   live: 'text-(--link)',
   reconnecting: 'text-danger',
   refused: 'text-danger',
@@ -129,12 +157,20 @@ function LiveStatus({
     <div
       role="status"
       className={cn(
-        'ui-label flex h-8 shrink-0 items-center gap-2 rounded-full px-3 whitespace-nowrap',
+        pillClass,
         hideLiveWhenNarrow && status === 'live' && '@max-[660px]:hidden',
         className,
       )}
     >
-      <RadioIcon aria-hidden className={cn('size-5.5 shrink-0', statusIcons[status])} strokeWidth={1.75} />
+      {status === 'connecting' ? (
+        <Ring />
+      ) : (
+        <RadioIcon
+          aria-hidden
+          className={cn('size-5.5 shrink-0', statusIcons[status])}
+          strokeWidth={1.75}
+        />
+      )}
       <span>
         {t(`connection.${status}`)}
         {status === 'live' && (

@@ -23,7 +23,7 @@ export function RemoveUser({ user, onRemoved }: { user: User; onRemoved: () => v
       <Button
         variant="secondary"
         className="text-destructive"
-        disabled={remove.isPending}
+        busy={remove.isPending}
         onClick={() => setAsking(true)}
       >
         {t(`${kind}.button`)}

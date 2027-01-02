@@ -14,6 +14,7 @@ import { useAccess } from '@/features/auth';
 import { useDiscardCheck } from '@/hooks/use-discard-check';
 import { problemText, showProblem, showRefusal } from '@/lib/fleet-problems';
 import { showDone, showFailed } from '@/lib/toast';
+import { VehicleFormSkeleton } from '../components/Skeletons';
 import {
   DetailsFields,
   DriverFields,
@@ -59,6 +60,7 @@ export function EditVehiclePage() {
         title={t('edit')}
         error={error}
         locked={depot && t('onlyIn', { depot })}
+        skeleton={<VehicleFormSkeleton />}
       />
     );
   }
@@ -136,13 +138,16 @@ function VehicleFormPage({ vehicle }: { vehicle?: VehicleDetails }) {
         list={t('title')}
         title={vehicle ? t('editTitle', { name: vehicle.name }) : t('add')}
       >
-        <Button type="submit" form={FORM} disabled={isSubmitting}>
-          {vehicle ? t('common:form.save') : t('add')}
+        <Button type="submit" form={FORM} busy={isSubmitting}>
+          {isSubmitting
+            ? t(vehicle ? 'common:form.saving' : 'common:form.adding')
+            : t(vehicle ? 'common:form.save' : 'add')}
         </Button>
       </FormBar>
       <FormNote errors={errors} />
       <form id={FORM} noValidate onSubmit={save}>
         <FormColumns
+          busy={isSubmitting}
           left={
             <>
               <DetailsFields {...fields} />
@@ -199,7 +204,7 @@ function RemoveVehicle({ vehicle }: { vehicle: VehicleDetails }) {
       <Button
         variant="secondary"
         className="text-destructive"
-        disabled={remove.isPending}
+        busy={remove.isPending}
         onClick={() => setAsking(true)}
       >
         {t('remove.button')}

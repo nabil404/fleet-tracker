@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { PartSkeleton } from '@/components/page-skeleton';
 import { EmptyPanel, PanelHead } from '@/components/panel';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { problemText } from '@/lib/fleet-problems';
 import { formatDate } from '@/lib/format';
 import { PasswordForm } from '../components/PasswordForm';
@@ -36,8 +38,23 @@ export function SecurityPage() {
           {changing && <PasswordForm onClose={() => setChanging(false)} />}
           <TwoStep on={security.twoStepOn} />
         </>
+      ) : error ? (
+        <EmptyPanel text={problemText(error)} />
       ) : (
-        <EmptyPanel text={error ? problemText(error) : t('common:loading')} />
+        <PartSkeleton>
+          {[70, 110].map((width) => (
+            <div
+              key={width}
+              className="flex min-h-16.25 items-center justify-between gap-3 border-t border-divider px-4 py-3 wide:px-5"
+            >
+              <div className="flex min-w-0 flex-col gap-2">
+                <Skeleton style={{ width }} />
+                <Skeleton className="w-40" />
+              </div>
+              <Skeleton className="h-8 w-20" />
+            </div>
+          ))}
+        </PartSkeleton>
       )}
     </>
   );

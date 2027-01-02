@@ -68,13 +68,14 @@ export function TransferPage() {
   return (
     <div className="flex flex-col wide:gap-3">
       <FormBar to="/users" list={t('title')} title={t('transfer.title')}>
-        <Button type="submit" form={FORM} disabled={makeOwner.isPending}>
-          {t('transfer.submit')}
+        <Button type="submit" form={FORM} busy={makeOwner.isPending}>
+          {t(makeOwner.isPending ? 'transfer.busy' : 'transfer.submit')}
         </Button>
       </FormBar>
       <FormNote errors={errors} />
       <form id={FORM} noValidate onSubmit={form.handleSubmit(() => setAsking(true))}>
         <FormColumns
+          busy={makeOwner.isPending}
           left={
             <Panel aria-label={t('transfer.newOwner')}>
               <PanelHead title={t('transfer.newOwner')} note={t('transfer.intro')} />

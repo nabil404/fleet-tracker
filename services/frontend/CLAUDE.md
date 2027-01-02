@@ -10,9 +10,10 @@ Keep to this structure when you add or move code.
 app/src/
 ├── components/
 │   ├── ui/              # shadcn/ui components, restyled to the design. No data fetching, no app state
-│   ├── list/            # parts of a list page: toolbar, tabs, table rows, cards, pager, details, history
-│   ├── form/            # parts of a form page: bar, fields, SearchPicker, file button, password rules, popup that asks
-│   └── breadcrumb.tsx, logo.tsx, panel.tsx, status-label.tsx, driver-photo.tsx, initials.tsx
+│   ├── list/            # parts of a list page: toolbar, tabs, table, rows, cards, pager, details, history, skeletons
+│   ├── form/            # parts of a form page: bar, fields, SearchPicker, file button, password rules, popup that asks, skeletons
+│   ├── page-skeleton.tsx # around every skeleton of a page, and the parts they share
+│   └── bar.ts, breadcrumb.tsx, logo.tsx, panel.tsx, status-label.tsx, driver-photo.tsx, initials.tsx
 ├── features/            # one folder for each domain
 │   ├── auth/            # sign-in, password and invitation screens
 │   ├── depots/          # Depots tab: the list with a map, Add and Edit
@@ -103,7 +104,10 @@ pnpm --filter frontend exec vitest run src/features/fleet/lib/__test__/vehicle-s
 - An edit sends only the fields that changed (`changesOf`), so it does not undo what someone else changed in the meantime.
 - A form that opens inside a page, and closes without leaving it, uses `useDiscard` in place of `useDiscardCheck`. Its `close` asks first.
 - A form uploads its files after it saves the record. When an upload fails, the record stays saved and Edit is open, so say which file failed.
-- `Button` is `type="button"` unless you say `type="submit"`.
+- `Button` is `type="button"` unless you say `type="submit"`. While it does its work, give it `busy`, not `disabled`: a ring turns beside its words. A button that saves a form also changes its words, such as Save to Saving, and `FormColumns` dims the fields with its own `busy`.
+- A page shows a skeleton while it loads, never the word "Loading". Its route has it as `pendingComponent`, for the time the code takes, and the page shows the same one until its first data is there. In a list that is `useFirstLoad`, which keeps the toolbar during a later search. In a form it is the `skeleton` of `FormPlaceholder`.
+- A feature's skeletons are in its `components/Skeletons.tsx`. Export them from `index.ts` as they are, not lazily, because they stand in for the code that loads. Nothing may move when the data arrives, so after a change to a form or a card, change its skeleton too. `PageSkeleton` goes around each one. It tells a screen reader, and puts Loading in the page header.
+- The columns of a list are in the feature's `lib/list-shape.ts`. The table and its skeleton both read them there. A cell of an `extra` column needs `@max-[921px]:hidden` itself.
 - `useAccess` says what the person may change. `mayEdit(area)` goes by the role. `ownDepots` is the list they may change, or null for every depot. `lockedTo(depotId)` names those depots when something is in another one, for the sentence that stands in place of the buttons. Use `useTrackerLock` for a tracker, and `DepotField` for the depot in a form.
 - On the Users page, `rightsOver(me, user)` says what the admin may do with a person. After a change to the signed-in person's own name, photo or role, call `useRefreshMe`, or the header and the menu keep the old one.
 - A dispatcher gets no whole tracker number, so show it with `trackerNumber` from `lib/tracker-number.ts`.

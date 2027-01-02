@@ -3,20 +3,15 @@ import { cn } from 'cn';
 import { useTranslation } from 'react-i18next';
 import { DriverPhoto } from '@/components/driver-photo';
 import { CallLink } from '@/components/list/call-link';
+import { ListTable } from '@/components/list/list-table';
 import { Card, Cards, OpenButton, PickRow, type RowsProps } from '@/components/list/rows';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { TableCell } from '@/components/ui/table';
 import { useNow } from '@/hooks/use-now';
 import { dateOf } from '@/lib/expiry';
 import { formatAgo, formatDate, formatPlace } from '@/lib/format';
 import { toneText } from '@/lib/tone';
 import { attentionOf } from '../lib/attention';
+import { LIST } from '../lib/list-shape';
 import { VehicleStatusLabel } from './VehicleStatusLabel';
 
 function ShowVehicle({
@@ -69,60 +64,44 @@ export function VehicleTable({ rows, openId, onOpen }: RowsProps<FleetVehicle>) 
   const { t } = useTranslation(['vehicles', 'common']);
   const now = useNow();
   return (
-    <div className="@container hidden overflow-hidden wide:block">
-      <Table className="min-w-240 @max-[921px]:min-w-216">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[11%]">{t('columns.vehicle')}</TableHead>
-            <TableHead className="w-[11%]">{t('columns.plate')}</TableHead>
-            <TableHead className="w-[10.5%]">{t('columns.type')}</TableHead>
-            <TableHead className="w-[12.5%]">{t('columns.status')}</TableHead>
-            <TableHead className="w-[16%]">{t('columns.location')}</TableHead>
-            <TableHead className="w-[9.5%] @max-[921px]:hidden">{t('columns.updated')}</TableHead>
-            <TableHead className="w-[14%]">{t('columns.driver')}</TableHead>
-            <TableHead className="w-[15.5%]">{t('columns.attention')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((vehicle) => {
-            const { id, plate, type, status, lastPosition } = vehicle;
-            return (
-              <PickRow key={id} open={id === openId}>
-                <TableCell role="rowheader">
-                  <ShowVehicle vehicle={vehicle} onOpen={onOpen} />
-                </TableCell>
-                <TableCell className={cn(plate ? 'data' : missing)}>
-                  {plate ?? t('common:notAdded')}
-                </TableCell>
-                <TableCell className={cn(!type && missing)}>
-                  {type ? t(`types.${type}`) : t('common:notAdded')}
-                </TableCell>
-                <TableCell>
-                  <VehicleStatusLabel status={status} />
-                </TableCell>
-                <TableCell className={cn(lastPosition ? 'data' : missing)}>
-                  {lastPosition ? formatPlace(lastPosition) : t('noLocation')}
-                </TableCell>
-                <TableCell
-                  className={cn(
-                    '@max-[921px]:hidden',
-                    status === 'offline' ? toneText.danger : missing,
-                  )}
-                >
-                  {lastPosition && formatAgo(new Date(lastPosition.at), now)}
-                </TableCell>
-                <TableCell>
-                  <DriverName vehicle={vehicle} />
-                </TableCell>
-                <TableCell>
-                  <Attention vehicle={vehicle} />
-                </TableCell>
-              </PickRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </div>
+    <ListTable shape={LIST} heading={(id) => t(`columns.${id}`)}>
+      {rows.map((vehicle) => {
+        const { id, plate, type, status, lastPosition } = vehicle;
+        return (
+          <PickRow key={id} open={id === openId}>
+            <TableCell role="rowheader">
+              <ShowVehicle vehicle={vehicle} onOpen={onOpen} />
+            </TableCell>
+            <TableCell className={cn(plate ? 'data' : missing)}>
+              {plate ?? t('common:notAdded')}
+            </TableCell>
+            <TableCell className={cn(!type && missing)}>
+              {type ? t(`types.${type}`) : t('common:notAdded')}
+            </TableCell>
+            <TableCell>
+              <VehicleStatusLabel status={status} />
+            </TableCell>
+            <TableCell className={cn(lastPosition ? 'data' : missing)}>
+              {lastPosition ? formatPlace(lastPosition) : t('noLocation')}
+            </TableCell>
+            <TableCell
+              className={cn(
+                '@max-[921px]:hidden',
+                status === 'offline' ? toneText.danger : missing,
+              )}
+            >
+              {lastPosition && formatAgo(new Date(lastPosition.at), now)}
+            </TableCell>
+            <TableCell>
+              <DriverName vehicle={vehicle} />
+            </TableCell>
+            <TableCell>
+              <Attention vehicle={vehicle} />
+            </TableCell>
+          </PickRow>
+        );
+      })}
+    </ListTable>
   );
 }
 

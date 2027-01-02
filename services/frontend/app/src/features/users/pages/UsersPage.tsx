@@ -8,11 +8,13 @@ import { ListPanel } from '@/components/list/list-panel';
 import { AddButton, ListToolbar } from '@/components/list/list-toolbar';
 import { ListWithDetails } from '@/components/list/list-with-details';
 import { Tabs } from '@/components/list/tabs';
+import { useFirstLoad } from '@/hooks/page-loading';
 import { useSearchText } from '@/hooks/search-text';
 import { useDebounced } from '@/hooks/use-debounced';
 import { roleKeys } from '@/i18n/status-keys';
 import { UserDetails } from '../components/UserDetails';
 import { UserCards, UserTable } from '../components/UserRows';
+import { UserListSkeleton } from '../components/Skeletons';
 import { ROLES, SHOW, type ListSearch } from '../lib/search';
 import { userListQuery } from '../queries';
 
@@ -25,6 +27,7 @@ export function UsersPage() {
   const { text, setText } = useSearchText();
   const q = useDebounced(text.trim());
   const result = useQuery(userListQuery({ q, show, role, depotIds, page }));
+  const firstLoad = useFirstLoad(result.isPending);
   const users = result.data?.data ?? [];
 
   const change = (search: ListSearch) =>
@@ -35,6 +38,7 @@ export function UsersPage() {
     });
   const open = (id: string) => change({ user: id });
 
+  if (firstLoad) return <UserListSkeleton />;
   return (
     <div className="@container flex flex-1 flex-col wide:gap-3">
       <ListToolbar

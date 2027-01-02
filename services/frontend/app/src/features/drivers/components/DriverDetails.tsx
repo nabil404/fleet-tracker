@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { DriverPhoto } from '@/components/driver-photo';
 import { SelectField } from '@/components/form/select-field';
 import { DetailsBox, DetailsPanel, LockNote } from '@/components/list/details-panel';
+import { DetailsHeadSkeleton, DetailsSkeleton } from '@/components/list/details-skeleton';
 import { HistoryList, type HistoryLine } from '@/components/list/history-list';
 import { Tabs } from '@/components/list/tabs';
 import { EmptyPanel, Facts } from '@/components/panel';
@@ -37,7 +38,7 @@ export function DriverDetails({
       label={t('details.label')}
       onClose={onClose}
       head={
-        driver && (
+        driver ? (
           <div className="flex min-w-0 items-start gap-3">
             <DriverPhoto url={driver.photoUrl} className="size-12" />
             <div className="min-w-0">
@@ -46,6 +47,8 @@ export function DriverDetails({
               <DutyLabel duty={driver.duty} className="body mt-2" />
             </div>
           </div>
+        ) : (
+          !error && <DetailsHeadSkeleton />
         )
       }
     >
@@ -63,8 +66,10 @@ export function DriverDetails({
           />
           {tab === 'overview' ? <Overview driver={driver} /> : <Vehicles id={id} />}
         </>
+      ) : error ? (
+        <EmptyPanel text={problemText(error)} />
       ) : (
-        <EmptyPanel text={error ? problemText(error) : t('common:loading')} />
+        <DetailsSkeleton />
       )}
     </DetailsPanel>
   );

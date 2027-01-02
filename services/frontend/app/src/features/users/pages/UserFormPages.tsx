@@ -24,6 +24,7 @@ import { showDone } from '@/lib/toast';
 import { DepotsField } from '../components/DepotsField';
 import { RemoveUser } from '../components/RemoveUser';
 import { RoleAccess } from '../components/RoleAccess';
+import { UserFormSkeleton } from '../components/Skeletons';
 import { useMe } from '../hooks/use-me';
 import { lockKey, rightsOver } from '../lib/rights';
 import { ROLES } from '../lib/search';
@@ -58,6 +59,7 @@ export function EditUserPage() {
         title={t('edit')}
         error={error}
         locked={locked && t(lockKey(user))}
+        skeleton={<UserFormSkeleton />}
       />
     );
   }
@@ -75,6 +77,7 @@ function UserFormPage({ user }: { user?: User }) {
   const refreshMe = useRefreshMe();
   const invite = useInviteUser();
   const update = useUpdateUser(user?.id ?? '');
+  const saving = invite.isPending || update.isPending;
   // What the person saw when the form opened. The query can bring newer values.
   const [before] = useState(() => formOf(user));
   const form = useForm({ resolver: zodResolver(userForm), defaultValues: before });
@@ -125,13 +128,16 @@ function UserFormPage({ user }: { user?: User }) {
         list={t('title')}
         title={user ? t('editTitle', { name: user.name }) : t('add')}
       >
-        <Button type="submit" form={FORM} disabled={invite.isPending || update.isPending}>
-          {user ? t('common:form.save') : t('form.send')}
+        <Button type="submit" form={FORM} busy={saving}>
+          {saving
+            ? t(user ? 'common:form.saving' : 'common:form.sending')
+            : t(user ? 'common:form.save' : 'form.send')}
         </Button>
       </FormBar>
       <FormNote errors={errors} />
       <form id={FORM} noValidate onSubmit={submit}>
         <FormColumns
+          busy={saving}
           left={
             <>
               <Panel aria-label={t('form.details')}>

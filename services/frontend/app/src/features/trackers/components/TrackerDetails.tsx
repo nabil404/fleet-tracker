@@ -5,6 +5,7 @@ import type { Tracker } from '@tracker/types/trackers';
 import { useTranslation } from 'react-i18next';
 import { SearchPicker } from '@/components/form/search-picker';
 import { DetailsBox, DetailsPanel, LockNote } from '@/components/list/details-panel';
+import { DetailsHeadSkeleton, DetailsSkeleton } from '@/components/list/details-skeleton';
 import { Tabs } from '@/components/list/tabs';
 import { EmptyPanel, Facts } from '@/components/panel';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,7 @@ export function TrackerDetails({
       label={t('details.label')}
       onClose={onClose}
       head={
-        tracker && (
+        tracker ? (
           <div className="min-w-0">
             <h2 className="data panel-title wrap-anywhere">{trackerNumber(tracker)}</h2>
             <p className="caption text-muted-foreground">
@@ -51,6 +52,8 @@ export function TrackerDetails({
             </p>
             <TrackerStatusLabel status={tracker.status} className="body mt-2" />
           </div>
+        ) : (
+          !error && <DetailsHeadSkeleton />
         )
       }
     >
@@ -72,8 +75,10 @@ export function TrackerDetails({
             <TrackerHistory id={id} />
           )}
         </>
+      ) : error ? (
+        <EmptyPanel text={problemText(error)} />
       ) : (
-        <EmptyPanel text={error ? problemText(error) : t('common:loading')} />
+        <DetailsSkeleton />
       )}
     </DetailsPanel>
   );
@@ -159,7 +164,7 @@ function Overview({
             </Link>
           </Button>
           {vehicle && <Replace id={id} vehicleName={vehicle.name} onReplaced={onReplaced} />}
-          <Button variant="secondary" disabled={update.isPending} onClick={toggleFaulty}>
+          <Button variant="secondary" busy={update.isPending} onClick={toggleFaulty}>
             {t(faulty ? 'details.markWorking' : 'details.markFaulty')}
           </Button>
         </DetailsBox>
@@ -220,7 +225,7 @@ function Replace({
             query={spareTrackersQuery}
             onPick={setSpare}
           />
-          <Button disabled={!spare || replace.isPending} onClick={save}>
+          <Button disabled={!spare} busy={replace.isPending} onClick={save}>
             {t('details.confirmReplace')}
           </Button>
         </>

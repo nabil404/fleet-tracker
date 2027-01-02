@@ -1,5 +1,6 @@
 import { lazyRouteComponent } from '@tanstack/react-router';
 
+export { DriverFormSkeleton, DriverListSkeleton } from './components/Skeletons';
 export { validateListSearch } from './lib/search';
 
 /** These load on their own, because most visits never need them. */

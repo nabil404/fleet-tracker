@@ -25,6 +25,7 @@ import { changesOf } from '@/lib/form';
 import { showDone, showFailed } from '@/lib/toast';
 import { toneText } from '@/lib/tone';
 import { PhotoField } from '../components/PhotoField';
+import { DriverFormSkeleton } from '../components/Skeletons';
 import {
   bodyOf,
   driverForm,
@@ -62,6 +63,7 @@ export function EditDriverPage() {
         title={t('edit')}
         error={error}
         locked={depot && t('onlyIn', { depot })}
+        skeleton={<DriverFormSkeleton />}
       />
     );
   }
@@ -135,13 +137,16 @@ function DriverFormPage({ driver }: { driver?: Driver }) {
         list={t('title')}
         title={driver ? t('editTitle', { name: driver.name }) : t('add')}
       >
-        <Button type="submit" form={FORM} disabled={isSubmitting}>
-          {driver ? t('common:form.save') : t('add')}
+        <Button type="submit" form={FORM} busy={isSubmitting}>
+          {isSubmitting
+            ? t(driver ? 'common:form.saving' : 'common:form.adding')
+            : t(driver ? 'common:form.save' : 'add')}
         </Button>
       </FormBar>
       <FormNote errors={errors} />
       <form id={FORM} noValidate onSubmit={save}>
         <FormColumns
+          busy={isSubmitting}
           left={
             <>
               <PhotoField control={form.control} saved={driver?.photoUrl ?? null} />
@@ -266,7 +271,7 @@ function RemoveDriver({ driver }: { driver: Driver }) {
       <Button
         variant="secondary"
         className="text-destructive"
-        disabled={remove.isPending}
+        busy={remove.isPending}
         onClick={() => setAsking(true)}
       >
         {t('remove.button')}

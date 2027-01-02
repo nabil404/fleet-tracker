@@ -15,6 +15,7 @@ import { showDone } from '@/lib/toast';
 import { FirstSignal } from '../components/FirstSignal';
 import { SetupFrame } from '../components/SetupFrame';
 import { SetupGuide } from '../components/SetupGuide';
+import { TrackerSetupSkeleton } from '../components/Skeletons';
 import { useTrackerLock } from '../hooks/use-tracker-lock';
 import type { SetupStep } from '../lib/search';
 import { trackerQuery, useLinkTracker, vehicleForQuery } from '../queries';
@@ -33,17 +34,17 @@ export function TrackerSetupPage() {
   });
   const lockOf = useTrackerLock();
   const depot = tracker && lockOf(tracker);
-  if (!tracker || isLoading || depot) {
+  const why = error ? problemText(error) : depot && t('onlyIn', { depot });
+  if (why && (!tracker || depot)) {
     return (
       <SetupFrame step={step} actions={null}>
         <Panel>
-          <EmptyPanel
-            text={error ? problemText(error) : depot ? t('onlyIn', { depot }) : t('common:loading')}
-          />
+          <EmptyPanel text={why} />
         </Panel>
       </SetupFrame>
     );
   }
+  if (!tracker || isLoading) return <TrackerSetupSkeleton />;
   return <Steps key={trackerId} tracker={tracker} step={step} vehicleFor={vehicleFor ?? null} />;
 }
 
@@ -57,7 +58,7 @@ function Steps({
   /** Chosen until the person picks another one. */
   vehicleFor: Vehicle | null;
 }) {
-  const { t } = useTranslation('trackers');
+  const { t } = useTranslation(['trackers', 'common']);
   const navigate = route.useNavigate();
   const { setText } = useSearchText();
   const { ownDepots } = useAccess();
@@ -99,8 +100,8 @@ function Steps({
     vehicle: (
       <>
         {back('signal')}
-        <Button disabled={link.isPending} onClick={save}>
-          {t('form.finish')}
+        <Button busy={link.isPending} onClick={save}>
+          {t(link.isPending ? 'common:form.saving' : 'form.finish')}
         </Button>
       </>
     ),

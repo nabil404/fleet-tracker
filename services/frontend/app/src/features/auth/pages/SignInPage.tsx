@@ -30,6 +30,8 @@ export function SignInPage() {
   });
 
   const { errors } = formState;
+  // Also after the answer, until the fleet or the next step opens.
+  const busy = signIn.isPending || signIn.isSuccess;
   const wrongPassword =
     signIn.error instanceof ApiError && signIn.error.code === 'AUTH_INVALID_CREDENTIALS';
   return (
@@ -40,6 +42,7 @@ export function SignInPage() {
       route={{
         stops: SIGN_IN_STOPS,
         at: 0,
+        ...(busy && { note: t('route.signingIn') }),
         ...(wrongPassword && { tone: 'danger', note: t('signIn.refused') }),
       }}
     >
@@ -85,8 +88,8 @@ export function SignInPage() {
             )}
           />
         </FieldGroup>
-        <Button type="submit" disabled={signIn.isPending}>
-          {t('signIn.submit')}
+        <Button type="submit" busy={busy}>
+          {t(busy ? 'busy.signingIn' : 'signIn.submit')}
         </Button>
       </form>
     </AuthLayout>

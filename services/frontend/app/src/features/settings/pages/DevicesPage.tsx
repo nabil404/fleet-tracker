@@ -3,9 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import type { Device } from '@tracker/types/me';
 import { useTranslation } from 'react-i18next';
 import { ConfirmPopup } from '@/components/form/confirm-popup';
+import { PartSkeleton } from '@/components/page-skeleton';
 import { EmptyPanel } from '@/components/panel';
 import { StatusLabel } from '@/components/status-label';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useNow } from '@/hooks/use-now';
 import { problemText, showProblem } from '@/lib/fleet-problems';
 import { formatAgo } from '@/lib/format';
@@ -25,7 +27,7 @@ export function DevicesPage() {
           <Button
             variant="secondary"
             size="sm"
-            disabled={signOutOthers.isPending}
+            busy={signOutOthers.isPending}
             onClick={() => setAsking(true)}
           >
             {t('devices.signOutAll')}
@@ -38,8 +40,23 @@ export function DevicesPage() {
             <DeviceRow key={device.id} device={device} />
           ))}
         </ul>
+      ) : error ? (
+        <EmptyPanel text={problemText(error)} />
       ) : (
-        <EmptyPanel text={error ? problemText(error) : t('common:loading')} />
+        <PartSkeleton className="flex flex-col gap-3 px-4 pb-4 wide:px-5 wide:pt-1 wide:pb-5">
+          {[150, 130].map((width) => (
+            <div
+              key={width}
+              className="flex min-h-18 items-center justify-between gap-3 rounded-md bg-secondary px-4 py-3"
+            >
+              <div className="flex min-w-0 flex-col gap-2">
+                <Skeleton style={{ width }} />
+                <Skeleton className="w-20" />
+              </div>
+              <Skeleton className="w-20" />
+            </div>
+          ))}
+        </PartSkeleton>
       )}
       <ConfirmPopup
         open={asking}
@@ -88,7 +105,7 @@ function DeviceRow({ device }: { device: Device }) {
           size="sm"
           className="bg-card"
           aria-label={t('devices.signOutLabel', { name })}
-          disabled={signOut.isPending}
+          busy={signOut.isPending}
           onClick={() =>
             signOut.mutate(device, {
               onSuccess: () => showDone(t('devices.signedOut', { name })),

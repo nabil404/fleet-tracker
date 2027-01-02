@@ -1,18 +1,13 @@
 import type { Tracker } from '@tracker/types/trackers';
 import { cn } from 'cn';
 import { useTranslation } from 'react-i18next';
+import { ListTable } from '@/components/list/list-table';
 import { Card, Cards, OpenButton, PickRow, type RowsProps } from '@/components/list/rows';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { TableCell } from '@/components/ui/table';
 import { useNow } from '@/hooks/use-now';
 import { formatAgo } from '@/lib/format';
 import { trackerNumber } from '@/lib/tracker-number';
+import { LIST } from '../lib/list-shape';
 import { TrackerStatusLabel } from './TrackerStatusLabel';
 
 function OpenTracker({ tracker, onOpen }: { tracker: Tracker; onOpen: (id: string) => void }) {
@@ -52,42 +47,29 @@ export function TrackerTable({ rows, openId, onOpen }: RowsProps<Tracker>) {
   const { t } = useTranslation('trackers');
   const now = useNow();
   return (
-    <div className="hidden overflow-hidden wide:block">
-      <Table className="min-w-200">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[20%]">{t('columns.tracker')}</TableHead>
-            <TableHead className="w-[18%]">{t('columns.phone')}</TableHead>
-            <TableHead className="w-[20%]">{t('columns.vehicle')}</TableHead>
-            <TableHead className="w-[24%]">{t('columns.status')}</TableHead>
-            <TableHead className="w-[18%]">{t('columns.lastSignal')}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((tracker) => (
-            <PickRow key={tracker.id} open={tracker.id === openId}>
-              <TableCell role="rowheader">
-                <OpenTracker tracker={tracker} onOpen={onOpen} />
-              </TableCell>
-              <TableCell>
-                {tracker.phoneNumber ?? (
-                  <span className="text-muted-foreground">{t('noPhone')}</span>
-                )}
-              </TableCell>
-              <TableCell>
-                <VehicleName tracker={tracker} />
-              </TableCell>
-              <TableCell>
-                <TrackerStatusLabel status={tracker.status} />
-              </TableCell>
-              <TableCell>
-                <LastSignal tracker={tracker} now={now} />
-              </TableCell>
-            </PickRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <ListTable shape={LIST} heading={(id) => t(`columns.${id}`)}>
+      {rows.map((tracker) => (
+        <PickRow key={tracker.id} open={tracker.id === openId}>
+          <TableCell role="rowheader">
+            <OpenTracker tracker={tracker} onOpen={onOpen} />
+          </TableCell>
+          <TableCell>
+            {tracker.phoneNumber ?? (
+              <span className="text-muted-foreground">{t('noPhone')}</span>
+            )}
+          </TableCell>
+          <TableCell>
+            <VehicleName tracker={tracker} />
+          </TableCell>
+          <TableCell>
+            <TrackerStatusLabel status={tracker.status} />
+          </TableCell>
+          <TableCell>
+            <LastSignal tracker={tracker} now={now} />
+          </TableCell>
+        </PickRow>
+      ))}
+    </ListTable>
   );
 }
 

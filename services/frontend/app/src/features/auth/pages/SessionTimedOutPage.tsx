@@ -73,8 +73,8 @@ export function SessionTimedOutPage() {
           {...register('password')}
         />
         <div className="flex flex-col gap-3">
-          <Button type="submit" disabled={signIn.isPending || signIn.isSuccess}>
-            {t('sessionTimedOut.submit')}
+          <Button type="submit" disabled={signIn.isSuccess} busy={signIn.isPending}>
+            {t(signIn.isPending ? 'busy.signingIn' : 'sessionTimedOut.submit')}
           </Button>
           <Button asChild variant="secondary">
             <Link to="/sign-in">{t('sessionTimedOut.otherAccount')}</Link>

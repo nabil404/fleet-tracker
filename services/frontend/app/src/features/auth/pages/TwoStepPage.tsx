@@ -95,8 +95,12 @@ export function TwoStepPage() {
           onChange={setTrust}
         />
         <div className="flex flex-col gap-3">
-          <Button type="submit" disabled={!complete || verify.isPending || verify.isSuccess}>
-            {t('twoStep.submit')}
+          <Button
+            type="submit"
+            disabled={!complete || verify.isSuccess}
+            busy={verify.isPending}
+          >
+            {t(verify.isPending ? 'busy.verifying' : 'twoStep.submit')}
           </Button>
           <Button type="button" variant="secondary" onClick={swap}>
             {t(recovery ? 'twoStep.useApp' : 'twoStep.useRecovery')}

@@ -52,7 +52,7 @@ export function ConfirmPassword({
         {...form.register('password')}
       />
       <div className={underRowButtons}>
-        <Button type="submit" variant={destructive ? 'destructive' : 'default'} disabled={isSubmitting}>
+        <Button type="submit" variant={destructive ? 'destructive' : 'default'} busy={isSubmitting}>
           {yes}
         </Button>
         <Button variant="secondary" onClick={onClose}>

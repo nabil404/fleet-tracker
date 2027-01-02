@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmPopup } from '@/components/form/confirm-popup';
 import { Initials } from '@/components/initials';
 import { DetailsBox, DetailsPanel, LockNote } from '@/components/list/details-panel';
+import { DetailsHeadSkeleton, DetailsSkeleton } from '@/components/list/details-skeleton';
 import { Tabs } from '@/components/list/tabs';
 import { EmptyPanel, Facts, type Fact } from '@/components/panel';
 import { Button } from '@/components/ui/button';
@@ -49,7 +50,7 @@ export function UserDetails({
       label={t('details.label')}
       onClose={onClose}
       head={
-        user && (
+        user ? (
           <div className="flex min-w-0 items-start gap-3">
             <Initials name={user.name} size="size-12 text-base" />
             <div className="min-w-0">
@@ -58,6 +59,8 @@ export function UserDetails({
               <UserStatusLabel status={user.status} className="body mt-2" />
             </div>
           </div>
+        ) : (
+          !error && <DetailsHeadSkeleton />
         )
       }
     >
@@ -82,8 +85,10 @@ export function UserDetails({
             <RoleAccess role={user.role} />
           )}
         </>
+      ) : error ? (
+        <EmptyPanel text={problemText(error)} />
       ) : (
-        <EmptyPanel text={error ? problemText(error) : t('common:loading')} />
+        <DetailsSkeleton />
       )}
     </DetailsPanel>
   );
@@ -158,7 +163,7 @@ function Actions({ user, onRemoved }: { user: User; onRemoved: () => void }) {
       {rights.access && isInvited(user) && (
         <Button
           variant={status === 'inviteExpired' ? 'default' : 'secondary'}
-          disabled={resend.isPending}
+          busy={resend.isPending}
           onClick={() =>
             resend.mutate(undefined, {
               onSuccess: () => showDone(t('done.invited', { name })),
@@ -182,7 +187,7 @@ function Actions({ user, onRemoved }: { user: User; onRemoved: () => void }) {
         <>
           <Button
             variant="secondary"
-            disabled={reset.isPending}
+            busy={reset.isPending}
             onClick={() =>
               reset.mutate(undefined, {
                 onSuccess: () => showDone(t('done.reset', { name })),
@@ -198,7 +203,7 @@ function Actions({ user, onRemoved }: { user: User; onRemoved: () => void }) {
       {rights.access && status === 'suspended' && (
         <Button
           variant="secondary"
-          disabled={restore.isPending}
+          busy={restore.isPending}
           onClick={() =>
             restore.mutate(undefined, {
               onSuccess: () => showDone(t('done.canSignIn', { name })),
@@ -239,7 +244,7 @@ function Suspend({ user }: { user: User }) {
       <Button
         variant="secondary"
         className="text-destructive"
-        disabled={suspend.isPending}
+        busy={suspend.isPending}
         onClick={() => setAsking(true)}
       >
         {t('suspend.button')}
