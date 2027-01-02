@@ -1,20 +1,17 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { LiveFleetContext } from '../hooks/live-fleet';
 import { useRealtimeVehicles } from '../hooks/use-realtime-vehicles';
 
 const REALTIME_URL = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/realtime`;
 
-/** Holds the one realtime connection. Calls `onRefused` when the session has ended. */
+/** Holds the one realtime connection. `onRefused` checks who is signed in now. */
 export function LiveFleetProvider({
   onRefused,
   children,
 }: {
-  onRefused: () => void;
+  onRefused: () => Promise<void>;
   children: ReactNode;
 }) {
-  const fleet = useRealtimeVehicles(REALTIME_URL);
-  useEffect(() => {
-    if (fleet.status === 'refused') onRefused();
-  }, [fleet.status, onRefused]);
+  const fleet = useRealtimeVehicles(REALTIME_URL, onRefused);
   return <LiveFleetContext value={fleet}>{children}</LiveFleetContext>;
 }

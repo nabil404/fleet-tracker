@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException, StreamableFile } from '@nestjs/common';
 import { and, eq, lt, notExists, sql } from 'drizzle-orm';
 import { DB, type Database } from '@/db/database';
-import { drivers, files, organization, vehiclePapers } from '@/db/schema';
+import { drivers, files, member, organization, vehiclePapers } from '@/db/schema';
 import { withCompany, type Transaction } from '@/db/with-company';
 import { StorageService } from '../storage/storage.service';
 import { convertUpload, type UploadUse } from './convert-upload';
@@ -96,5 +96,11 @@ const isUnused = (tx: Transaction, companyId: string) =>
         .select({ one: sql`1` })
         .from(drivers)
         .where(eq(drivers.photoFileId, files.id)),
+    ),
+    notExists(
+      tx
+        .select({ one: sql`1` })
+        .from(member)
+        .where(eq(member.photoFileId, files.id)),
     ),
   );

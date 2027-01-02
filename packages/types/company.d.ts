@@ -7,7 +7,14 @@ export type InvitedRole = Exclude<CompanyRole, 'owner'>;
 
 /** GET /api/v1/me */
 export type Me = {
-  user: { id: string; name: string; email: string };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    phoneNumber: string | null;
+    /** Changes with the photo. */
+    photoUrl: string | null;
+  };
   company: { id: string; name: string };
   role: CompanyRole;
   /** The only depots they may change, or null for every depot. They see the others too. */

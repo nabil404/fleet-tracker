@@ -3,7 +3,7 @@ import { eq, sql } from 'drizzle-orm';
 import { member, session } from '@/db/schema';
 import { testConfig } from '@test/utils/config';
 import { COMPANY, COMPANY_B, resetDb, seedDriver, testDb } from '@test/utils/database';
-import { addMember, addPerson, Browser, PASSWORD } from '@test/utils/people';
+import { addMember, addPerson, Browser, PASSWORD, signedIn } from '@test/utils/people';
 import { startApi } from '@test/utils/start-api';
 
 const EMAIL = 'ana@example.com';
@@ -38,7 +38,7 @@ describe('GET /api/v1/me', () => {
     const browser = new Browser(app);
     expect((await browser.signIn(EMAIL)).status).toBe(200);
     expect((await browser.get('/me')).body).toEqual({
-      user: { id, name: `Name of ${EMAIL}`, email: EMAIL },
+      user: { id, name: `Name of ${EMAIL}`, email: EMAIL, phoneNumber: null, photoUrl: null },
       company: { id: COMPANY, name: `Name of ${COMPANY}` },
       role: 'dispatcher',
       depots: null,
@@ -184,6 +184,13 @@ describe('sign-in', () => {
     '/organization/leave',
     '/organization/update',
     '/organization/set-active',
+    '/change-password',
+    '/update-user',
+    '/revoke-session',
+    '/revoke-sessions',
+    '/revoke-other-sessions',
+    '/two-factor/get-totp-uri',
+    '/two-factor/generate-backup-codes',
   ])('keeps %s closed', async (path) => {
     await addPerson(db, EMAIL);
     const browser = new Browser(app);
@@ -212,6 +219,11 @@ it.each([
   const browser = new Browser(app);
   await browser.signIn(EMAIL);
   expect((await browser.get(`/auth/organization/${path}`)).status).toBe(404);
+});
+
+it('does not list sessions with their tokens', async () => {
+  const ana = await signedIn(db, app, EMAIL);
+  expect((await ana.get('/auth/list-sessions')).status).toBe(404);
 });
 
 describe('lockout', () => {

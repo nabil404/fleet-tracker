@@ -36,9 +36,9 @@ export function AppLayout() {
   const queryClient = useQueryClient();
   const router = useRouter();
   // The route asks again who is signed in, and picks the screen that fits.
-  const checkAccess = useCallback(() => {
+  const checkAccess = useCallback(async () => {
     queryClient.removeQueries(meQuery);
-    void router.invalidate();
+    await router.invalidate();
   }, [queryClient, router]);
   useActivity(checkAccess);
 

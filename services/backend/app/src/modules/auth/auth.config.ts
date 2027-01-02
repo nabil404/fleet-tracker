@@ -6,7 +6,6 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@tracker/types/passwor
 import { betterAuth } from 'better-auth';
 import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from 'better-auth/api';
 import { organization, twoFactor } from 'better-auth/plugins';
-import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { AppConfig } from '@/config/config';
 import type { Database } from '@/db/database';
@@ -16,9 +15,11 @@ import { roles } from '../company/roles';
 import type { Mailer } from '../mail/mail.service';
 import { resetPasswordEmail, setUpAccountEmail } from '../mail/templates';
 import { invalid, LOCK_S, toAuthErrorBody } from './auth-errors';
+import { checkCurrentPassword } from './current-password';
 import {
   brokenPasswordRules,
   currentHash,
+  PASSWORD_REUSED,
   rememberPassword,
   wasPasswordUsed,
 } from './password-policy';
@@ -28,6 +29,7 @@ import {
   MAX_TRIES,
   signInTriesLeft,
 } from './sign-in-attempts';
+import { forgetTrustedDevices } from './trusted-devices';
 
 const DAY_S = 24 * 60 * 60;
 const SESSION_S = 30 * DAY_S;
@@ -110,6 +112,17 @@ export function createAuth({ db, settings, mailer }: AuthDependencies) {
       '/organization/get-active-member',
       '/organization/has-permission',
       '/organization/check-slug',
+      // Our own /me routes replace these. Better Auth's list sends session tokens and refuses a
+      // session older than a day, and its password change turns an idle session into a kept one.
+      '/change-password',
+      '/update-user',
+      '/list-sessions',
+      '/revoke-session',
+      '/revoke-sessions',
+      '/revoke-other-sessions',
+      // Setting up shows both of them, once.
+      '/two-factor/get-totp-uri',
+      '/two-factor/generate-backup-codes',
     ],
     verification: { storeIdentifier: 'hashed' },
     user: {
@@ -149,11 +162,13 @@ export function createAuth({ db, settings, mailer }: AuthDependencies) {
       onPasswordReset: async ({ user }) => {
         await rememberPassword(db, user.id);
         await clearSignInAttempts(db, user.email);
-        // Other reset links, trusted devices and unfinished two-step sign-ins.
-        await db.delete(schema.verification).where(eq(schema.verification.value, user.id));
+        await forgetTrustedDevices(db, user.id);
       },
     },
     plugins: [
+      // Only for db:auth-schema, which fails on a reference to a table it does not know. It
+      // writes an empty `files` into auth-schema.ts, and the real one in schema.ts replaces it.
+      { id: 'files', schema: { files: { fields: {}, disableMigration: true } } },
       organization({
         roles,
         allowUserToCreateOrganization: false,
@@ -166,6 +181,12 @@ export function createAuth({ db, settings, mailer }: AuthDependencies) {
               // Removing keeps the row, so that it can be undone.
               removedAt: { type: 'date', ...optional },
               lastActiveAt: { type: 'date', ...optional },
+              // `references` makes it a uuid. The migration's key also checks the company.
+              photoFileId: {
+                type: 'string',
+                ...optional,
+                references: { model: 'files', field: 'id', onDelete: 'no action' },
+              },
             },
           },
           invitation: {
@@ -224,15 +245,19 @@ export function createAuth({ db, settings, mailer }: AuthDependencies) {
             await requireNewPassword(db, link.value, newPassword, password.verify);
             return;
           }
-          case '/change-password': {
-            const { newPassword } = resetSchema.safeParse(body).data ?? {};
+          // Better Auth checks the password again, but does not count the wrong tries.
+          case '/two-factor/enable':
+          case '/two-factor/disable': {
+            const { password } = confirmSchema.safeParse(body).data ?? {};
             const session = await getSessionFromCtx(ctx);
-            if (!newPassword || !session) return;
-            await requireNewPassword(db, session.user.id, newPassword, ctx.context.password.verify);
-            return;
+            if (!password || !session) return;
+            const checked = await checkCurrentPassword(db, session.user, password);
+            if (checked === 'right') return;
+            if (checked === 'wrong') {
+              throw coded('FORBIDDEN', 'AUTH_WRONG_PASSWORD', 'The password is wrong');
+            }
+            throw locked(checked.retryAfterSeconds);
           }
-          case '/update-user':
-            requireOnlyName(body);
         }
       }),
       after: createAuthMiddleware(async (ctx) => {
@@ -251,8 +276,9 @@ export function createAuth({ db, settings, mailer }: AuthDependencies) {
             });
           }
         }
-        if (ctx.path === '/change-password' && !failed && ctx.context.session) {
-          await rememberPassword(db, ctx.context.session.user.id);
+        // Turned on again later, it asks for the code on every device.
+        if (ctx.path === '/two-factor/disable' && !failed && ctx.context.session) {
+          await forgetTrustedDevices(db, ctx.context.session.user.id);
         }
         // Redirects are APIErrors too, so only real failures get our error body.
         if (!failed || isEnveloped(returned.body)) return;
@@ -272,11 +298,13 @@ const resetSchema = z.object({
   newPassword: z.string().max(PASSWORD_MAX_LENGTH).optional(),
 });
 
+const confirmSchema = z.object({ password: z.string().max(PASSWORD_MAX_LENGTH) });
+
 const emailFrom = (body: unknown) =>
   z.object({ email: z.email().max(320) }).safeParse(body).data?.email;
 
 function coded(
-  status: 'UNAUTHORIZED' | 'TOO_MANY_REQUESTS',
+  status: 'UNAUTHORIZED' | 'FORBIDDEN' | 'TOO_MANY_REQUESTS',
   code: ErrorCode,
   message: string,
   params: ErrorParams = {},
@@ -301,18 +329,8 @@ async function requireNewPassword(
   const broken = brokenPasswordRules(password);
   if (broken.length > 0) throw validationFailed({ newPassword: broken });
   if (await wasPasswordUsed(db, userId, password, verify)) {
-    throw validationFailed({
-      newPassword: [{ code: 'PASSWORD_REUSED', message: 'Used here before', params: {} }],
-    });
+    throw validationFailed({ newPassword: [PASSWORD_REUSED] });
   }
-}
-
-function requireOnlyName(body: unknown) {
-  const parsed = z.strictObject({ name: z.string().trim().min(1).max(100) }).safeParse(body);
-  if (parsed.success) return;
-  throw validationFailed({
-    _root: [{ code: 'INVALID_INPUT', message: 'Send only a name', params: {} }],
-  });
 }
 
 const isEnveloped = (body: unknown) => typeof body === 'object' && body !== null && 'error' in body;

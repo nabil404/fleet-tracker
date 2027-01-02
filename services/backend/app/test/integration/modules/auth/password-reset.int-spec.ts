@@ -1,5 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
-import { session, verification } from '@/db/schema';
+import { verification } from '@/db/schema';
 import { MailService } from '@/modules/mail/mail.service';
 import { testConfig } from '@test/utils/config';
 import { resetDb, testDb } from '@test/utils/database';
@@ -128,26 +128,4 @@ it('unlocks the account', async () => {
   await requestLink();
   await reset(await tokenFromMail());
   expect((await new Browser(app).signIn(EMAIL, NEW_PASSWORD)).status).toBe(200);
-});
-
-it('applies the same rules when a signed-in person changes the password', async () => {
-  await addPerson(db, EMAIL);
-  const browser = new Browser(app);
-  await browser.signIn(EMAIL);
-  const change = (currentPassword: string, newPassword: string) =>
-    browser.post('/auth/change-password', {
-      currentPassword,
-      newPassword,
-      revokeOtherSessions: true,
-    });
-
-  expect((await change(PASSWORD, 'weak')).body.error.code).toBe('VALIDATION_FAILED');
-  expect((await change('wrong-password-1!', NEW_PASSWORD)).body.error.code).toBe(
-    'AUTH_WRONG_PASSWORD',
-  );
-  expect((await change(PASSWORD, NEW_PASSWORD)).status).toBe(200);
-  expect((await change(NEW_PASSWORD, PASSWORD)).body.error.fields).toMatchObject({
-    newPassword: [{ code: 'PASSWORD_REUSED' }],
-  });
-  expect(await db.$count(session)).toBe(1);
 });

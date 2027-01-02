@@ -68,7 +68,7 @@ export const tabGroups = [
 export const endTabs = [
   { to: '/users', label: 'tabs.users', icon: UsersIcon, area: 'users', ownToolbar: true },
   { to: '/help', label: 'tabs.help', icon: CircleQuestionMarkIcon },
-  { to: '/settings', label: 'tabs.settings', icon: SettingsIcon },
+  { to: '/settings', label: 'tabs.settings', icon: SettingsIcon, ownToolbar: true },
 ] as const satisfies TabList;
 
 type AnyTab = (typeof tabGroups)[number]['tabs'][number] | (typeof endTabs)[number];

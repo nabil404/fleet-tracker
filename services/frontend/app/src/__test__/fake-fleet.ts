@@ -1,4 +1,4 @@
-import type { CompanyRole } from '@tracker/types/company';
+import type { CompanyRole, Me } from '@tracker/types/company';
 import type { Depot, DepotDetails } from '@tracker/types/depots';
 import type { Driver, DriverVehicle } from '@tracker/types/drivers';
 import type { Tracker } from '@tracker/types/trackers';
@@ -90,7 +90,13 @@ export type Body = Record<string, unknown>;
 
 /** Depots, drivers and vehicles in memory, behind the addresses of the API. */
 export class FakeFleet {
-  me = { id: 'u', name: 'Ana Silva', email: 'ana@example.com' };
+  me: Me['user'] = {
+    id: 'u',
+    name: 'Ana Silva',
+    email: 'ana@example.com',
+    phoneNumber: null,
+    photoUrl: null,
+  };
   role: CompanyRole = 'admin';
   /** The only depots the person may change. */
   ownDepots: Depot[] | null = null;
@@ -125,7 +131,7 @@ export class FakeFleet {
     const answer = this.answers[`${method} ${path}`];
     if (answer) return answer();
     if (path === '/auth/get-session') return Response.json(null);
-    if (path === '/me') {
+    if (method === 'GET' && path === '/me') {
       return Response.json({
         user: this.me,
         company: { id: 'a', name: 'Acme' },

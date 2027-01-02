@@ -9,6 +9,7 @@
     "./depots": { "types": "./depots.d.ts" },
     "./drivers": { "types": "./drivers.d.ts" },
     "./errors": { "types": "./errors.d.ts" },
+    "./me": { "types": "./me.d.ts" },
     "./pagination": { "types": "./pagination.d.ts" },
     "./password": { "types": "./password.d.ts", "default": "./password.js" },
     "./realtime": { "types": "./realtime.d.ts" },

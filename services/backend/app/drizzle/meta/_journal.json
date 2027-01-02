@@ -92,6 +92,13 @@
       "when": 1798881105100,
       "tag": "0012_uuid_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798882098265,
+      "tag": "0013_member_photo",
+      "breakpoints": true
     }
   ]
 }

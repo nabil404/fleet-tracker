@@ -59,7 +59,13 @@ export class FakeApi {
     if (path === '/auth/sign-out') return Response.json({ success: true });
     if (path === '/me') {
       return Response.json({
-        user: { id: 'u', name: 'Ana Silva', email: 'ana@example.com' },
+        user: {
+          id: 'u',
+          name: 'Ana Silva',
+          email: 'ana@example.com',
+          phoneNumber: null,
+          photoUrl: null,
+        },
         company: { id: 'a', name: 'Acme' },
         role: this.role,
         depots: this.ownDepots,

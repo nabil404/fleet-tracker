@@ -28,7 +28,7 @@ import { Route as AppHelpRouteImport } from './_app/help';
 import { Route as AppInboxRouteImport } from './_app/inbox';
 import { Route as AppMessagesRouteImport } from './_app/messages';
 import { Route as AppReportsRouteImport } from './_app/reports';
-import { Route as AppSettingsRouteImport } from './_app/settings';
+import { Route as AppSettingsRouteRouteImport } from './_app/settings/route';
 import { Route as AppTrackersRouteRouteImport } from './_app/trackers/route';
 import { Route as AppTransitRouteImport } from './_app/transit';
 import { Route as AppUsersRouteRouteImport } from './_app/users/route';
@@ -38,6 +38,10 @@ import { Route as AppDepotsIndexRouteImport } from './_app/depots/index';
 import { Route as AppDepotsNewRouteImport } from './_app/depots/new';
 import { Route as AppDriversIndexRouteImport } from './_app/drivers/index';
 import { Route as AppDriversNewRouteImport } from './_app/drivers/new';
+import { Route as AppSettingsIndexRouteImport } from './_app/settings/index';
+import { Route as AppSettingsDevicesRouteImport } from './_app/settings/devices';
+import { Route as AppSettingsPreferencesRouteImport } from './_app/settings/preferences';
+import { Route as AppSettingsSecurityRouteImport } from './_app/settings/security';
 import { Route as AppTrackersIndexRouteImport } from './_app/trackers/index';
 import { Route as AppTrackersNewRouteImport } from './_app/trackers/new';
 import { Route as AppUsersIndexRouteImport } from './_app/users/index';
@@ -146,7 +150,7 @@ const AppReportsRoute = AppReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => AppRouteRoute,
 } as any);
-const AppSettingsRoute = AppSettingsRouteImport.update({
+const AppSettingsRouteRoute = AppSettingsRouteRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => AppRouteRoute,
@@ -195,6 +199,26 @@ const AppDriversNewRoute = AppDriversNewRouteImport.update({
   id: '/new',
   path: '/new',
   getParentRoute: () => AppDriversRouteRoute,
+} as any);
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any);
+const AppSettingsDevicesRoute = AppSettingsDevicesRouteImport.update({
+  id: '/devices',
+  path: '/devices',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any);
+const AppSettingsPreferencesRoute = AppSettingsPreferencesRouteImport.update({
+  id: '/preferences',
+  path: '/preferences',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any);
+const AppSettingsSecurityRoute = AppSettingsSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => AppSettingsRouteRoute,
 } as any);
 const AppTrackersIndexRoute = AppTrackersIndexRouteImport.update({
   id: '/',
@@ -269,6 +293,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute;
   '/depots': typeof AppDepotsRouteRouteWithChildren;
   '/drivers': typeof AppDriversRouteRouteWithChildren;
+  '/settings': typeof AppSettingsRouteRouteWithChildren;
   '/trackers': typeof AppTrackersRouteRouteWithChildren;
   '/users': typeof AppUsersRouteRouteWithChildren;
   '/vehicles': typeof AppVehiclesRouteRouteWithChildren;
@@ -287,17 +312,20 @@ export interface FileRoutesByFullPath {
   '/inbox': typeof AppInboxRoute;
   '/messages': typeof AppMessagesRoute;
   '/reports': typeof AppReportsRoute;
-  '/settings': typeof AppSettingsRoute;
   '/transit': typeof AppTransitRoute;
   '/invite/$token': typeof authInviteTokenRoute;
   '/depots/new': typeof AppDepotsNewRoute;
   '/drivers/new': typeof AppDriversNewRoute;
+  '/settings/devices': typeof AppSettingsDevicesRoute;
+  '/settings/preferences': typeof AppSettingsPreferencesRoute;
+  '/settings/security': typeof AppSettingsSecurityRoute;
   '/trackers/new': typeof AppTrackersNewRoute;
   '/users/new': typeof AppUsersNewRoute;
   '/users/transfer': typeof AppUsersTransferRoute;
   '/vehicles/new': typeof AppVehiclesNewRoute;
   '/depots/': typeof AppDepotsIndexRoute;
   '/drivers/': typeof AppDriversIndexRoute;
+  '/settings/': typeof AppSettingsIndexRoute;
   '/trackers/': typeof AppTrackersIndexRoute;
   '/users/': typeof AppUsersIndexRoute;
   '/vehicles/': typeof AppVehiclesIndexRoute;
@@ -324,18 +352,21 @@ export interface FileRoutesByTo {
   '/inbox': typeof AppInboxRoute;
   '/messages': typeof AppMessagesRoute;
   '/reports': typeof AppReportsRoute;
-  '/settings': typeof AppSettingsRoute;
   '/transit': typeof AppTransitRoute;
   '/': typeof AppIndexRoute;
   '/invite/$token': typeof authInviteTokenRoute;
   '/depots/new': typeof AppDepotsNewRoute;
   '/drivers/new': typeof AppDriversNewRoute;
+  '/settings/devices': typeof AppSettingsDevicesRoute;
+  '/settings/preferences': typeof AppSettingsPreferencesRoute;
+  '/settings/security': typeof AppSettingsSecurityRoute;
   '/trackers/new': typeof AppTrackersNewRoute;
   '/users/new': typeof AppUsersNewRoute;
   '/users/transfer': typeof AppUsersTransferRoute;
   '/vehicles/new': typeof AppVehiclesNewRoute;
   '/depots': typeof AppDepotsIndexRoute;
   '/drivers': typeof AppDriversIndexRoute;
+  '/settings': typeof AppSettingsIndexRoute;
   '/trackers': typeof AppTrackersIndexRoute;
   '/users': typeof AppUsersIndexRoute;
   '/vehicles': typeof AppVehiclesIndexRoute;
@@ -351,6 +382,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteRouteWithChildren;
   '/_app/depots': typeof AppDepotsRouteRouteWithChildren;
   '/_app/drivers': typeof AppDriversRouteRouteWithChildren;
+  '/_app/settings': typeof AppSettingsRouteRouteWithChildren;
   '/_app/trackers': typeof AppTrackersRouteRouteWithChildren;
   '/_app/users': typeof AppUsersRouteRouteWithChildren;
   '/_app/vehicles': typeof AppVehiclesRouteRouteWithChildren;
@@ -369,18 +401,21 @@ export interface FileRoutesById {
   '/_app/inbox': typeof AppInboxRoute;
   '/_app/messages': typeof AppMessagesRoute;
   '/_app/reports': typeof AppReportsRoute;
-  '/_app/settings': typeof AppSettingsRoute;
   '/_app/transit': typeof AppTransitRoute;
   '/_app/': typeof AppIndexRoute;
   '/(auth)/invite/$token': typeof authInviteTokenRoute;
   '/_app/depots/new': typeof AppDepotsNewRoute;
   '/_app/drivers/new': typeof AppDriversNewRoute;
+  '/_app/settings/devices': typeof AppSettingsDevicesRoute;
+  '/_app/settings/preferences': typeof AppSettingsPreferencesRoute;
+  '/_app/settings/security': typeof AppSettingsSecurityRoute;
   '/_app/trackers/new': typeof AppTrackersNewRoute;
   '/_app/users/new': typeof AppUsersNewRoute;
   '/_app/users/transfer': typeof AppUsersTransferRoute;
   '/_app/vehicles/new': typeof AppVehiclesNewRoute;
   '/_app/depots/': typeof AppDepotsIndexRoute;
   '/_app/drivers/': typeof AppDriversIndexRoute;
+  '/_app/settings/': typeof AppSettingsIndexRoute;
   '/_app/trackers/': typeof AppTrackersIndexRoute;
   '/_app/users/': typeof AppUsersIndexRoute;
   '/_app/vehicles/': typeof AppVehiclesIndexRoute;
@@ -397,6 +432,7 @@ export interface FileRouteTypes {
     | '/'
     | '/depots'
     | '/drivers'
+    | '/settings'
     | '/trackers'
     | '/users'
     | '/vehicles'
@@ -415,17 +451,20 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/messages'
     | '/reports'
-    | '/settings'
     | '/transit'
     | '/invite/$token'
     | '/depots/new'
     | '/drivers/new'
+    | '/settings/devices'
+    | '/settings/preferences'
+    | '/settings/security'
     | '/trackers/new'
     | '/users/new'
     | '/users/transfer'
     | '/vehicles/new'
     | '/depots/'
     | '/drivers/'
+    | '/settings/'
     | '/trackers/'
     | '/users/'
     | '/vehicles/'
@@ -452,18 +491,21 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/messages'
     | '/reports'
-    | '/settings'
     | '/transit'
     | '/'
     | '/invite/$token'
     | '/depots/new'
     | '/drivers/new'
+    | '/settings/devices'
+    | '/settings/preferences'
+    | '/settings/security'
     | '/trackers/new'
     | '/users/new'
     | '/users/transfer'
     | '/vehicles/new'
     | '/depots'
     | '/drivers'
+    | '/settings'
     | '/trackers'
     | '/users'
     | '/vehicles'
@@ -478,6 +520,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/_app/depots'
     | '/_app/drivers'
+    | '/_app/settings'
     | '/_app/trackers'
     | '/_app/users'
     | '/_app/vehicles'
@@ -496,18 +539,21 @@ export interface FileRouteTypes {
     | '/_app/inbox'
     | '/_app/messages'
     | '/_app/reports'
-    | '/_app/settings'
     | '/_app/transit'
     | '/_app/'
     | '/(auth)/invite/$token'
     | '/_app/depots/new'
     | '/_app/drivers/new'
+    | '/_app/settings/devices'
+    | '/_app/settings/preferences'
+    | '/_app/settings/security'
     | '/_app/trackers/new'
     | '/_app/users/new'
     | '/_app/users/transfer'
     | '/_app/vehicles/new'
     | '/_app/depots/'
     | '/_app/drivers/'
+    | '/_app/settings/'
     | '/_app/trackers/'
     | '/_app/users/'
     | '/_app/vehicles/'
@@ -672,7 +718,7 @@ declare module '@tanstack/react-router' {
       id: '/_app/settings';
       path: '/settings';
       fullPath: '/settings';
-      preLoaderRoute: typeof AppSettingsRouteImport;
+      preLoaderRoute: typeof AppSettingsRouteRouteImport;
       parentRoute: typeof AppRouteRoute;
     };
     '/_app/trackers': {
@@ -737,6 +783,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/drivers/new';
       preLoaderRoute: typeof AppDriversNewRouteImport;
       parentRoute: typeof AppDriversRouteRoute;
+    };
+    '/_app/settings/': {
+      id: '/_app/settings/';
+      path: '/';
+      fullPath: '/settings/';
+      preLoaderRoute: typeof AppSettingsIndexRouteImport;
+      parentRoute: typeof AppSettingsRouteRoute;
+    };
+    '/_app/settings/devices': {
+      id: '/_app/settings/devices';
+      path: '/devices';
+      fullPath: '/settings/devices';
+      preLoaderRoute: typeof AppSettingsDevicesRouteImport;
+      parentRoute: typeof AppSettingsRouteRoute;
+    };
+    '/_app/settings/preferences': {
+      id: '/_app/settings/preferences';
+      path: '/preferences';
+      fullPath: '/settings/preferences';
+      preLoaderRoute: typeof AppSettingsPreferencesRouteImport;
+      parentRoute: typeof AppSettingsRouteRoute;
+    };
+    '/_app/settings/security': {
+      id: '/_app/settings/security';
+      path: '/security';
+      fullPath: '/settings/security';
+      preLoaderRoute: typeof AppSettingsSecurityRouteImport;
+      parentRoute: typeof AppSettingsRouteRoute;
     };
     '/_app/trackers/': {
       id: '/_app/trackers/';
@@ -864,6 +938,23 @@ const AppDriversRouteRouteWithChildren = AppDriversRouteRoute._addFileChildren(
   AppDriversRouteRouteChildren,
 );
 
+interface AppSettingsRouteRouteChildren {
+  AppSettingsDevicesRoute: typeof AppSettingsDevicesRoute;
+  AppSettingsPreferencesRoute: typeof AppSettingsPreferencesRoute;
+  AppSettingsSecurityRoute: typeof AppSettingsSecurityRoute;
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute;
+}
+
+const AppSettingsRouteRouteChildren: AppSettingsRouteRouteChildren = {
+  AppSettingsDevicesRoute: AppSettingsDevicesRoute,
+  AppSettingsPreferencesRoute: AppSettingsPreferencesRoute,
+  AppSettingsSecurityRoute: AppSettingsSecurityRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
+};
+
+const AppSettingsRouteRouteWithChildren =
+  AppSettingsRouteRoute._addFileChildren(AppSettingsRouteRouteChildren);
+
 interface AppTrackersRouteRouteChildren {
   AppTrackersNewRoute: typeof AppTrackersNewRoute;
   AppTrackersIndexRoute: typeof AppTrackersIndexRoute;
@@ -917,6 +1008,7 @@ const AppVehiclesRouteRouteWithChildren =
 interface AppRouteRouteChildren {
   AppDepotsRouteRoute: typeof AppDepotsRouteRouteWithChildren;
   AppDriversRouteRoute: typeof AppDriversRouteRouteWithChildren;
+  AppSettingsRouteRoute: typeof AppSettingsRouteRouteWithChildren;
   AppTrackersRouteRoute: typeof AppTrackersRouteRouteWithChildren;
   AppUsersRouteRoute: typeof AppUsersRouteRouteWithChildren;
   AppVehiclesRouteRoute: typeof AppVehiclesRouteRouteWithChildren;
@@ -926,7 +1018,6 @@ interface AppRouteRouteChildren {
   AppInboxRoute: typeof AppInboxRoute;
   AppMessagesRoute: typeof AppMessagesRoute;
   AppReportsRoute: typeof AppReportsRoute;
-  AppSettingsRoute: typeof AppSettingsRoute;
   AppTransitRoute: typeof AppTransitRoute;
   AppIndexRoute: typeof AppIndexRoute;
 }
@@ -934,6 +1025,7 @@ interface AppRouteRouteChildren {
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppDepotsRouteRoute: AppDepotsRouteRouteWithChildren,
   AppDriversRouteRoute: AppDriversRouteRouteWithChildren,
+  AppSettingsRouteRoute: AppSettingsRouteRouteWithChildren,
   AppTrackersRouteRoute: AppTrackersRouteRouteWithChildren,
   AppUsersRouteRoute: AppUsersRouteRouteWithChildren,
   AppVehiclesRouteRoute: AppVehiclesRouteRouteWithChildren,
@@ -943,7 +1035,6 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppInboxRoute: AppInboxRoute,
   AppMessagesRoute: AppMessagesRoute,
   AppReportsRoute: AppReportsRoute,
-  AppSettingsRoute: AppSettingsRoute,
   AppTransitRoute: AppTransitRoute,
   AppIndexRoute: AppIndexRoute,
 };

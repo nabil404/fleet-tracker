@@ -4,7 +4,6 @@ import { AuthService } from '@thallesp/nestjs-better-auth';
 import { isAdmin, mayEdit } from '@tracker/types/access';
 import type { CompanyRole, InvitedRole } from '@tracker/types/company';
 import type { User, UserList } from '@tracker/types/users';
-import { verifyPassword } from 'better-auth/crypto';
 import { and, arrayContains, asc, count, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { CodedException } from '@/common/errors/coded.exception';
 import { ValidationFailedException } from '@/common/errors/validation-failed.exception';
@@ -16,8 +15,7 @@ import { changeFleet } from '@/db/fleet-change';
 import { invitation, member, session, user } from '@/db/schema';
 import { withCompany, type Transaction } from '@/db/with-company';
 import type { Auth } from '../auth/auth.config';
-import { currentHash } from '../auth/password-policy';
-import { clearSignInAttempts, countSignInAttempt } from '../auth/sign-in-attempts';
+import { requireCurrentPassword } from '../auth/current-password';
 import { INVITATION_MS } from '../company/invitations';
 import { hasAccess, type ActiveCompany } from '../company/memberships';
 import { sendInvitation } from '../company/send-invitation';
@@ -249,7 +247,10 @@ export class UsersService {
 
   /** Gives the company to another admin. The owner stays an admin. */
   async makeOwner(company: ActiveCompany, id: string, password: string): Promise<User> {
-    await this.requirePassword(company, password);
+    const { userId, email } = await withCompany(this.db, company.id, (tx) =>
+      requireActor(tx, company),
+    );
+    await requireCurrentPassword(this.db, { id: userId, email }, password);
     return this.change(company, async (tx, actor) => {
       // Of two transfers at once, the second finds that it no longer comes from the owner.
       if (!mayEdit(actor.role, 'admins')) throw roleNotAllowed();
@@ -263,25 +264,6 @@ export class UsersService {
       await tx.update(member).set({ role: 'owner' }).where(eq(member.id, id));
       return { id, notice: `${actor.name} made ${person.name} the Owner.` };
     });
-  }
-
-  /** Wrong tries count as they do at sign-in, so an open browser does not help with guessing. */
-  private async requirePassword(company: ActiveCompany, password: string): Promise<void> {
-    const { userId, email } = await withCompany(this.db, company.id, (tx) =>
-      requireActor(tx, company),
-    );
-    const attempt = await countSignInAttempt(this.db, email);
-    if (!attempt.allowed) {
-      const { retryAfterSeconds } = attempt;
-      throw new CodedException(429, 'AUTH_ACCOUNT_LOCKED', 'Too many wrong passwords', {
-        retryAfterSeconds,
-      });
-    }
-    const hash = await currentHash(this.db, userId);
-    if (!hash || !(await verifyPassword({ hash, password }))) {
-      throw new CodedException(403, 'AUTH_WRONG_PASSWORD', 'The password is wrong');
-    }
-    await clearSignInAttempts(this.db, email);
   }
 
   private async change(

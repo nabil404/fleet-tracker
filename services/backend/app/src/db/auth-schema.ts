@@ -96,6 +96,12 @@ export const verification = pgTable(
   (table) => [index('verification_identifier_idx').on(table.identifier)],
 );
 
+export const files = pgTable('files', {
+  id: uuid('id')
+    .default(sql`pg_catalog.gen_random_uuid()`)
+    .primaryKey(),
+});
+
 export const organization = pgTable(
   'organization',
   {
@@ -130,6 +136,9 @@ export const member = pgTable(
     suspendedAt: timestamp('suspended_at'),
     removedAt: timestamp('removed_at'),
     lastActiveAt: timestamp('last_active_at'),
+    photoFileId: uuid('photo_file_id').references(() => files.id, {
+      onDelete: 'no action',
+    }),
   },
   (table) => [
     index('member_organizationId_idx').on(table.organizationId),
@@ -211,6 +220,10 @@ export const accountRelations = relations(account, ({ one }) => ({
   }),
 }));
 
+export const filesRelations = relations(files, ({ many }) => ({
+  members: many(member),
+}));
+
 export const organizationRelations = relations(organization, ({ many }) => ({
   sessions: many(session),
   members: many(member),
@@ -225,6 +238,10 @@ export const memberRelations = relations(member, ({ one }) => ({
   user: one(user, {
     fields: [member.userId],
     references: [user.id],
+  }),
+  files: one(files, {
+    fields: [member.photoFileId],
+    references: [files.id],
   }),
 }));
 

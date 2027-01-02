@@ -80,6 +80,9 @@
     "ownerOnly": "Only the Owner can change a Fleet Admin.",
     "ownAccess": "You cannot change your own access.",
     "wrongPassword": "This password is wrong",
+    "passwordWeak": "Meet all three rules below",
+    "passwordReused": "Choose a password you have not used",
+    "wrongCode": "This code is wrong. Enter the one your app shows now.",
     "tooManyPasswords_one": "Too many wrong passwords. Try again in {{count}} minute.",
     "tooManyPasswords_other": "Too many wrong passwords. Try again in {{count}} minutes.",
     "emailInvalid": "Enter a work email",
@@ -154,6 +157,13 @@
     "showLabel": "Show password",
     "hide": "Hide",
     "hideLabel": "Hide password"
+  },
+  "passwordRules": {
+    "title": "Password rules",
+    "minLength": "At least {{min}} characters",
+    "number": "One number",
+    "symbol": "One symbol",
+    "met": ", done"
   },
   "file": {
     "tooLarge": "Choose a file smaller than {{size}} MB",

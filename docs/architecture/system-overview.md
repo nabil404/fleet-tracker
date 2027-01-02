@@ -47,8 +47,10 @@ A request passes three checks:
 | Route | Work |
 | --- | --- |
 | `/api/v1/auth/*` | Better Auth: sign-in, sign-out, password reset and two-step sign-in |
-| `GET /api/v1/me` | The person, their company, their role, and their depots if they may not change every one |
-| `POST /api/v1/session/activity` | Keeps an idle session open |
+| `/api/v1/me` | The person, their company, their role, and their depots if they may not change every one. They change their own name, phone number and photo here |
+| `/api/v1/me/password`, `/api/v1/me/security` | Changes the password, and says when it last changed and whether two-step sign-in is on |
+| `/api/v1/me/devices` | Where the person is signed in. Signs out one device, or all others |
+| `POST /api/v1/session/activity` | Keeps an idle session open, and notes when the device was last active |
 | `GET /api/v1/invitations/:token` | What an invitation offers |
 | `POST /api/v1/invitations/:token/accept` | Joins the company, and creates the account if needed |
 | `/api/v1/users` | For fleet admins: members and open invitations as one list. Invites, changes, suspends and removes them, and transfers the ownership |
@@ -95,7 +97,7 @@ The server sends two messages on `/realtime`. Their types are in `packages/types
 - If Redis drops, the gateway closes every client with code 1011. The page reconnects and gets a new snapshot.
 - The page waits 1 second before it reconnects, and doubles the wait after each failure, up to 30 seconds.
 - The gateway closes connections with code 1008 when their origin is not in `WEB_ORIGINS`.
-- The gateway takes the company from the session. It closes a connection with code 4401 when there is no session, and 4403 when the person is in no company. The page does not reconnect after these.
+- The gateway takes the company from the session. It closes a connection with code 4401 when there is no session, and 4403 when the person is in no company. The page then asks the API who is signed in. It leaves for the sign-in page, or reconnects when the person has a new session, as after turning two-step sign-in on.
 - It checks every connection again each minute, so signing out, an expired session or removal from the company ends it.
 
 ## Database topology
@@ -132,7 +134,7 @@ The login tables have no policy, because they are read before the company is kno
 | Table | Contents |
 | --- | --- |
 | `user`, `account`, `session`, `verification`, `two_factor` | People, password hashes, sessions, reset links and two-step secrets |
-| `organization`, `member`, `invitation` | Companies, who belongs to them with which role and depots, and invitations. A removed member keeps the row, with `removed_at`, and a suspended one has `suspended_at`. |
+| `organization`, `member`, `invitation` | Companies, who belongs to them with which role, depots and photo, and invitations. A removed member keeps the row, with `removed_at`, and a suspended one has `suspended_at`. |
 | `password_history` | The last passwords of each person, as hashes |
 | `sign_in_attempts` | Wrong passwords, counted for each email |
 

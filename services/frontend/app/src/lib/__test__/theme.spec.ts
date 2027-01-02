@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { currentTheme, toggleTheme, watchTheme } from '../theme';
+import { chooseTheme, currentTheme, toggleTheme, watchTheme } from '../theme';
 
 const system = Object.assign(new EventTarget(), { matches: false });
 
@@ -44,4 +44,13 @@ it('ignores a stored value it does not know', () => {
   localStorage.setItem('theme', 'purple');
   setSystem(true);
   expect(currentTheme()).toBe('dark');
+});
+
+it('keeps a chosen theme that is the one of the system, until Match Device', () => {
+  setSystem(true);
+  chooseTheme('dark');
+  setSystem(false);
+  expect(currentTheme()).toBe('dark');
+  chooseTheme('device');
+  expect(currentTheme()).toBe('light');
 });

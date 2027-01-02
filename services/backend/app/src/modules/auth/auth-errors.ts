@@ -12,7 +12,7 @@ type AuthError = { statusCode: number; body?: { code?: unknown; message?: unknow
 const codes: Record<string, ErrorCode> = {
   INVALID_EMAIL_OR_PASSWORD: 'AUTH_INVALID_CREDENTIALS',
   INVALID_TOKEN: 'AUTH_INVALID_TOKEN',
-  // POST /change-password and /two-factor/*, when the current password is wrong.
+  // POST /two-factor/* without a password. The hook in auth.config.ts checks the others.
   INVALID_PASSWORD: 'AUTH_WRONG_PASSWORD',
   INVALID_CODE: 'AUTH_INVALID_CODE',
   INVALID_BACKUP_CODE: 'AUTH_INVALID_CODE',

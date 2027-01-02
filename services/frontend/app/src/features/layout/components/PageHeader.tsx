@@ -60,7 +60,11 @@ export function PageHeader({
         <div className="ml-auto flex gap-3">
           <ClockBox />
           <div className={cn(boxClass, '@max-[840px]:px-3')}>
-            <Initials name={me.user.name} className="bg-secondary" />
+            <Initials
+              name={me.user.name}
+              photoUrl={me.user.photoUrl}
+              className="bg-secondary"
+            />
             <div className="max-w-48 @max-[840px]:sr-only">
               <div className="ui-label truncate">{me.user.name}</div>
               <div className="caption text-muted-foreground">{t(roleKeys[me.role])}</div>
@@ -81,7 +85,7 @@ export function PhoneHeader({ title, live = false, me }: HeaderProps) {
         <div className="min-w-0 flex-1">
           <Logo />
         </div>
-        <Initials name={me.user.name} />
+        <Initials name={me.user.name} photoUrl={me.user.photoUrl} />
         <span className="sr-only">{me.user.name}</span>
       </div>
       <div className="flex items-center justify-between gap-3">

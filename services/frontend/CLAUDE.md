@@ -1,6 +1,6 @@
 # Frontend
 
-React app with the MapLibre live map, and the vehicles, drivers, trackers, depots and users, built with Vite. The code is in `app/`.
+React app with the MapLibre live map, the vehicles, drivers, trackers, depots and users, and each person's settings, built with Vite. The code is in `app/`.
 
 ## Folder structure
 
@@ -11,14 +11,15 @@ app/src/
 ├── components/
 │   ├── ui/              # shadcn/ui components, restyled to the design. No data fetching, no app state
 │   ├── list/            # parts of a list page: toolbar, tabs, table rows, cards, pager, details, history
-│   ├── form/            # parts of a form page: bar, fields, SearchPicker, file button, popup that asks
-│   └── logo.tsx, panel.tsx, status-label.tsx, driver-photo.tsx, initials.tsx
+│   ├── form/            # parts of a form page: bar, fields, SearchPicker, file button, password rules, popup that asks
+│   └── breadcrumb.tsx, logo.tsx, panel.tsx, status-label.tsx, driver-photo.tsx, initials.tsx
 ├── features/            # one folder for each domain
 │   ├── auth/            # sign-in, password and invitation screens
 │   ├── depots/          # Depots tab: the list with a map, Add and Edit
 │   ├── drivers/         # Drivers tab: the list, details, Add and Edit
 │   ├── fleet/           # Dashboard tab with the map, and the realtime connection
 │   ├── layout/          # side menu and page header around every tab. tabs.ts lists the tabs
+│   ├── settings/        # Settings tab, for everyone: Profile, Security, Preferences and Devices
 │   ├── trackers/        # Trackers tab: the list, details, Add Tracker and Edit
 │   ├── users/           # Users tab, for admins: the list, details, Invite, Edit and Transfer Ownership
 │   └── vehicles/        # Vehicles tab: the list, details, Add and Edit
@@ -100,17 +101,18 @@ pnpm --filter frontend exec vitest run src/features/fleet/lib/__test__/vehicle-s
 - The errors of trackers, vehicles, drivers, depots, users and files have their text in `lib/fleet-problems.ts` and `common.json`. After a failed save, `showRefusal` puts it under the field it is about.
 - Make every change to the fleet with `useFleetChange` or `useRemoval`. They refresh trackers, vehicles, drivers, depots and users together, because one change shows on several pages. For a change that is not a removal but offers Undo, use `useUndoable`.
 - An edit sends only the fields that changed (`changesOf`), so it does not undo what someone else changed in the meantime.
+- A form that opens inside a page, and closes without leaving it, uses `useDiscard` in place of `useDiscardCheck`. Its `close` asks first.
 - A form uploads its files after it saves the record. When an upload fails, the record stays saved and Edit is open, so say which file failed.
 - `Button` is `type="button"` unless you say `type="submit"`.
 - `useAccess` says what the person may change. `mayEdit(area)` goes by the role. `ownDepots` is the list they may change, or null for every depot. `lockedTo(depotId)` names those depots when something is in another one, for the sentence that stands in place of the buttons. Use `useTrackerLock` for a tracker, and `DepotField` for the depot in a form.
-- On the Users page, `rightsOver(me, user)` says what the admin may do with a person. After a change to the signed-in person's own name or role, call `useRefreshMe`, or the header and the menu keep the old one.
+- On the Users page, `rightsOver(me, user)` says what the admin may do with a person. After a change to the signed-in person's own name, photo or role, call `useRefreshMe`, or the header and the menu keep the old one.
 - A dispatcher gets no whole tracker number, so show it with `trackerNumber` from `lib/tracker-number.ts`.
 - Never put an email address in a URL. The screens pass it on through `features/auth/lib/tab-memory.ts`.
 - Pass a `redirect` from the address bar through `safeRedirect`. In `validateSearch`, set a refused value to `undefined`: the router puts back the raw value for a key you leave out.
 - A route's id includes its folder, its address does not: `getRouteApi('/(auth)/sign-in')`, but `<Link to="/sign-in">`.
 - Pages for people who are signed out have `beforeLoad: guestsOnly` in their route file. Add new ones to the list in `src/__test__/router.spec.ts`.
 - Tabs are the files in `routes/_app/`. Their parent, `routes/_app/route.tsx`, checks the session. To build a tab, replace `EmptyTab` in its route file with a component from a feature. A new tab also needs an entry in one of the groups in `features/layout/tabs.ts`. Set `live` there only when the tab shows live data, `area` when not everyone has it, and `ownToolbar` when the page draws its own toolbar. `area` only hides the tab: its route also needs `requireAccess('view', area)` as its loader. A form's route needs `requireAccess('edit', area)`.
-- `AppLayout` puts the one realtime connection, `LiveFleetProvider`, around every tab, so it stays open when the tab changes. In a tab, read vehicles with `useLiveFleet`, never `useRealtimeVehicles`.
+- `AppLayout` puts the one realtime connection, `LiveFleetProvider`, around every tab, so it stays open when the tab changes. In a tab, read vehicles with `useLiveFleet`, never `useRealtimeVehicles`. When the server refuses the connection, the app asks who is signed in and connects again if the person still is: turning two-step sign-in on or off replaces their session.
 - The tabs scroll inside `<main>`, not the window. The wide page header is above `<main>`, so it stays in view. On a phone the header is inside and scrolls away. The router scrolls `<main>` to the top for each new address. Use `resetScroll: false` when only the search part changes and the page should stay where it is. The list's pager does its own scrolling, to the top of the list.
 - `ListToolbar` stays in view and puts its height on `<main>` as `--toolbar-height`. Place anything else that sticks on a list page below it, as `list-with-details.tsx` does.
 - A form asks before it loses changes with `useDiscardCheck`. Go on after a save with `ignoreBlocker: true`, or it asks then too.
@@ -125,7 +127,7 @@ pnpm --filter frontend exec vitest run src/features/fleet/lib/__test__/vehicle-s
 - There are three fonts, which ship with the app through `@fontsource`. IBM Plex Sans is the default. Put `data` beside a type style to set an ID, a plate, a license or tracker number, coordinates, a speed, a distance or the clock in IBM Plex Mono. Use `font-condensed`, Barlow Semi Condensed, for status words and text on a map. For another weight, add its import to `main.tsx`.
 - The app's icons are the source for the design system, which has the same Lucide drawings. After an update of `lucide-react`, or a new menu icon, update the design system too.
 - `cn` does not know the type styles in `index.css`, such as `caption` and `body`, so it keeps a `text-sm` or `leading-*` beside them, and that one wins. Do not put both on an element unless you want that.
-- `app/src/lib/theme.ts` sets `data-theme` on `<html>`. It follows the system until the person picks the other theme, which stays in `localStorage`. Never use `prefers-color-scheme` in styles. The script in `index.html` repeats the rule for the first paint, so change both together.
+- `app/src/lib/theme.ts` sets `data-theme` on `<html>`. It follows the system until the person picks a theme in Settings or with the switch in the menu. The choice stays in `localStorage`. Never use `prefers-color-scheme` in styles. The script in `index.html` repeats the rule for the first paint, so change both together.
 - The maps follow them too. `lib/map/map-style.ts` reads the variables for the base map, and `lib/map/map.css` styles the controls and popups. The live map's `map.css` has its markers, and `lib/map/depot-pin.css` the depots' signs on both maps. To change the tile provider, set `VITE_MAP_TILES_URL` to a TileJSON address with OpenMapTiles-schema tiles.
 - MapLibre reports a bad style only in the browser console, and the map is then blank with its markers. After a change to `map-style.ts`, open the live map and the Depots page in both themes. In a hidden browser window the streets take many seconds to appear.
 - Show a missing value as missing, never as a default. For example, unknown ignition shows as "Not available".

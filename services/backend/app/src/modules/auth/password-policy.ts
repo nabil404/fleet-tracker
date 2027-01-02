@@ -15,6 +15,12 @@ const messages = {
   MISSING_SYMBOL: 'Must have a symbol',
 };
 
+export const PASSWORD_REUSED: FieldError = {
+  code: 'PASSWORD_REUSED',
+  message: 'Used here before',
+  params: {},
+};
+
 export function brokenPasswordRules(password: string): FieldError[] {
   return PASSWORD_RULES.filter((rule) => !rule.test(password)).map(({ code }) => {
     const params: ErrorParams = code === 'MIN_LENGTH' ? { min: PASSWORD_MIN_LENGTH } : {};

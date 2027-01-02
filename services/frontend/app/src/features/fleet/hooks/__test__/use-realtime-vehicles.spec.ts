@@ -34,10 +34,12 @@ class FakeSocket extends EventTarget {
 }
 const newest = () => FakeSocket.all.at(-1)!;
 const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
-const start = () => renderHook(() => useRealtimeVehicles('ws://localhost/realtime'));
+let onRefused: ReturnType<typeof vi.fn<() => Promise<void>>>;
+const start = () => renderHook(() => useRealtimeVehicles('ws://localhost/realtime', onRefused));
 
 beforeEach(() => {
   FakeSocket.all = [];
+  onRefused = vi.fn(async () => {});
   vi.useFakeTimers();
   vi.stubGlobal('WebSocket', FakeSocket);
 });
@@ -92,11 +94,29 @@ it('starts again from 1 second after a good connection', () => {
   expect(FakeSocket.all).toHaveLength(4);
 });
 
-it.each([4401, 4403])('stops when the server closes with %i', (code) => {
+it.each([4401, 4403])('checks who is signed in after %i, and then connects again', async (code) => {
+  let answer = () => {};
+  onRefused.mockReturnValue(new Promise((resolve) => (answer = resolve)));
   const { result } = start();
   newest().receive({ type: 'snapshot', vehicles: [vehicle] });
   newest().drop(code);
   expect(result.current.status).toBe('refused');
+  wait(60_000);
+  expect(FakeSocket.all).toHaveLength(1);
+
+  await act(async () => answer());
+  wait(1000);
+  expect(FakeSocket.all).toHaveLength(2);
+  newest().receive({ type: 'snapshot', vehicles: [vehicle] });
+  expect(result.current.status).toBe('live');
+  expect(onRefused).toHaveBeenCalledOnce();
+});
+
+it('stays closed when the check finds that the person is signed out', async () => {
+  const { unmount } = start();
+  onRefused.mockImplementation(async () => unmount());
+  newest().drop(4401);
+  await act(async () => {});
   wait(60_000);
   expect(FakeSocket.all).toHaveLength(1);
 });

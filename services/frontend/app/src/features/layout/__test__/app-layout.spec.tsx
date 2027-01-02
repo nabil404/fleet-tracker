@@ -40,7 +40,13 @@ beforeEach(() => {
       return Response.json({ error }, { status: 401 });
     }
     return Response.json({
-      user: { id: 'u', name: 'Ana Silva', email: 'ana@example.com' },
+      user: {
+          id: 'u',
+          name: 'Ana Silva',
+          email: 'ana@example.com',
+          phoneNumber: null,
+          photoUrl: null,
+        },
       company: { id: 'a', name: 'Acme' },
       role: 'admin',
       depots: null,

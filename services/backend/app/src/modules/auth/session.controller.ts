@@ -1,7 +1,7 @@
 import { Controller, HttpCode, Inject, Post } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { ApiErrorResponse } from '@/common/errors/api-error-response.decorator';
 import { DB, type Database } from '@/db/database';
 import { member, session as sessions } from '@/db/schema';
@@ -20,15 +20,20 @@ export class SessionController {
     operationId: 'reportActivity',
     summary: 'Keep a session open while the person uses the app',
     description:
-      'Without "Keep me signed in", a session ends 30 minutes after the last call. It also sets when the person was last active, which the Users page shows.',
+      'Without "Keep me signed in", a session ends 30 minutes after the last call. It also sets when the person was last active, which the Users page and the list of devices show.',
   })
   @ApiResponse({ status: 204, description: 'The session is open.' })
   @ApiErrorResponse(401, 'The session has ended. The code is AUTH_UNAUTHENTICATED.')
   async reportActivity(@Session() { session }: UserSession): Promise<void> {
     await this.db
       .update(sessions)
-      .set({ expiresAt: new Date(Date.now() + IDLE_TIMEOUT_MS) })
-      .where(and(eq(sessions.id, session.id), eq(sessions.idleTimeout, true)));
+      // Also sets updatedAt, which Settings shows as when the device was last active.
+      .set({
+        expiresAt: sql`case when ${sessions.idleTimeout}
+          then ${sql.param(new Date(Date.now() + IDLE_TIMEOUT_MS), sessions.expiresAt)}::timestamp
+          else ${sessions.expiresAt} end`,
+      })
+      .where(eq(sessions.id, session.id));
     const { userId, activeOrganizationId: companyId } = session;
     if (!companyId) return;
     await this.db

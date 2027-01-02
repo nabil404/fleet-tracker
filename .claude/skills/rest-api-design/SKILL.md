@@ -94,7 +94,7 @@ Detailed implementations in the `references/` directory:
 These facts override the generic guidance above and in `references/`.
 
 - **What exists:** `POST /api/v1/telemetry`, which only Traccar calls, Better Auth at
-  `/api/v1/auth`, `/me`, `/session/activity`, `/invitations/:token`, `/trackers`,
+  `/api/v1/auth`, `/me`, `/session/activity`, `/invitations/:token`, `/users`, `/trackers`,
   `/vehicles`, `/drivers` and `/depots`. Routes for shipments are not built yet.
 - **Traccar calls `POST /api/v1/telemetry`.** The path is also in `FORWARD_URL` in
   `services/gps-gateway/compose.yaml`, so change the two together. Its status codes decide whether Traccar

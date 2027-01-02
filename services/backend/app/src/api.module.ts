@@ -12,6 +12,7 @@ import { DatabaseModule } from './db/database.module';
 import { DepotsModule } from './modules/depots/depots.module';
 import { DriversModule } from './modules/drivers/drivers.module';
 import { FILE_CLEANUP_QUEUE } from './modules/files/file-cleanup.processor';
+import { MeModule } from './modules/me/me.module';
 import { RealtimeEvents } from './modules/realtime/realtime-events';
 import { RealtimeGateway } from './modules/realtime/realtime.gateway';
 import { TelemetryStore } from './modules/telemetry/telemetry-store';
@@ -38,6 +39,7 @@ import { SourcesModule } from './modules/sources/sources.module';
     SourcesModule,
     DepotsModule,
     DriversModule,
+    MeModule,
     TrackersModule,
     UsersModule,
     VehiclesModule,

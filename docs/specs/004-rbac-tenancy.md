@@ -19,9 +19,10 @@ How the parts fit together is in the [system overview](../architecture/system-ov
 | New password | At least 12 characters, one number, one symbol, and not one of the last 10 used |
 | Wrong passwords | After 5, the account locks for 15 minutes. An unknown email counts the same way, so the form does not show which accounts exist. |
 | Password reset link | Works once, for 30 minutes. It unlocks the account, ends every session and forgets trusted devices. |
+| New password in Settings | Needs the current password. It ends every other session and forgets trusted devices. |
 | "Keep me signed in" ticked | Signed in for 30 days |
 | "Keep me signed in" not ticked | Signed out after 30 minutes without activity |
-| Two-step sign-in | Optional. A 6-digit code from an authenticator app, or a recovery code that works once. "Skip the code on this device" lasts 30 days. |
+| Two-step sign-in | Optional. A 6-digit code from an authenticator app, or a recovery code that works once. "Skip the code on this device" lasts 30 days. Everyone turns it on and off in Settings, with their password. Turning it off forgets trusted devices. |
 
 ## Companies
 
@@ -72,6 +73,15 @@ The Owner can transfer the ownership to another active admin, with their passwor
 - **A new role or depot** applies from the person's next request.
 - **Every active admin gets an email** when an admin is invited, made, suspended, restored, removed or no longer one, and when the ownership moves.
 
+### Settings
+
+Settings is the same for every role. Each person changes only their own record there:
+
+- **Profile:** their name, phone number and photo. The email, role and depots only show.
+- **Security:** their password and two-step sign-in. Wrong passwords count toward the same lock as at sign-in.
+- **Devices:** where they are signed in, by browser and system. They can sign out one device or all others. An iPad can show as a Mac, because it identifies itself as one.
+- **Preferences:** the theme, which stays in that browser.
+
 ### Depots of their own
 
 A manager or dispatcher can be set to one or more depots. They see every depot, and change only their own.
@@ -101,5 +111,6 @@ Two companies, checked in `services/backend/app/test/integration/`:
 - `modules/company/own-depot.int-spec.ts`: a manager with one depot is refused on every change to the records of another one, and on links between the two. A manager with two depots can move and link between them, and is refused in a third.
 - `modules/users/users.int-spec.ts`: who may do what to whom, suspending, removing and undoing, the transfer of the ownership, and the emails to the admins.
 - `modules/company/` and `modules/auth/`: invitations, roles, sign-in, lockout, reset, idle sessions and two-step sign-in.
+- `modules/me/me.int-spec.ts`: each role changes only itself, and never its role, depots or email. Nobody sees or ends another person's sessions, and no session token is in an answer.
 
 Test each new route with an ID from the other company.

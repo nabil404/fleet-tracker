@@ -90,13 +90,9 @@ Nobody can sign up. A company starts with the `company:create` script above, whi
 
 The owner and the other fleet admins invite and manage everyone else on the Users page, <http://localhost:5173/users>. [Spec 004](docs/specs/004-rbac-tenancy.md#access-rules) says what each role may do. In development, Mailpit catches the invitations at <http://localhost:8025>.
 
-Turn on two-step sign-in for a person. The script asks for their password and a code from their authenticator app:
+Everyone changes their own name, photo and password, turns on two-step sign-in and signs out their devices in Settings, <http://localhost:5173/settings>.
 
-```bash
-pnpm --filter backend two-step:enable --email you@example.com
-```
-
-The scripts run the built code, so run `pnpm --filter backend build` first. They need PostgreSQL, and the mail server from `SMTP_URL`.
+The script runs the built code, so run `pnpm --filter backend build` first. It needs PostgreSQL, and the mail server from `SMTP_URL`.
 
 ## Browse the databases
 
@@ -179,7 +175,7 @@ pnpm test:int
 
 ## Limits for now
 
-- Inviting people and turning on two-step sign-in have an API and a script, but no screen.
+- Someone who loses both their phone and their recovery codes cannot sign in, and no screen or script turns two-step sign-in off for them.
 - A person in two companies always opens the one they joined first.
 - Anyone who knows an email address can lock that account for 15 minutes by typing wrong passwords. A password reset unlocks it.
 - The Terms and Privacy Policy named on the invitation page do not exist yet.

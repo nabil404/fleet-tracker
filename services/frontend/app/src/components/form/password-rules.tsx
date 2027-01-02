@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { passwordRuleKeys } from '@/i18n/status-keys';
 
 export function PasswordRules({ password }: { password: string }) {
-  const { t } = useTranslation('auth');
+  const { t } = useTranslation();
   return (
     <ul aria-label={t('passwordRules.title')} className="flex flex-col gap-1">
       {PASSWORD_RULES.map(({ code, test }) => {

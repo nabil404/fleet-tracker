@@ -24,7 +24,7 @@ export function useRefreshMe(): () => Promise<void> {
 
 /** Who is signed in, or null. Unlike /me, it also answers for a person in no company. */
 export const getSession = (signal?: AbortSignal) =>
-  api<{ user: Me['user'] } | null>('/auth/get-session', { signal });
+  api<{ user: Pick<Me['user'], 'id' | 'name' | 'email'> } | null>('/auth/get-session', { signal });
 
 const invitationPath = (token: string) => `/invitations/${encodeURIComponent(token)}`;
 

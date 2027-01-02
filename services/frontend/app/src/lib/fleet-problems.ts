@@ -27,6 +27,7 @@ const fieldTexts: Texts = {
   DEPOT_NAME_TAKEN: problem('depotNameTaken'),
   USER_EMAIL_TAKEN: ({ userName }) => say('takenBy', { name: userName }),
   AUTH_WRONG_PASSWORD: problem('wrongPassword'),
+  AUTH_INVALID_CODE: problem('wrongCode'),
 };
 const fieldOf: Partial<Record<ErrorCode, string>> = {
   TRACKER_PHONE_TAKEN: 'phoneNumber',
@@ -36,6 +37,7 @@ const fieldOf: Partial<Record<ErrorCode, string>> = {
   DEPOT_NAME_TAKEN: 'name',
   USER_EMAIL_TAKEN: 'email',
   AUTH_WRONG_PASSWORD: 'password',
+  AUTH_INVALID_CODE: 'code',
 };
 
 /** Whole sentences, for a message that stands alone. */
@@ -90,15 +92,20 @@ const invalidTexts: Record<string, ProblemKey> = {
   emergencyContact: 'phoneInvalid',
   nextServiceKm: 'serviceTooLow',
   email: 'emailInvalid',
+  newPassword: 'passwordWeak',
 };
 
 function fieldProblems(error: Error): { field: string; text: string }[] {
   if (!(error instanceof ApiError)) return [];
   const field = fieldOf[error.code];
   if (field) return [{ field, text: fieldTexts[error.code]!(error.params) }];
-  return Object.keys(error.fields).map((name) => ({
+  return Object.entries(error.fields).map(([name, errors]) => ({
     field: name,
-    text: say(invalidTexts[name] ?? 'invalid'),
+    text: say(
+      errors.some(({ code }) => code === 'PASSWORD_REUSED')
+        ? 'passwordReused'
+        : (invalidTexts[name] ?? 'invalid'),
+    ),
   }));
 }
 

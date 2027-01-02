@@ -1,8 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
-import { AuthService } from '@thallesp/nestjs-better-auth';
+import { desc } from 'drizzle-orm';
 import { session, twoFactor, user } from '@/db/schema';
-import type { Auth } from '@/modules/auth/auth.config';
-import { enableTwoStep, type TwoStepSetup } from '@/modules/auth/enable-two-step';
 import { MailService } from '@/modules/mail/mail.service';
 import { testConfig } from '@test/utils/config';
 import { resetDb, testDb } from '@test/utils/database';
@@ -14,18 +12,10 @@ import { codeFor } from '@test/utils/totp';
 const EMAIL = 'ana@example.com';
 const db = testDb();
 let app: INestApplication;
-let auth: Auth;
-let setup: TwoStepSetup;
-
-const enable = (password = PASSWORD, readCode = (s: TwoStepSetup) => codeFor(s.totpURI)) =>
-  enableTwoStep(auth, { email: EMAIL, password }, async (shown) => {
-    setup = shown;
-    return readCode(shown);
-  });
+let setup: { totpURI: string; backupCodes: string[] };
 
 beforeAll(async () => {
   app = await startApi(testConfig);
-  auth = app.get<AuthService<Auth>>(AuthService).instance;
 });
 beforeEach(async () => {
   await resetDb(db);
@@ -43,6 +33,26 @@ const verify = (browser: Browser, code = codeFor(setup.totpURI), trustDevice = f
   browser.post('/auth/two-factor/verify-totp', { code, trustDevice });
 const recover = (browser: Browser, code: string) =>
   browser.post('/auth/two-factor/verify-backup-code', { code });
+async function signedInBrowser(rememberMe = true): Promise<Browser> {
+  const browser = new Browser(app);
+  expect((await browser.signIn(EMAIL, PASSWORD, rememberMe)).status).toBe(200);
+  return browser;
+}
+async function startSetup(browser: Browser): Promise<void> {
+  const answer = await browser.post('/auth/two-factor/enable', {
+    password: PASSWORD,
+    method: 'totp',
+  });
+  expect(answer.status).toBe(200);
+  setup = answer.body;
+}
+/** Returns the browser that turned it on. */
+async function enable(): Promise<Browser> {
+  const browser = await signedInBrowser();
+  await startSetup(browser);
+  expect((await verify(browser)).status).toBe(200);
+  return browser;
+}
 async function passwordDone(rememberMe = true): Promise<Browser> {
   const browser = new Browser(app);
   const { body } = await browser.signIn(EMAIL, PASSWORD, rememberMe);
@@ -51,28 +61,84 @@ async function passwordDone(rememberMe = true): Promise<Browser> {
 }
 
 describe('turning it on', () => {
-  it('leaves nobody signed in', async () => {
-    expect(await enable()).toBe('enabled');
-    expect(await db.$count(session)).toBe(0);
-    expect(await enable()).toBe('already-enabled');
+  it('starts with the right code, and keeps this browser signed in', async () => {
+    const browser = await signedInBrowser();
+    await startSetup(browser);
+    expect((await browser.get('/me/security')).body.twoStepOn).toBe(false);
+    expect((await verify(browser)).status).toBe(200);
+    expect((await browser.get('/me/security')).body.twoStepOn).toBe(true);
+    await passwordDone();
   });
 
-  it('needs the password', async () => {
-    expect(await enable('wrong-password-1!')).toBe('wrong-password');
-    expect(await db.$count(twoFactor)).toBe(0);
+  it('keeps a 30-minute session a 30-minute one', async () => {
+    const browser = await signedInBrowser(false);
+    await startSetup(browser);
+    await verify(browser);
+    const [{ expiresAt, idleTimeout }] = await db.select().from(session);
+    expect(idleTimeout).toBe(true);
+    expect((expiresAt.getTime() - Date.now()) / 60_000).toBeCloseTo(30, 0);
   });
 
   it('stays off after a wrong code', async () => {
-    expect(await enable(PASSWORD, () => wrongCode())).toBe('wrong-code');
+    const browser = await signedInBrowser();
+    await startSetup(browser);
+    const { status, body } = await verify(browser, wrongCode());
+    expect([status, body.error.code]).toEqual([401, 'AUTH_INVALID_CODE']);
     expect(await db.select().from(user)).toMatchObject([{ twoFactorEnabled: false }]);
-    expect(await db.$count(session)).toBe(0);
     expect((await new Browser(app).signIn(EMAIL)).body.twoFactorRedirect).toBeUndefined();
+  });
+
+  it('can be started again, which ends the first key', async () => {
+    const browser = await signedInBrowser();
+    await startSetup(browser);
+    const first = codeFor(setup.totpURI);
+    await startSetup(browser);
+    expect((await verify(browser, first)).status).toBe(401);
+    expect((await verify(browser)).status).toBe(200);
+  });
+});
+
+it.each(['enable', 'disable'])('counts wrong passwords at %s, and then locks', async (path) => {
+  const browser = await signedInBrowser();
+  const send = (password: string) =>
+    browser.post(`/auth/two-factor/${path}`, { password, method: 'totp' });
+  for (let i = 0; i < 5; i++) {
+    const { status, body } = await send('wrong-password-1!');
+    expect([status, body.error.code]).toEqual([403, 'AUTH_WRONG_PASSWORD']);
+  }
+  const { status, body } = await send(PASSWORD);
+  expect([status, body.error.code]).toEqual([429, 'AUTH_ACCOUNT_LOCKED']);
+  expect((await new Browser(app).signIn(EMAIL)).status).toBe(429);
+  expect(await db.$count(twoFactor)).toBe(0);
+});
+
+describe('turning it off', () => {
+  it('needs the password, and then signs in without a code', async () => {
+    const browser = await enable();
+    expect((await browser.post('/auth/two-factor/disable', {})).status).toBe(400);
+    expect((await browser.get('/me/security')).body.twoStepOn).toBe(true);
+    expect((await browser.post('/auth/two-factor/disable', { password: PASSWORD })).status).toBe(
+      200,
+    );
+    expect((await browser.get('/me/security')).body.twoStepOn).toBe(false);
+    expect((await new Browser(app).signIn(EMAIL)).body.twoFactorRedirect).toBeUndefined();
+  });
+
+  it('forgets every trusted device', async () => {
+    const browser = await enable();
+    const trusted = await passwordDone();
+    await verify(trusted, undefined, true);
+    await browser.post('/auth/two-factor/disable', { password: PASSWORD });
+    await startSetup(browser);
+    await verify(browser);
+    await trusted.post('/auth/sign-out');
+    expect((await trusted.signIn(EMAIL)).body.twoFactorRedirect).toBe(true);
   });
 });
 
 describe('signing in with it', () => {
   beforeEach(async () => {
-    expect(await enable()).toBe('enabled');
+    await enable();
   });
 
   it('opens nothing until the code is right', async () => {
@@ -135,13 +201,26 @@ describe('signing in with it', () => {
     expect((await browser.signIn(EMAIL, newPassword)).body.twoFactorRedirect).toBe(true);
   });
 
+  it('forgets trusted devices after a password change', async () => {
+    const trusted = await passwordDone();
+    await verify(trusted, undefined, true);
+    const newPassword = 'second-password-2!';
+    const change = { currentPassword: PASSWORD, newPassword };
+    expect((await trusted.put('/me/password', change)).status).toBe(204);
+    await trusted.post('/auth/sign-out');
+    expect((await trusted.signIn(EMAIL, newPassword)).body.twoFactorRedirect).toBe(true);
+  });
+
   // Trusting a device clears the cookie that marks a session as not kept.
   it('still ends after 30 idle minutes on a trusted device', async () => {
     const browser = await passwordDone(false);
     await verify(browser, undefined, true);
     await browser.get('/auth/get-session');
     await browser.get('/me');
-    const [{ expiresAt, idleTimeout }] = await db.select().from(session);
+    const [{ expiresAt, idleTimeout }] = await db
+      .select()
+      .from(session)
+      .orderBy(desc(session.createdAt));
     expect(idleTimeout).toBe(true);
     expect((expiresAt.getTime() - Date.now()) / 60_000).toBeCloseTo(30, 0);
   });
