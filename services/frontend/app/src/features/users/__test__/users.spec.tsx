@@ -5,6 +5,7 @@ import { depot, failed, uuid } from '@/__test__/fake-fleet';
 import {
   click,
   confirm,
+  fieldOf,
   follow,
   names,
   open,
@@ -49,6 +50,10 @@ const openUser = async (user: ReturnType<typeof member> | ReturnType<typeof invi
 const popup = async () => within(await screen.findByRole('alertdialog'));
 const headerName = () => within(screen.getAllByRole('banner')[0]);
 
+const depots = () => fieldOf('Depots').textContent;
+const ticked = () =>
+  screen.queryAllByRole('option', { checked: true }).map((each) => each.textContent);
+
 describe('the list', () => {
   it('asks for the tab, the role, the depot, the search and the page', async () => {
     api.users = [
@@ -65,7 +70,7 @@ describe('the list', () => {
     await waitFor(() => expect(names()).toHaveLength(2));
     expect(app.search()).toEqual({ show: 'invited' });
     const table = within(screen.getByRole('table'));
-    expect(table.getByText('Depot 1 +1')).toBeTruthy();
+    expect(table.getByText('2 Depots').title).toBe('Depot 1, Depot 2');
     expect(table.getByText('Invite Expired')).toBeTruthy();
     expect(table.getAllByText('Never')).toHaveLength(2);
 
@@ -74,9 +79,13 @@ describe('the list', () => {
     await waitFor(() => expect(names()).toHaveLength(1));
     await pick('Role', 'All Roles');
     await pick('Depot', 'All Depots');
-    await waitFor(() => expect(app.search()).toEqual({ depotId: 'all' }));
-    expect(api.lastAsked('/users')).toContain('depotId=all');
-    await pick('Depot', 'Any Depot');
+    await waitFor(() => expect(app.search()).toEqual({ depotId: ['all'] }));
+    fireEvent.click(screen.getByRole('option', { name: 'Depot 2' }));
+    await waitFor(() => expect(app.search()).toEqual({ depotId: ['all', uuid(2)] }));
+    await waitFor(() =>
+      expect(api.lastAsked('/users')).toContain(`depotId=all&depotId=${uuid(2)}`),
+    );
+    fireEvent.click(screen.getByRole('option', { name: 'Any Depot' }));
     await waitFor(() => expect(app.search()).toEqual({}));
     await type('Search name or email', 'USER12@');
     await waitFor(() => expect(names()).toHaveLength(1));
@@ -223,10 +232,17 @@ describe('inviting', () => {
     await screen.findByText('Choose a role to see its access.');
     await click('Send Invite');
     await screen.findByText('Enter the full name');
-    for (const text of ['Enter a work email', 'Choose a role', 'Choose a depot']) {
+    for (const text of ['Enter a work email', 'Choose a role']) {
       expect(screen.getByText(text)).toBeTruthy();
     }
-    expect(problems()).toContain('4 details need fixing');
+    expect(problems()).toContain('3 details need fixing');
+    // The depots come with a role that needs them.
+    expect(screen.queryByRole('combobox', { name: 'Depots' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Role' })).toBeTruthy();
+    await pick('Role', 'Dispatcher');
+    expect(screen.getByRole('region', { name: 'Role and Depots' })).toBeTruthy();
+    await click('Send Invite');
+    await screen.findByText('Choose at least one depot');
     expect(api.changes).toEqual([]);
   });
 
@@ -235,14 +251,13 @@ describe('inviting', () => {
     await fillIn();
     await pick('Role', 'Transportation Manager');
     await screen.findByText('Everything except changing depots and users');
-    await pick('Depots', 'Depot 1');
+    await pick('Depots', 'Depot 2');
     await screen.findByText('Changes only in this depot, can view the rest');
-    await openPicker('Depots');
-    await screen.findByRole('option', { name: 'Depot 2' });
-    // What is chosen already is not offered again.
-    expect(screen.queryByRole('option', { name: 'Depot 1' })).toBeNull();
-    fireEvent.click(screen.getByRole('option', { name: 'Depot 2' }));
+    // The list stays open.
+    fireEvent.click(screen.getByRole('option', { name: 'Depot 1' }));
     await screen.findByText('Changes only in these depots, can view the rest');
+    expect(ticked()).toEqual(['Depot 1', 'Depot 2']);
+    expect(depots()).toBe('Depot 1, Depot 2');
     await click('Send Invite');
     await screen.findByText('Invite sent to Sam Okafor');
     expect(api.sent('POST /users')).toEqual({
@@ -257,15 +272,29 @@ describe('inviting', () => {
 
   it('replaces the depots with All Depots, and back', async () => {
     await open('/users/new');
+    await pick('Role', 'Dispatcher');
     await pick('Depots', 'Depot 1');
-    await pick('Depots', 'Depot 2');
-    await click('Remove Depot 1');
-    expect(screen.queryByRole('button', { name: 'Remove Depot 1' })).toBeNull();
-    await pick('Depots', 'All Depots');
+    const choose = (name: string) => fireEvent.click(screen.getByRole('option', { name }));
+    choose('Depot 2');
+    choose('Depot 1');
+    expect(ticked()).toEqual(['Depot 2']);
+    choose('All Depots');
     await screen.findByText('Can make changes in every depot');
-    expect(screen.queryByRole('button', { name: /^Remove Depot/ })).toBeNull();
+    expect(ticked()).toEqual(['All Depots']);
+    choose('Depot 1');
+    expect(ticked()).toEqual(['Depot 1']);
+    choose('Depot 1');
+    expect(ticked()).toEqual([]);
+    expect(depots()).toBe('Choose Depots');
+  });
+
+  it('forgets the depots when the role becomes admin', async () => {
+    await open('/users/new');
+    await pick('Role', 'Dispatcher');
     await pick('Depots', 'Depot 1');
-    await screen.findByRole('button', { name: 'Remove Depot 1' });
+    await pick('Role', 'Fleet Admin');
+    await pick('Role', 'Dispatcher');
+    expect(depots()).toBe('Choose Depots');
   });
 
   it('asks before it invites an admin, who always has every depot', async () => {
@@ -273,7 +302,7 @@ describe('inviting', () => {
     await fillIn();
     await pick('Role', 'Fleet Admin');
     await screen.findByText('Admins can change every depot');
-    expect(screen.getByRole('combobox', { name: 'Depots' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.queryByRole('combobox', { name: 'Depots' })).toBeNull();
     await click('Send Invite');
     expect((await popup()).getByText('Invite Sam Okafor as a Fleet Admin?')).toBeTruthy();
     await confirm('Go Back');
@@ -347,7 +376,7 @@ describe('editing', () => {
     await edit(member(1, { role: 'admin' }));
     await pick('Role', 'Dispatcher');
     await click('Save');
-    await screen.findByText('Choose a depot');
+    await screen.findByText('Choose at least one depot');
     await pick('Depots', 'Depot 2');
     await click('Save');
     expect((await popup()).getByText(/^Their role will change to Dispatcher\./)).toBeTruthy();
@@ -374,7 +403,7 @@ describe('editing', () => {
     await edit(api.self());
     expect(screen.getByText(why)).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Role' }).hasAttribute('disabled')).toBe(true);
-    expect(screen.getByRole('combobox', { name: 'Depots' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.queryByRole('combobox', { name: 'Depots' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Remove User' })).toBeNull();
     await type('Full name', 'Ana Costa');
     await click('Save');

@@ -19,9 +19,9 @@ const route = getRouteApi('/_app/vehicles/');
 export function VehiclesPage() {
   const { t } = useTranslation(['vehicles', 'common']);
   const mayAdd = useAccess().mayEdit('fleet');
-  const { q = '', show = 'all', page = 1, type, depotId, vehicle: openId } = route.useSearch();
+  const { q = '', show = 'all', page = 1, type, depotId: depotIds, vehicle: openId } = route.useSearch();
   const navigate = route.useNavigate();
-  const result = useQuery(vehicleListQuery({ q, show, type, depotId, page }));
+  const result = useQuery(vehicleListQuery({ q, show, type, depotIds, page }));
   const vehicles = result.data?.data ?? [];
 
   const change = (search: ListSearch) =>
@@ -53,8 +53,8 @@ export function VehiclesPage() {
               onPick={(id) => change({ type: id || undefined, page: undefined })}
             />
             <DepotFilter
-              depotId={depotId}
-              onPick={(id) => change({ depotId: id, page: undefined })}
+              depotIds={depotIds}
+              onPick={(ids) => change({ depotId: ids, page: undefined })}
             />
           </>
         }
@@ -82,7 +82,7 @@ export function VehiclesPage() {
             }
             page={page}
             result={result}
-            filtered={q !== '' || show !== 'all' || !!type || !!depotId}
+            filtered={q !== '' || show !== 'all' || !!type || !!depotIds}
             noMatch={t('noMatch')}
             empty={t(mayAdd ? 'empty' : 'emptyViewer')}
             onPage={(to) => change({ page: to })}

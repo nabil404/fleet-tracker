@@ -200,6 +200,18 @@ describe('the list', () => {
     expect(await emails('?role=admin')).toEqual([ADMIN, OWNER]);
     expect(await emails(`?depotId=${north}`)).toEqual([NEW, ANA]);
     expect(await emails('?depotId=all')).toEqual([ADMIN, OWNER, 'zoe@example.com']);
+    expect(await emails(`?depotId=${north}&depotId=${port}`)).toEqual([
+      NEW,
+      ANA,
+      'omar@example.com',
+    ]);
+    expect(await emails(`?depotId=all&depotId=${port}`)).toEqual([
+      ADMIN,
+      ANA,
+      'omar@example.com',
+      OWNER,
+      'zoe@example.com',
+    ]);
     expect(await emails('?q=ZOE@')).toEqual(['zoe@example.com']);
     expect(await emails('?q=%25')).toEqual([]);
     const second = await list('?limit=2&page=2&show=active');

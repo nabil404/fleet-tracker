@@ -19,25 +19,10 @@ const NONE = 'none';
 
 const keyOf = (choice: Choice | null) => choice?.id ?? NONE;
 
-/** A field that picks one thing from a list too long to load at once. The API does the search. */
-export function SearchPicker({
-  label,
-  hideLabel = false,
-  value,
-  none,
-  canPickNone = false,
-  also = [],
-  disabled,
-  error: wrong,
-  hint,
-  ref,
-  query,
-  onPick,
-}: {
+type PickerProps = {
   label: string;
   /** Only for a screen reader, when `none` says enough. */
   hideLabel?: boolean;
-  value: Choice | null;
   /** Shown while nothing is picked. */
   none: string;
   /** Also offers `none` in the list. */
@@ -51,6 +36,53 @@ export function SearchPicker({
   ref?: Ref<HTMLButtonElement>;
   query: (q: string) => UseQueryOptions<Choices, Error, Choices, string[]>;
   onPick: (choice: Choice | null) => void;
+};
+
+/** A field that picks one thing from a list too long to load at once. The API does the search. */
+export function SearchPicker({ value, ...field }: PickerProps & { value: Choice | null }) {
+  return <Picker {...field} picked={value ? [value] : []} text={value?.label} />;
+}
+
+/**
+ * The same for several things, with checkboxes. The list stays open. `onPick` gets what was
+ * clicked, picked or not, or null for `none`.
+ */
+export function MultiPicker(
+  field: PickerProps & {
+    picked: Choice[];
+    /** Ticks `none` too, when picking all of them means the same. */
+    allPicked?: boolean;
+    /** What the closed field says about them. Without it, `none`. */
+    text: string | undefined;
+    onClose?: () => void;
+  },
+) {
+  return <Picker {...field} many />;
+}
+
+function Picker({
+  label,
+  hideLabel = false,
+  picked,
+  many = false,
+  allPicked = false,
+  text: pickedText,
+  none,
+  canPickNone = false,
+  also = [],
+  disabled,
+  error: wrong,
+  hint,
+  ref,
+  query,
+  onPick,
+  onClose,
+}: PickerProps & {
+  picked: Choice[];
+  many?: boolean;
+  allPicked?: boolean;
+  text: string | undefined;
+  onClose?: () => void;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -64,37 +96,44 @@ export function SearchPicker({
     setOpen(next);
     setText('');
     // Enter must change nothing until the person moves or types.
-    setHighlighted(keyOf(value));
+    setHighlighted(keyOf(picked[0] ?? null));
+    if (!next) onClose?.();
   };
+  const isPicked = (choice: Choice | null) =>
+    choice ? picked.some(({ id }) => id === choice.id) : allPicked || picked.length === 0;
   const pick = (choice: Choice | null) => {
-    changeOpen(false);
-    if (choice?.id !== value?.id) onPick(choice);
+    if (!many) changeOpen(false);
+    if (many || !isPicked(choice)) onPick(choice);
   };
   const item = (choice: Choice | null) => (
     <CommandItem
       key={keyOf(choice)}
       value={keyOf(choice)}
       disabled={choice?.disabled}
+      aria-checked={many ? isPicked(choice) : undefined}
       onSelect={() => pick(choice)}
     >
+      {many && <TickBox ticked={isPicked(choice)} />}
       {choice?.photoUrl !== undefined && <DriverPhoto url={choice.photoUrl} />}
-      <span
-        className={cn('min-w-0 flex-1 wrap-anywhere', choice?.id === value?.id && 'font-medium')}
-      >
+      <span className={cn('min-w-0 flex-1 wrap-anywhere', isPicked(choice) && 'font-medium')}>
         {choice?.label ?? none}
         {choice?.note && ` (${choice.note})`}
       </span>
-      {choice?.id === value?.id && (
+      {!many && isPicked(choice) && (
         <CheckIcon aria-hidden className="size-4.5 text-(--link)" strokeWidth={1.75} />
       )}
     </CommandItem>
   );
-  // What is picked now is not free, so the API does not list it.
-  const first = q ? [] : [...(canPickNone ? [null] : []), ...(value ? [value] : []), ...also];
-  const taken = new Set([keyOf(value), ...first.map(keyOf)]);
+  // What is picked now is not free, so the API does not list it. With checkboxes only what the
+  // API left out goes on top, so that a row stays where it was clicked.
+  const offered = new Set([...also, ...(data?.choices ?? [])].map(keyOf));
+  const onTop = many ? picked.filter(({ id }) => data && !offered.has(id)) : picked;
+  const first = q ? [] : [...(canPickNone ? [null] : []), ...onTop, ...also];
+  const taken = new Set([...(many ? [] : picked), ...first].map(keyOf));
   const found = data?.choices.filter((choice) => !taken.has(choice.id)) ?? [];
   const listed = [...first, ...found];
   const keys = listed.filter((choice) => !choice?.disabled).map(keyOf);
+  const photoUrl = many ? undefined : picked[0]?.photoUrl;
   const note = error
     ? problemText(error)
     : !data
@@ -118,11 +157,16 @@ export function SearchPicker({
             aria-expanded={open}
             aria-invalid={!!wrong}
             aria-describedby={`${id}-problem ${id}-hint`}
+            title={
+              picked.length > 1 && !allPicked
+                ? picked.map((choice) => choice.label).join(', ')
+                : undefined
+            }
             disabled={disabled}
             className={dropdownField}
           >
-            {value?.photoUrl !== undefined && <DriverPhoto url={value.photoUrl} className="-ml-1" />}
-            <span className="min-w-0 flex-1 truncate">{value?.label ?? none}</span>
+            {photoUrl !== undefined && <DriverPhoto url={photoUrl} className="-ml-1" />}
+            <span className="min-w-0 flex-1 truncate">{pickedText || none}</span>
             <ChevronDownIcon
               aria-hidden
               className="size-4.5 shrink-0 text-muted-foreground"
@@ -144,7 +188,13 @@ export function SearchPicker({
               onValueChange={setText}
               placeholder={t('picker.search')}
             />
-            <CommandList>{listed.map(item)}</CommandList>
+            <CommandList
+              aria-multiselectable={many || undefined}
+              // A click leaves the focus in the search box, for the next choice.
+              onMouseDown={(event) => many && event.preventDefault()}
+            >
+              {listed.map(item)}
+            </CommandList>
             {note && (
               <p role="status" className="caption border-t border-divider px-3 py-2 text-muted-foreground">
                 {note}
@@ -156,5 +206,20 @@ export function SearchPicker({
       {wrong && <FieldError id={`${id}-problem`}>{wrong}</FieldError>}
       {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
     </Field>
+  );
+}
+
+/** Only the look. The row is what a click or a screen reader finds. */
+function TickBox({ ticked }: { ticked: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'grid size-4.5 shrink-0 place-items-center rounded-[3px] border',
+        ticked ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground',
+      )}
+    >
+      {ticked && <CheckIcon className="size-3.5" strokeWidth={3} />}
+    </span>
   );
 }

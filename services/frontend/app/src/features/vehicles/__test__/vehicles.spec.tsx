@@ -14,6 +14,7 @@ import {
 } from '@/__test__/fake-fleet';
 import {
   click,
+  fieldOf,
   confirm,
   follow,
   names,
@@ -49,7 +50,7 @@ const factOf = (name: string) =>
 const scan = (name = 'insurance.pdf') => new File(['x'], name, { type: 'application/pdf' });
 const chooseScan = async (name: string, file: File) =>
   fireEvent.change(await screen.findByLabelText(`Photo of ${name}`), { target: { files: [file] } });
-const picked = (field: string) => screen.getByRole('combobox', { name: field }).textContent;
+const picked = (field: string) => fieldOf(field).textContent;
 
 async function fillIn() {
   await type('Plate number', 'TA 11-2045');
@@ -82,10 +83,50 @@ it('asks for the tab, the type, the depot and the search', async () => {
   );
   await type('Search vehicle, plate or driver', 'nothing');
   await screen.findByText('No vehicles match.');
-  expect(app.search()).toEqual({ type: 'coveredVan', depotId: uuid(2), q: 'nothing' });
+  expect(app.search()).toEqual({ type: 'coveredVan', depotId: [uuid(2)], q: 'nothing' });
   await click('Clear Filters');
   await waitFor(() => expect(names()).toHaveLength(3));
   expect(app.href()).toBe('/vehicles');
+});
+
+it('filters by several depots, where all of them is no filter', async () => {
+  api.depots = [depot(1), depot(2), depot(3)];
+  // The last one is from before the fleet records.
+  api.vehicles = [
+    ...[1, 2, 3].map((n) => vehicle(n, { depot: depot(n) })),
+    vehicle(4, { depot: null }),
+  ];
+  const choose = (name: string) => fireEvent.click(screen.getByRole('option', { name }));
+  const ticked = () =>
+    screen.queryAllByRole('option', { checked: true }).map((each) => each.textContent);
+  // An address from before there could be several.
+  const app = await open(`/vehicles?depotId=${uuid(2)}`);
+  await waitFor(() => expect(names()).toEqual(['TRK-1002']));
+  await waitFor(() => expect(picked('Depot')).toBe('Depot 2'));
+  await pick('Depot', 'Depot 1');
+  await waitFor(() => expect(names()).toEqual(['TRK-1001', 'TRK-1002']));
+  expect(picked('Depot')).toBe('2 Depots');
+  expect(fieldOf('Depot').title).toBe('Depot 1, Depot 2');
+
+  choose('Depot 3');
+  await waitFor(() => expect(names()).toHaveLength(4));
+  expect(picked('Depot')).toBe('All Depots');
+  expect(ticked()).toEqual(['All Depots', 'Depot 1', 'Depot 2', 'Depot 3']);
+  expect(app.href()).toBe('/vehicles');
+  choose('Depot 1');
+  await waitFor(() => expect(names()).toEqual(['TRK-1002', 'TRK-1003']));
+  expect(ticked()).toEqual(['Depot 2', 'Depot 3']);
+  choose('Depot 1');
+  choose('All Depots');
+  expect(ticked()).toEqual(['All Depots']);
+
+  for (const n of [1, 2, 3]) choose(`Depot ${n}`);
+  expect(ticked()).toHaveLength(4);
+  fireEvent.click(fieldOf('Depot'));
+  await waitFor(() => expect(screen.queryByRole('option')).toBeNull());
+  await openPicker('Depot');
+  await screen.findByRole('option', { name: 'Depot 1' });
+  expect(ticked()).toEqual(['All Depots']);
 });
 
 it('keeps the search in the address after Edit, and drops it for a new vehicle', async () => {

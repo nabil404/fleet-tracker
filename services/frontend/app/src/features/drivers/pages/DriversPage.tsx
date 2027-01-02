@@ -18,12 +18,12 @@ const route = getRouteApi('/_app/drivers/');
 
 export function DriversPage() {
   const { t } = useTranslation(['drivers', 'common']);
-  const { show = 'all', page = 1, depotId, driver: openId } = route.useSearch();
+  const { show = 'all', page = 1, depotId: depotIds, driver: openId } = route.useSearch();
   const mayAdd = useAccess().mayEdit('fleet');
   const navigate = route.useNavigate();
   const { text, setText } = useSearchText();
   const q = useDebounced(text.trim());
-  const result = useQuery(driverListQuery({ q, show, depotId, page }));
+  const result = useQuery(driverListQuery({ q, show, depotIds, page }));
   const drivers = result.data?.data ?? [];
 
   const change = (search: ListSearch) =>
@@ -41,8 +41,8 @@ export function DriversPage() {
         placeholder={t('search')}
         filters={
           <DepotFilter
-            depotId={depotId}
-            onPick={(id) => change({ depotId: id, page: undefined })}
+            depotIds={depotIds}
+            onPick={(ids) => change({ depotId: ids, page: undefined })}
           />
         }
         add={mayAdd && <AddButton to="/drivers/new" label={t('add')} />}
@@ -72,7 +72,7 @@ export function DriversPage() {
             }
             page={page}
             result={result}
-            filtered={q !== '' || show !== 'all' || !!depotId}
+            filtered={q !== '' || show !== 'all' || !!depotIds}
             noMatch={t('noMatch')}
             empty={t(mayAdd ? 'empty' : 'emptyViewer')}
             onPage={(to) => change({ page: to })}

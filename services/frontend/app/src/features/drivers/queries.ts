@@ -14,22 +14,22 @@ const pathOf = (id: string) => `/drivers/${id}`;
 export const driverListQuery = ({
   q,
   show,
-  depotId,
+  depotIds,
   page,
 }: {
   q: string;
   show: Show;
-  depotId: string | undefined;
+  depotIds: string[] | undefined;
   page: number;
 }) =>
   queryOptions({
-    queryKey: [DRIVERS, 'list', { q, show, depotId, page }],
+    queryKey: [DRIVERS, 'list', { q, show, depotIds, page }],
     queryFn: ({ signal }) =>
       api<DriverList>('/drivers', {
         query: {
           q: q || undefined,
           show: show === 'all' ? undefined : show,
-          depotId,
+          depotId: depotIds,
           page,
           limit: LIST_SIZE,
         },

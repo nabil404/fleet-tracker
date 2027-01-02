@@ -20,11 +20,11 @@ const route = getRouteApi('/_app/users/');
 
 export function UsersPage() {
   const { t } = useTranslation(['users', 'common']);
-  const { show = 'all', role, depotId, page = 1, user: openId } = route.useSearch();
+  const { show = 'all', role, depotId: depotIds, page = 1, user: openId } = route.useSearch();
   const navigate = route.useNavigate();
   const { text, setText } = useSearchText();
   const q = useDebounced(text.trim());
-  const result = useQuery(userListQuery({ q, show, role, depotId, page }));
+  const result = useQuery(userListQuery({ q, show, role, depotIds, page }));
   const users = result.data?.data ?? [];
 
   const change = (search: ListSearch) =>
@@ -53,8 +53,8 @@ export function UsersPage() {
             />
             <DepotFilter
               ofPeople
-              depotId={depotId}
-              onPick={(id) => change({ depotId: id, page: undefined })}
+              depotIds={depotIds}
+              onPick={(ids) => change({ depotId: ids, page: undefined })}
             />
           </>
         }
@@ -85,7 +85,7 @@ export function UsersPage() {
             }
             page={page}
             result={result}
-            filtered={q !== '' || show !== 'all' || !!role || !!depotId}
+            filtered={q !== '' || show !== 'all' || !!role || !!depotIds}
             noMatch={t('noMatch')}
             empty={t('empty')}
             onPage={(to) => change({ page: to })}

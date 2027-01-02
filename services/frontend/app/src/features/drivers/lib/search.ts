@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { addressDepots } from '@/lib/address-depots';
 
 /** The list's tabs, by their names in the API's counts. */
 export const SHOW = ['all', 'onDuty', 'free', 'onLeave', 'absent', 'licenseExpiring'] as const;
@@ -9,7 +10,7 @@ const listSearch = z.object({
   show: z.enum(SHOW).exclude(['all']).optional().catch(undefined),
   /** Left out for the first page. */
   page: z.int().min(2).optional().catch(undefined),
-  depotId: z.uuid().optional().catch(undefined),
+  depotId: addressDepots(z.uuid()),
   /** The id of the driver whose details are open. */
   driver: z.uuid().optional().catch(undefined),
 });

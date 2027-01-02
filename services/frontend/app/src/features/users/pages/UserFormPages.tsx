@@ -30,6 +30,7 @@ import { ROLES } from '../lib/search';
 import {
   bodyOf,
   formOf,
+  hasDepots,
   REFUSED_FIELDS,
   userForm,
   type UserForm,
@@ -79,6 +80,7 @@ function UserFormPage({ user }: { user?: User }) {
   const form = useForm({ resolver: zodResolver(userForm), defaultValues: before });
   const { errors, isDirty } = form.formState;
   const role = useWatch({ control: form.control, name: 'role' });
+  const roleTitle = t(hasDepots(role) ? 'form.roleAndDepots' : 'form.role');
   /** Waits for a Yes, because the change is about a fleet admin. */
   const [asking, setAsking] = useState<UserForm | null>(null);
   const discardCheck = useDiscardCheck(
@@ -161,8 +163,8 @@ function UserFormPage({ user }: { user?: User }) {
                   />
                 </FieldGrid>
               </Panel>
-              <Panel aria-label={t('form.roleAndDepot')}>
-                <PanelHead title={t('form.roleAndDepot')} />
+              <Panel aria-label={roleTitle}>
+                <PanelHead title={roleTitle} />
                 <FieldGrid>
                   <FormSelect
                     control={form.control}
@@ -172,10 +174,16 @@ function UserFormPage({ user }: { user?: User }) {
                     hint={
                       isMe
                         ? t(mayAddAdmin ? 'form.ownerRole' : 'form.adminRole')
-                        : mayAddAdmin
-                          ? undefined
-                          : t('form.ownerAdds')
+                        : role === 'admin'
+                          ? t('form.adminDepots')
+                          : mayAddAdmin
+                            ? undefined
+                            : t('form.ownerAdds')
                     }
+                    // Someone who stops being an admin gets no depots by accident.
+                    onPick={(picked) => {
+                      if (picked === 'admin') form.setValue('depots', []);
+                    }}
                     options={[
                       { id: '', label: t('form.chooseRole') },
                       ...ROLES.filter((each) => each !== 'admin' || mayAddAdmin || isMe).map(
@@ -183,7 +191,7 @@ function UserFormPage({ user }: { user?: User }) {
                       ),
                     ]}
                   />
-                  <DepotsField control={form.control} name="depots" isAdmin={role === 'admin'} />
+                  {hasDepots(role) && <DepotsField control={form.control} name="depots" />}
                 </FieldGrid>
               </Panel>
             </>

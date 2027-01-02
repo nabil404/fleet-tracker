@@ -39,6 +39,7 @@ app/src/
 │   ├── fleet-cache.ts   # query keys, and refreshFleet after a change
 │   ├── fleet-problems.ts # text for the errors of trackers, vehicles, drivers, depots and users
 │   ├── choices.ts       # what a SearchPicker offers
+│   ├── address-depots.ts # the depot filter in the address
 │   ├── expiry.ts        # text and colour for the dates of papers and licenses
 │   ├── files.ts         # uploads: which files, and their request body
 │   ├── map/             # createMap, the base map's style and map.css. Brings MapLibre
@@ -116,6 +117,7 @@ pnpm --filter frontend exec vitest run src/features/fleet/lib/__test__/vehicle-s
 - The open side menu takes 156px from a page, so the window's width does not tell how much room there is. Put `@container` on the page and use container widths (`@min-[…]:`). For a panel beside a list, use `beside:` from `index.css`. A panel never floats over the list.
 - A list never opens a row by itself. The open row is the one in the address, such as `?tracker=<id>`, which a click puts there. Depots shows its map with every pin before that.
 - Lists come in pages, so a `SelectField` would miss some. Use `SearchPicker`, or `FormPicker` in a form, which let the API search.
+- For several choices use `MultiPicker`, in the same file as `SearchPicker`. Its list has checkboxes and stays open. `DepotFilter` limits a list with it, and `DepotsField` sets a person's depots. In the address and the API the filter is `depotId`, a list. Without it every depot counts, also vehicles without one. Picking all of them removes it, and only `DepotFilter` keeps the boxes ticked, until the list closes.
 - For a short, fixed list use `SelectField`, or `FormSelect` in a form. Never use a native `<select>`, which opens the browser's own list. The look of every dropdown is in `components/ui/dropdown.ts`. The design system's `Select` has the same look, so change both together.
 - Give an icon button in `features/layout/` its hint with `Hint`, never `title`. It needs the `TooltipProvider` in `AppLayout`, so a tooltip outside the tabs needs a provider of its own.
 - The vehicle popup opens on hover, and with a tap or Enter. Keep `closeButton: false`: MapLibre moves the focus to that button each time the popup opens.

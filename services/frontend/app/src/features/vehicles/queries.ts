@@ -27,24 +27,24 @@ export const vehicleListQuery = ({
   q,
   show,
   type,
-  depotId,
+  depotIds,
   page,
 }: {
   q: string;
   show: Show;
   type: VehicleType | undefined;
-  depotId: string | undefined;
+  depotIds: string[] | undefined;
   page: number;
 }) =>
   queryOptions({
-    queryKey: [VEHICLES, 'list', { q, show, type, depotId, page }],
+    queryKey: [VEHICLES, 'list', { q, show, type, depotIds, page }],
     queryFn: ({ signal }) =>
       api<VehicleList>('/vehicles', {
         query: {
           q: q || undefined,
           show: show === 'all' ? undefined : show,
           type,
-          depotId,
+          depotId: depotIds,
           page,
           limit: LIST_SIZE,
         },

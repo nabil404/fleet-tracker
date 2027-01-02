@@ -140,12 +140,14 @@
     "label": "Depot",
     "choose": "Choose Depot",
     "own": "Your depot",
+    "ownOnly": "Only your depots are listed",
     "locked": "Only a fleet admin can move it"
   },
   "depotFilter": {
     "label": "Depot",
     "all": "All Depots",
-    "any": "Any Depot"
+    "any": "Any Depot",
+    "count": "{{count}} Depots"
   },
   "password": {
     "show": "Show",

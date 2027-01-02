@@ -19,6 +19,9 @@ export function DepotField<T extends FieldValues>({
 }) {
   const { t } = useTranslation();
   const onlyOne = own?.length === 1;
+  const hint = onlyOne
+    ? t(isNew ? 'depotField.own' : 'depotField.locked')
+    : own && t('depotField.ownOnly');
   return (
     <FormPicker
       control={control}
@@ -26,7 +29,7 @@ export function DepotField<T extends FieldValues>({
       label={t('depotField.label')}
       none={t('depotField.choose')}
       disabled={onlyOne}
-      hint={onlyOne && t(isNew ? 'depotField.own' : 'depotField.locked')}
+      hint={hint}
       query={own ? ownDepotsQuery(own) : depotsQuery}
     />
   );

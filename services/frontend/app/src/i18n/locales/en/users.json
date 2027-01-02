@@ -28,7 +28,6 @@
     "suspended": "Suspended"
   },
   "allRoles": "All Roles",
-  "depotAndMore": "{{depot}} +{{count}}",
   "never": "Never",
   "notAvailable": "Not available",
   "locked": {
@@ -76,11 +75,12 @@
     "email": "Work email",
     "emailLocked": "It is used to sign in, so it cannot change",
     "phone": "Phone (optional)",
-    "roleAndDepot": "Role and Depot",
+    "roleAndDepots": "Role and Depots",
     "role": "Role",
     "chooseRole": "Choose Role",
     "ownerRole": "Transfer ownership before changing your role",
     "adminRole": "Only the Owner can change your role",
+    "adminDepots": "Admins can change every depot",
     "ownerAdds": "Only the Owner can add a Fleet Admin",
     "access": "What This Role Can Do",
     "noRole": "Choose a role to see its access.",
@@ -93,10 +93,7 @@
   },
   "depots": {
     "label": "Depots",
-    "choose": "Choose Depot",
-    "add": "Add Another Depot",
-    "remove": "Remove {{depot}}",
-    "admin": "Admins can change every depot",
+    "choose": "Choose Depots",
     "all": "Can make changes in every depot",
     "some_one": "Changes only in this depot, can view the rest",
     "some_other": "Changes only in these depots, can view the rest"
@@ -105,7 +102,7 @@
     "name": "Enter the full name",
     "email": "Enter a work email",
     "role": "Choose a role",
-    "depots": "Choose a depot",
+    "depots": "Choose at least one depot",
     "newOwner": "Choose the new Owner",
     "password": "Enter your password",
     "depotRemoved": "{{depot}} was removed. Choose another depot, then send the invite again."

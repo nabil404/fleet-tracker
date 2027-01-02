@@ -16,24 +16,24 @@ export const userListQuery = ({
   q,
   show,
   role,
-  depotId,
+  depotIds,
   page,
 }: {
   q: string;
   show: Show;
   role: InvitedRole | undefined;
-  depotId: string | undefined;
+  depotIds: string[] | undefined;
   page: number;
 }) =>
   queryOptions({
-    queryKey: [USERS, 'list', { q, show, role, depotId, page }],
+    queryKey: [USERS, 'list', { q, show, role, depotIds, page }],
     queryFn: ({ signal }) =>
       api<UserList>('/users', {
         query: {
           q: q || undefined,
           show: show === 'all' ? undefined : show,
           role,
-          depotId,
+          depotId: depotIds,
           page,
           limit: LIST_SIZE,
         },

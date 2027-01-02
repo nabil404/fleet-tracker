@@ -71,7 +71,7 @@ it('asks for the tab, the depot, the search and the page', async () => {
   expect(app.search()).toEqual({ show: 'absent' });
   await pick('Depot', 'Depot 1');
   await screen.findByText('No drivers match.');
-  expect(app.search()).toEqual({ show: 'absent', depotId: uuid(1) });
+  expect(app.search()).toEqual({ show: 'absent', depotId: [uuid(1)] });
   await click('Clear Filters');
   await type('Search name, phone or vehicle', 'Driver 12');
   await waitFor(() => expect(names()).toEqual(['Driver 12']));
@@ -116,6 +116,7 @@ it('lets a manager of two depots move a driver between them', async () => {
   await follow('Edit Driver');
   // The list has a picker with the same name.
   await screen.findByRole('textbox', { name: 'Full name' });
+  expect(screen.getByText('Only your depots are listed')).toBeTruthy();
   await openPicker('Depot');
   fireEvent.click(await screen.findByRole('option', { name: 'Depot 2' }));
   await openPicker('Depot');

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { addressDepots } from '@/lib/address-depots';
 import { addressSearchText } from '@/lib/search-text';
 
 /** The list's tabs, by their names in the API's counts. */
@@ -19,7 +20,7 @@ const listSearch = z.object({
   q: addressSearchText,
   show: z.enum(SHOW).exclude(['all']).optional().catch(undefined),
   type: z.enum(VEHICLE_TYPES).optional().catch(undefined),
-  depotId: z.uuid().optional().catch(undefined),
+  depotId: addressDepots(z.uuid()),
   /** Left out for the first page. */
   page: z.int().min(2).optional().catch(undefined),
   /** The id of the vehicle whose details are open. */

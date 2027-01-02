@@ -64,6 +64,8 @@ export const valueOf = (label: string) => (screen.getByLabelText(label) as HTMLI
 /** Opens a SearchPicker or a SelectField. */
 export const openPicker = async (field: string) =>
   fireEvent.click(await screen.findByRole('combobox', { name: field }));
+/** The closed part of a SearchPicker or a SelectField. An open list has a search box of that name. */
+export const fieldOf = (field: string) => screen.getAllByRole('combobox', { name: field })[0];
 export const pick = async (field: string, option: string | RegExp) => {
   await openPicker(field);
   fireEvent.click(await screen.findByRole('option', { name: option }));

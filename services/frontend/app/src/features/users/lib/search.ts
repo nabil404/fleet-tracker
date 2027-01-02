@@ -1,5 +1,6 @@
 import type { InvitedRole } from '@tracker/types/company';
 import { z } from 'zod';
+import { addressDepots } from '@/lib/address-depots';
 import { ALL_DEPOTS } from '@/lib/choices';
 
 /** The roles to filter by and to give. Ownership is transferred instead. */
@@ -13,7 +14,7 @@ export type Show = (typeof SHOW)[number];
 const listSearch = z.object({
   show: z.enum(SHOW).exclude(['all']).optional().catch(undefined),
   role: z.enum(ROLES).optional().catch(undefined),
-  depotId: z.union([z.uuid(), z.literal(ALL_DEPOTS)]).optional().catch(undefined),
+  depotId: addressDepots(z.union([z.uuid(), z.literal(ALL_DEPOTS)])),
   /** Left out for the first page. */
   page: z.int().min(2).optional().catch(undefined),
   /** The id of the user whose details are open. */

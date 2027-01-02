@@ -1,4 +1,5 @@
 import { isAdmin } from '@tracker/types/access';
+import type { InvitedRole } from '@tracker/types/company';
 import type { User } from '@tracker/types/users';
 import { z } from 'zod';
 import i18n from '@/i18n';
@@ -12,16 +13,19 @@ export const problem = (key: Exclude<ProblemKey, 'depotRemoved'>) => ({
   error: () => i18n.t(`users:problems.${key}`),
 });
 
+/** Whether the form asks for the depots. An admin always has every depot. */
+export const hasDepots = (role: InvitedRole | ''): boolean => role !== '' && role !== 'admin';
+
 export const userForm = z
   .object({
     name: z.string().trim().min(1, problem('name')),
     email: z.string().trim().pipe(z.email(problem('email'))),
     phoneNumber: optionalPhoneSchema,
     role: z.enum(['', ...ROLES]).refine((role) => role !== '', problem('role')),
-    /** One or more depots, or only All Depots. Empty for an admin. */
+    /** One or more depots, or only All Depots. Empty for an admin, and before there is a role. */
     depots: z.custom<Choice[]>(),
   })
-  .refine(({ role, depots }) => role === 'admin' || depots.length > 0, {
+  .refine(({ role, depots }) => !hasDepots(role) || depots.length > 0, {
     path: ['depots'],
     // Also while another field has a problem.
     when: () => true,

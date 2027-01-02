@@ -29,6 +29,11 @@ export const depotChoice = ({ id, name }: Depot): Choice => ({ id, label: name }
 /** Stands for every depot, also in the API's filter of users. */
 export const ALL_DEPOTS = 'all';
 export const allDepots = (): Choice => ({ id: ALL_DEPOTS, label: i18n.t('common:depotFilter.all') });
+/** Adds the choice, or takes it out. By name, so that the order says nothing about the clicks. */
+export const toggled = (picked: Choice[], choice: Choice): Choice[] =>
+  picked.some(({ id }) => id === choice.id)
+    ? picked.filter(({ id }) => id !== choice.id)
+    : [...picked, choice].sort((a, b) => a.label.localeCompare(b.label));
 /** What a new record starts with: the person's own depot, when they have just one. */
 export const onlyDepot = (own?: Depot[] | null): Choice | null =>
   own?.length === 1 ? depotChoice(own[0]) : null;

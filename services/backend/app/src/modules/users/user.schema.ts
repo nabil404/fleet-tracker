@@ -49,6 +49,8 @@ export const userListSchema = pageSchema(userSchema)
   })
   .meta({ id: 'UserList' }) satisfies z.ZodType<UserList>;
 
+const depotOrAll = z.union([z.uuid(), z.literal('all')]);
+
 export const userQuerySchema = z.object({
   ...pageQuery,
   q: searchText.optional().describe('Part of the name or the email.'),
@@ -58,9 +60,12 @@ export const userQuerySchema = z.object({
     .describe('invited: also those whose link has expired.'),
   role: z.enum(INVITED_ROLES).optional().describe('admin: also the owner.'),
   depotId: z
-    .union([z.uuid(), z.literal('all')])
+    .union([depotOrAll, z.array(depotOrAll).max(100)])
+    .transform((ids) => [ids].flat())
     .optional()
-    .describe('People set to this depot. all: those who may change every depot.'),
+    .describe(
+      'People set to this depot. Repeat it for more than one. all: those who may change every depot.',
+    ),
 });
 export type UserQuery = z.infer<typeof userQuerySchema>;
 

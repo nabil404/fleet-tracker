@@ -5,7 +5,7 @@ import { isAdmin, mayEdit } from '@tracker/types/access';
 import type { CompanyRole, InvitedRole } from '@tracker/types/company';
 import type { User, UserList } from '@tracker/types/users';
 import { verifyPassword } from 'better-auth/crypto';
-import { and, arrayContains, asc, count, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, arrayContains, asc, count, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { CodedException } from '@/common/errors/coded.exception';
 import { ValidationFailedException } from '@/common/errors/validation-failed.exception';
 import { offsetOf } from '@/common/pagination/pagination';
@@ -43,7 +43,7 @@ export class UsersService {
 
   /** By name. `show` chooses the tab, which the counts leave out. */
   list(companyId: string, query: UserQuery): Promise<UserList> {
-    const { page, limit, q, role, depotId, show } = query;
+    const { page, limit, q, role, depotId: depotIds, show } = query;
     return withCompany(this.db, companyId, async (tx) => {
       const people = peopleOf(tx, companyId);
       const found = and(
@@ -51,11 +51,12 @@ export class UsersService {
           ? sql`strpos(lower(concat_ws(' ', ${people.name}, ${people.email})), lower(${q})) > 0`
           : undefined,
         role && inArray(people.role, role === 'admin' ? ['owner', 'admin'] : [role]),
-        depotId === 'all'
-          ? isNull(people.depotIds)
-          : depotId
-            ? arrayContains(people.depotIds, [depotId])
-            : undefined,
+        depotIds &&
+          or(
+            ...depotIds.map((id) =>
+              id === 'all' ? isNull(people.depotIds) : arrayContains(people.depotIds, [id]),
+            ),
+          ),
       );
       const tabs = {
         active: eq(people.status, 'active'),

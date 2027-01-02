@@ -88,12 +88,13 @@ export class FakeUsers extends FakeFleet {
   private find(query: URLSearchParams): Response {
     const q = (query.get('q') ?? '').toLowerCase();
     const role = query.get('role');
-    const depotId = query.get('depotId');
+    const depotIds = query.getAll('depotId');
     const found = this.users.filter(
       (user) =>
         `${user.name} ${user.email}`.toLowerCase().includes(q) &&
         (!role || user.role === role || (role === 'admin' && user.role === 'owner')) &&
-        (!depotId || (depotId === 'all' ? !user.depots : user.depots?.some((d) => d.id === depotId))),
+        (depotIds.length === 0 ||
+          (user.depots ?? [{ id: 'all' }]).some(({ id }) => depotIds.includes(id))),
     );
     const inTab = (tab: string) => found.filter(({ status }) => TABS[tab].includes(status));
     const show = query.get('show');

@@ -21,13 +21,11 @@ function useTexts() {
   const now = useNow();
   return {
     openLabel: ({ name }: User) => t('open', { name }),
-    /** The first depot, and how many more there are. */
     depots: ({ depots }: User) => {
       if (!depots) return t('common:depotFilter.all');
-      const [first, ...more] = depots;
-      return more.length > 0
-        ? t('depotAndMore', { depot: first.name, count: more.length })
-        : first?.name;
+      return depots.length > 1
+        ? t('common:depotFilter.count', { count: depots.length })
+        : depots[0]?.name;
     },
     lastActive: (user: User) => {
       if (!('joinedAt' in user)) return { text: t('never'), known: false };
